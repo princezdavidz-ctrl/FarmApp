@@ -44,19 +44,17 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/auth/presentation/pages/create_account_page.dart';
 import '../../features/onboarding/presentation/pages/country_page.dart';
 import '../../features/onboarding/presentation/pages/account_type_page.dart';
-import '../../features/onboarding/presentation/pages/herd_setup_page.dart';
+import '../../features/onboarding/presentation/pages/farm_setup_pages.dart';
 import '../../features/onboarding/presentation/pages/subscription_page.dart';
 import '../../features/onboarding/presentation/pages/payment_method_page.dart';
 import '../../features/onboarding/presentation/pages/language_page.dart';
 import '../../features/onboarding/presentation/pages/permissions_page.dart';
 import '../../features/subscription/presentation/pages/payment_status_page.dart';
-import '../../features/settings/presentation/pages/farm_management_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/farm/presentation/pages/farm_hub_page.dart';
 import '../../features/ai/presentation/pages/ai_assistant_page.dart';
-import '../../shared/components/bottom_navigation.dart';
 import '../../shared/widgets/profile_avatar.dart';
 import '../../shared/widgets/farm_app_mark.dart';
 import '../../app/theme/app_colors.dart';
@@ -97,8 +95,20 @@ abstract final class AppRouter {
         builder: (context, state) => const AccountTypePage(),
       ),
       GoRoute(
-        path: AppRoutes.herdSetup,
-        builder: (context, state) => const HerdSetupPage(),
+        path: AppRoutes.farmActivities,
+        builder: (context, state) => const FarmActivitiesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.cropProduction,
+        builder: (context, state) => const CropProductionPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.animalProduction,
+        builder: (context, state) => const AnimalProductionPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.farmProduce,
+        builder: (context, state) => const FarmProducePage(),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -169,6 +179,7 @@ abstract final class AppRouter {
             path: AppRoutes.herd,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: HerdPage(),
             ),
           ),
@@ -176,6 +187,7 @@ abstract final class AppRouter {
             path: AppRoutes.crops,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageCrops,
+              requiredFarmType: 'crops',
               child: CropCyclesPage(),
             ),
           ),
@@ -183,6 +195,7 @@ abstract final class AppRouter {
             path: AppRoutes.cropPlots,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageCrops,
+              requiredFarmType: 'crops',
               child: CropPlotsPage(),
             ),
           ),
@@ -190,6 +203,7 @@ abstract final class AppRouter {
             path: AppRoutes.cropActivities,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageCrops,
+              requiredFarmType: 'crops',
               child: CropActivitiesPage(),
             ),
           ),
@@ -197,6 +211,7 @@ abstract final class AppRouter {
             path: AppRoutes.health,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: HealthPage(),
             ),
           ),
@@ -204,6 +219,7 @@ abstract final class AppRouter {
             path: AppRoutes.vaccination,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: VaccinationPage(),
             ),
           ),
@@ -211,6 +227,7 @@ abstract final class AppRouter {
             path: AppRoutes.medication,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: MedicationPage(),
             ),
           ),
@@ -218,6 +235,7 @@ abstract final class AppRouter {
             path: AppRoutes.deworming,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: DewormingPage(),
             ),
           ),
@@ -225,6 +243,7 @@ abstract final class AppRouter {
             path: AppRoutes.mortality,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: MortalityPage(),
             ),
           ),
@@ -232,6 +251,7 @@ abstract final class AppRouter {
             path: AppRoutes.breeding,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageBreeding,
+              requiredFarmType: 'livestock',
               child: BreedingPage(),
             ),
           ),
@@ -239,6 +259,7 @@ abstract final class AppRouter {
             path: AppRoutes.feed,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageFeed,
+              requiredFarmType: 'livestock',
               child: FeedPage(),
             ),
           ),
@@ -246,6 +267,7 @@ abstract final class AppRouter {
             path: AppRoutes.feedFormulations,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageFeed,
+              requiredFarmType: 'livestock',
               child: FormulationPage(),
             ),
           ),
@@ -267,6 +289,7 @@ abstract final class AppRouter {
             path: AppRoutes.growth,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageHerd,
+              requiredFarmType: 'livestock',
               child: GrowthPage(),
             ),
           ),
@@ -299,13 +322,6 @@ abstract final class AppRouter {
             ),
           ),
           GoRoute(
-            path: AppRoutes.workers,
-            builder: (context, state) => const PermissionRoute(
-              permission: AppPermission.manageMembers,
-              child: FarmManagementPage(),
-            ),
-          ),
-          GoRoute(
             path: AppRoutes.crm,
             builder: (context, state) => const PermissionRoute(
               permission: AppPermission.manageSales,
@@ -328,13 +344,6 @@ abstract final class AppRouter {
             path: AppRoutes.settingsDetails,
             builder: (context, state) => SettingsDetailsPage(
               initialTab: state.uri.queryParameters['tab'] ?? 'profile',
-            ),
-          ),
-          GoRoute(
-            path: AppRoutes.farmManagement,
-            builder: (context, state) => const PermissionRoute(
-              permission: AppPermission.manageMembers,
-              child: FarmManagementPage(),
             ),
           ),
           GoRoute(
@@ -382,18 +391,39 @@ class _NavigationShellState extends ConsumerState<NavigationShell> {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
     final session = ref.watch(authProvider).valueOrNull;
-    final role = session?.user.role;
-    final access = ref.watch(farmAccessProvider);
-    final permissions =
-        access.valueOrNull?.permissionsFor(session?.user.id ?? '') ??
-        (access.isLoading ? RolePermissions.all[role] ?? const {} : const {});
-    final bottomRoutes = [
-      AppRoutes.home,
+    final farmType = session?.selectedFarm?.farmingType ?? 'mixed';
+    final farmLabel = switch (farmType) {
+      'crops' => 'Crops',
+      'livestock' => 'Animals',
+      _ => 'Farm',
+    };
+    final bottomRoutes = [AppRoutes.home, AppRoutes.farm, AppRoutes.ai];
+    const operationRoutes = [
       AppRoutes.farm,
-      AppRoutes.ai,
+      AppRoutes.herd,
+      AppRoutes.crops,
+      AppRoutes.cropPlots,
+      AppRoutes.cropActivities,
+      AppRoutes.health,
+      AppRoutes.vaccination,
+      AppRoutes.medication,
+      AppRoutes.deworming,
+      AppRoutes.mortality,
+      AppRoutes.breeding,
+      AppRoutes.feed,
+      AppRoutes.feedFormulations,
+      AppRoutes.tasks,
+      AppRoutes.growth,
+      AppRoutes.finance,
+      AppRoutes.salesAndExpenses,
+      AppRoutes.buyers,
+      AppRoutes.inventory,
+      AppRoutes.reports,
     ];
-    final selectedIndex = location == AppRoutes.farm ||
-            location.startsWith('${AppRoutes.farm}/')
+    final isOperationRoute = operationRoutes.any(
+      (route) => location == route || location.startsWith('$route/'),
+    );
+    final selectedIndex = isOperationRoute
         ? 1
         : location == AppRoutes.ai || location.startsWith('${AppRoutes.ai}/')
         ? 2
@@ -404,6 +434,7 @@ class _NavigationShellState extends ConsumerState<NavigationShell> {
       body: widget.child,
       bottomNavigationBar: AppBottomNavigation(
         selectedIndex: selectedIndex,
+        farmLabel: farmLabel,
         onSelected: (index) => context.go(bottomRoutes[index]),
       ),
     );
@@ -419,6 +450,9 @@ class _AppDrawer extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final user = session?.user;
     final farmName = session?.selectedFarm?.name ?? 'Farm App';
+    final farmType = session?.selectedFarm?.farmingType ?? 'mixed';
+    final hasCrops = farmType == 'crops' || farmType == 'mixed';
+    final hasAnimals = farmType == 'livestock' || farmType == 'mixed';
     final role = user?.role;
     final access = ref.watch(farmAccessProvider);
     final permissions =
@@ -462,11 +496,12 @@ class _AppDrawer extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Text(
                         'FarmApp',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.inverseText,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.3,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: AppColors.inverseText,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
+                            ),
                       ),
                     ],
                   ),
@@ -484,34 +519,34 @@ class _AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
                 children: [
-                  _DrawerSectionLabel(l10n.farmManagement),
+                  const _DrawerSectionLabel('Farm operations'),
                   _ListTile(
                     icon: Icons.home_outlined,
                     title: l10n.dashboard,
                     route: AppRoutes.home,
                   ),
-                  if (allows(AppPermission.manageCrops))
+                  if (hasCrops && allows(AppPermission.manageCrops))
                     _ListTile(
                       icon: Icons.agriculture_outlined,
                       title: 'Crop farming',
                       route: AppRoutes.crops,
                     ),
-                  if (allows(AppPermission.manageCrops))
+                  if (hasCrops && allows(AppPermission.manageCrops))
                     _ListTile(
                       icon: Icons.map_outlined,
                       title: 'Fields & plots',
                       route: AppRoutes.cropPlots,
                     ),
-                  if (allows(AppPermission.manageCrops))
+                  if (hasCrops && allows(AppPermission.manageCrops))
                     _ListTile(
                       icon: Icons.event_note_outlined,
                       title: 'Field activities',
                       route: AppRoutes.cropActivities,
                     ),
-                  if (allows(AppPermission.manageHerd)) ...[
+                  if (hasAnimals && allows(AppPermission.manageHerd)) ...[
                     _ListTile(
                       icon: Icons.pets_outlined,
-                      title: l10n.herd,
+                      title: 'Animals',
                       route: AppRoutes.herd,
                     ),
                     _ListTile(
@@ -535,7 +570,7 @@ class _AppDrawer extends ConsumerWidget {
                       route: AppRoutes.growth,
                     ),
                   ],
-                  if (allows(AppPermission.manageFeed)) ...[
+                  if (hasAnimals && allows(AppPermission.manageFeed)) ...[
                     _ListTile(
                       icon: Icons.restaurant_outlined,
                       title: l10n.feed,
@@ -547,7 +582,7 @@ class _AppDrawer extends ConsumerWidget {
                       route: AppRoutes.inventory,
                     ),
                   ],
-                  if (allows(AppPermission.manageBreeding))
+                  if (hasAnimals && allows(AppPermission.manageBreeding))
                     _ListTile(
                       icon: Icons.favorite_outline,
                       title: l10n.breeding,
@@ -582,12 +617,6 @@ class _AppDrawer extends ConsumerWidget {
                     title: l10n.customerSupport,
                     route: AppRoutes.support,
                   ),
-                  if (allows(AppPermission.manageMembers))
-                    _ListTile(
-                      icon: Icons.manage_accounts_outlined,
-                      title: l10n.myTeam,
-                      route: AppRoutes.farmManagement,
-                    ),
                   _ListTile(
                     icon: Icons.settings_outlined,
                     title: l10n.settings,

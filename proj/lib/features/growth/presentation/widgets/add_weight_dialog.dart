@@ -46,10 +46,14 @@ class _AddWeightDialogState extends ConsumerState<AddWeightDialog> {
 
   void _submitForm() {
     final currentWeight = double.tryParse(currentWeightController.text.trim());
-    if (_selectedAnimalId == null || currentWeight == null || currentWeight <= 0) {
+    if (_selectedAnimalId == null ||
+        currentWeight == null ||
+        currentWeight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Select an animal and enter a valid weight greater than zero.'),
+          content: Text(
+            'Select an animal and enter a valid weight greater than zero.',
+          ),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -89,8 +93,13 @@ class _AddWeightDialogState extends ConsumerState<AddWeightDialog> {
         ],
       ),
       data: (items) {
-        final eligible = items.where((animal) => animal.status.toLowerCase() == 'active').toList()
-          ..sort((a, b) => a.tag.toLowerCase().compareTo(b.tag.toLowerCase()));
+        final eligible =
+            items
+                .where((animal) => animal.status.toLowerCase() == 'active')
+                .toList()
+              ..sort(
+                (a, b) => a.tag.toLowerCase().compareTo(b.tag.toLowerCase()),
+              );
         if (_selectedAnimalId != null &&
             !eligible.any((animal) => animal.id == _selectedAnimalId)) {
           _selectedAnimalId = null;
@@ -104,12 +113,23 @@ class _AddWeightDialogState extends ConsumerState<AddWeightDialog> {
               borderRadius: BorderRadius.circular(AppDimensions.radius),
             ),
           ),
-          hint: Text(eligible.isEmpty ? 'No active animals found' : 'Select an animal'),
-          items: eligible.map((animal) => DropdownMenuItem<String>(
-            value: animal.id,
-            child: Text(_animalLabel(animal), overflow: TextOverflow.ellipsis),
-          )).toList(),
-          onChanged: eligible.isEmpty ? null : (value) => setState(() => _selectedAnimalId = value),
+          hint: Text(
+            eligible.isEmpty ? 'No active animals found' : 'Select an animal',
+          ),
+          items: eligible
+              .map(
+                (animal) => DropdownMenuItem<String>(
+                  value: animal.id,
+                  child: Text(
+                    _animalLabel(animal),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: eligible.isEmpty
+              ? null
+              : (value) => setState(() => _selectedAnimalId = value),
         );
       },
     );
@@ -198,7 +218,7 @@ class _AddWeightDialogState extends ConsumerState<AddWeightDialog> {
               controller: recordedByController,
               decoration: InputDecoration(
                 labelText: 'Recorded By',
-                hintText: 'Farm Worker',
+                hintText: 'Name of person recording this weight',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppDimensions.radius),
                 ),

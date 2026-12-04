@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../security/authorization/roles.dart';
 import '../../data/onboarding_storage.dart';
 
 final onboardingStorageProvider = Provider<OnboardingStorage>(
@@ -10,6 +9,8 @@ final onboardingCompletedProvider = FutureProvider<bool>(
   (ref) => ref.watch(onboardingStorageProvider).completed,
 );
 
+enum FarmAccessType { individual, join }
+
 class OnboardingState {
   const OnboardingState({
     this.notifications = false,
@@ -18,10 +19,12 @@ class OnboardingState {
     this.language = 'English',
     this.languageCode = 'en',
     this.country,
-    this.roles = const {},
-    this.motherPigCount = 0,
-    this.pigletGroups = const [],
-    this.pregnantPigCount,
+    this.farmAccessType = FarmAccessType.individual,
+    this.farmActivities = const {},
+    this.cropProductionTypes = const {},
+    this.animalProductionTypes = const {},
+    this.cropTypes = const {},
+    this.animalTypes = const {},
   });
 
   final bool notifications;
@@ -30,10 +33,12 @@ class OnboardingState {
   final String language;
   final String languageCode;
   final String? country;
-  final Set<UserRole> roles;
-  final int motherPigCount;
-  final List<PigletGroup> pigletGroups;
-  final int? pregnantPigCount;
+  final FarmAccessType farmAccessType;
+  final Set<String> farmActivities;
+  final Set<String> cropProductionTypes;
+  final Set<String> animalProductionTypes;
+  final Set<String> cropTypes;
+  final Set<String> animalTypes;
 
   OnboardingState copyWith({
     bool? notifications,
@@ -42,10 +47,12 @@ class OnboardingState {
     String? language,
     String? languageCode,
     String? country,
-    Set<UserRole>? roles,
-    int? motherPigCount,
-    List<PigletGroup>? pigletGroups,
-    int? pregnantPigCount,
+    FarmAccessType? farmAccessType,
+    Set<String>? farmActivities,
+    Set<String>? cropProductionTypes,
+    Set<String>? animalProductionTypes,
+    Set<String>? cropTypes,
+    Set<String>? animalTypes,
   }) => OnboardingState(
     notifications: notifications ?? this.notifications,
     location: location ?? this.location,
@@ -53,20 +60,13 @@ class OnboardingState {
     language: language ?? this.language,
     languageCode: languageCode ?? this.languageCode,
     country: country ?? this.country,
-    roles: roles ?? this.roles,
-    motherPigCount: motherPigCount ?? this.motherPigCount,
-    pigletGroups: pigletGroups ?? this.pigletGroups,
-    pregnantPigCount: pregnantPigCount ?? this.pregnantPigCount,
+    farmAccessType: farmAccessType ?? this.farmAccessType,
+    farmActivities: farmActivities ?? this.farmActivities,
+    cropProductionTypes: cropProductionTypes ?? this.cropProductionTypes,
+    animalProductionTypes: animalProductionTypes ?? this.animalProductionTypes,
+    cropTypes: cropTypes ?? this.cropTypes,
+    animalTypes: animalTypes ?? this.animalTypes,
   );
-}
-
-class PigletGroup {
-  const PigletGroup({required this.count, required this.ageMonths});
-
-  final int count;
-  final int ageMonths;
-
-  Map<String, dynamic> toJson() => {'count': count, 'age_months': ageMonths};
 }
 
 final onboardingProvider =
@@ -84,19 +84,16 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
   void setLanguage({required String name, required String code}) =>
       state = state.copyWith(language: name, languageCode: code);
   void setCountry(String country) => state = state.copyWith(country: country);
-  void toggleRole(UserRole role, bool selected) {
-    state = state.copyWith(roles: selected ? {role} : <UserRole>{});
-  }
-
-  void setHerdSetup({
-    required int motherPigCount,
-    required List<PigletGroup> pigletGroups,
-    int? pregnantPigCount,
-  }) {
-    state = state.copyWith(
-      motherPigCount: motherPigCount,
-      pigletGroups: pigletGroups,
-      pregnantPigCount: pregnantPigCount,
-    );
-  }
+  void setFarmAccessType(FarmAccessType value) =>
+      state = state.copyWith(farmAccessType: value);
+  void setFarmActivities(Set<String> values) =>
+      state = state.copyWith(farmActivities: Set.unmodifiable(values));
+  void setCropProductionTypes(Set<String> values) =>
+      state = state.copyWith(cropProductionTypes: Set.unmodifiable(values));
+  void setAnimalProductionTypes(Set<String> values) =>
+      state = state.copyWith(animalProductionTypes: Set.unmodifiable(values));
+  void setCropTypes(Set<String> values) =>
+      state = state.copyWith(cropTypes: Set.unmodifiable(values));
+  void setAnimalTypes(Set<String> values) =>
+      state = state.copyWith(animalTypes: Set.unmodifiable(values));
 }

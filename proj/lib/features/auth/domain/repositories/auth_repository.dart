@@ -20,6 +20,7 @@ abstract interface class AuthRepository {
     required String password,
     required UserRole role,
     String? farmName,
+    String? farmLocation,
     String? inviteCode,
     int motherPigCount = 0,
     List<Map<String, dynamic>> pigletGroups = const [],

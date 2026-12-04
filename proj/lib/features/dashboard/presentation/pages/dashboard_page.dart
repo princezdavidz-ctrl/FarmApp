@@ -99,6 +99,15 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final farmName = session?.selectedFarm?.name ?? 'Farm App';
     final farmType = session?.selectedFarm?.farmingType ?? 'mixed';
     final hasCropOperations = farmType == 'crops' || farmType == 'mixed';
+    final hasAnimalOperations = farmType == 'livestock' || farmType == 'mixed';
+    final productionTypes = session?.selectedFarm?.productionTypes ?? const [];
+    final hasPigOperations = productionTypes.any(
+      (type) => type.toLowerCase() == 'animal:pigs',
+    );
+    final animalTypes = productionTypes
+        .where((type) => type.startsWith('animal:'))
+        .map((type) => type.substring('animal:'.length))
+        .toList();
     final registeredHerdCount = session?.selectedFarm?.registeredHerdCount ?? 0;
     final liveHerdCount = overview.valueOrNull?['herd_count'] as num?;
     final herdCount = liveHerdCount == null
@@ -106,7 +115,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         : liveHerdCount.toInt() > registeredHerdCount
         ? liveHerdCount.toInt()
         : registeredHerdCount;
-    final healthOverview = allows(AppPermission.manageHerd)
+    final healthOverview = allows(AppPermission.manageHerd) && hasPigOperations
         ? ref.watch(healthOverviewProvider)
         : const AsyncValue<Map<String, dynamic>>.data({});
     final pregnantCount = session?.selectedFarm?.pregnantPigCount ?? 0;
@@ -122,11 +131,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       }
     }
     final statCards = <Widget>[
-      if (allows(AppPermission.manageHerd))
+      if (allows(AppPermission.manageHerd) && hasAnimalOperations)
         _StatCard(
           icon: Icons.pets_outlined,
-          label: l10n.herdSize,
-          value: '$herdCount',
+          label: hasPigOperations ? 'Animals' : 'Animal types',
+          value: hasPigOperations ? '$herdCount' : '${animalTypes.length}',
           color: AppColors.primaryGreen,
         ),
       if (allows(AppPermission.manageCrops) && hasCropOperations)
@@ -136,7 +145,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           value: overview.valueOrNull?['active_crop_cycles']?.toString() ?? '—',
           color: AppColors.leaf,
         ),
-      if (allows(AppPermission.manageFeed))
+      if (allows(AppPermission.manageFeed) && hasAnimalOperations)
         _StatCard(
           icon: Icons.grass_outlined,
           label: l10n.feedStock,
@@ -170,7 +179,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           children: [
             const FarmAppMark(size: 28),
             const SizedBox(width: 10),
-            Expanded(child: Text(farmName, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(
+              child: Text(
+                farmName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -345,9 +360,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                                     ),
                                   ),
                                 ),
-                                if (herdCount > 0)
+                                if (hasPigOperations && herdCount > 0)
                                   Text(
-                                    '$herdCount ${l10n.herdSize.toLowerCase()}',
+                                    '$herdCount animals',
                                     style: const TextStyle(
                                       color: AppColors.inverseMutedText,
                                       fontSize: 12,
@@ -374,14 +389,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 const SizedBox(height: AppDimensions.spacingLarge),
                 if (allows(AppPermission.manageCrops) && hasCropOperations) ...[
                   _CropOverviewCard(
-                    activeCycles: overview.valueOrNull?['active_crop_cycles'] as num?,
-                    totalAcres: overview.valueOrNull?['crop_area_acres'] as num?,
-                    upcomingHarvests: overview.valueOrNull?['upcoming_harvest_count'] as num?,
+                    activeCycles:
+                        overview.valueOrNull?['active_crop_cycles'] as num?,
+                    totalAcres:
+                        overview.valueOrNull?['crop_area_acres'] as num?,
+                    upcomingHarvests:
+                        overview.valueOrNull?['upcoming_harvest_count'] as num?,
                     onTap: () => context.go(AppRoutes.crops),
                   ),
                   const SizedBox(height: AppDimensions.spacingLarge),
                 ],
-                if (allows(AppPermission.manageHerd)) ...[
+                if (allows(AppPermission.manageHerd) && hasPigOperations) ...[
                   _HerdStatusCard(
                     pregnant: pregnantCount,
                     vaccinated: vaccinatedCount,
@@ -399,6 +417,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     children: statCards,
                   ),
                 if (allows(AppPermission.manageHerd) &&
+                    hasPigOperations &&
                     registeredHerdCount > 0) ...[
                   const SizedBox(height: AppDimensions.spacingMedium),
                   _RegisteredHerdBanner(
@@ -418,21 +437,21 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   crossAxisSpacing: AppDimensions.spacingMedium,
                   childAspectRatio: 0.95,
                   children: [
-                    if (allows(AppPermission.manageCrops))
+                    if (allows(AppPermission.manageCrops) && hasCropOperations)
                       _QuickAction(
                         icon: Icons.agriculture_outlined,
                         label: 'Crops',
                         color: AppColors.leaf,
                         onTap: () => context.go(AppRoutes.crops),
                       ),
-                    if (allows(AppPermission.manageHerd))
+                    if (allows(AppPermission.manageHerd) && hasAnimalOperations)
                       _QuickAction(
                         icon: Icons.pets_outlined,
-                        label: l10n.herd,
+                        label: 'Animals',
                         color: AppColors.pigPink,
                         onTap: () => context.go(AppRoutes.herd),
                       ),
-                    if (allows(AppPermission.manageFeed))
+                    if (allows(AppPermission.manageFeed) && hasAnimalOperations)
                       _QuickAction(
                         icon: Icons.grass_outlined,
                         label: l10n.feed,
@@ -466,13 +485,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       color: AppColors.violet,
                       onTap: () => context.go(AppRoutes.support),
                     ),
-                    if (allows(AppPermission.manageMembers))
-                      _QuickAction(
-                        icon: Icons.group_outlined,
-                        label: l10n.teamAndPolicies,
-                        color: AppColors.aqua,
-                        onTap: () => context.go(AppRoutes.farmManagement),
-                      ),
                   ],
                 ),
               ],
@@ -483,7 +495,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 }
-
 
 class _CropOverviewCard extends StatelessWidget {
   const _CropOverviewCard({
@@ -518,15 +529,28 @@ class _CropOverviewCard extends StatelessWidget {
                       color: AppColors.leaf.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.agriculture_outlined, color: AppColors.leaf),
+                    child: const Icon(
+                      Icons.agriculture_outlined,
+                      color: AppColors.leaf,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Crop farming', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        Text('Fields, growing cycles and harvests', style: theme.textTheme.bodySmall?.copyWith(color: AppColors.mutedText)),
+                        Text(
+                          'Crop farming',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Fields, growing cycles and harvests',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.mutedText,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -536,9 +560,24 @@ class _CropOverviewCard extends StatelessWidget {
               const SizedBox(height: AppDimensions.spacingMedium),
               Row(
                 children: [
-                  Expanded(child: _CropMetric(label: 'Active cycles', value: activeCycles?.toString() ?? '—')),
-                  Expanded(child: _CropMetric(label: 'Acres in production', value: totalAcres?.toString() ?? '—')),
-                  Expanded(child: _CropMetric(label: 'Harvests in 30 days', value: upcomingHarvests?.toString() ?? '—')),
+                  Expanded(
+                    child: _CropMetric(
+                      label: 'Active cycles',
+                      value: activeCycles?.toString() ?? '—',
+                    ),
+                  ),
+                  Expanded(
+                    child: _CropMetric(
+                      label: 'Acres in production',
+                      value: totalAcres?.toString() ?? '—',
+                    ),
+                  ),
+                  Expanded(
+                    child: _CropMetric(
+                      label: 'Harvests in 30 days',
+                      value: upcomingHarvests?.toString() ?? '—',
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -560,9 +599,21 @@ class _CropMetric extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          value,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        ),
         const SizedBox(height: 2),
-        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.mutedText)),
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: AppColors.mutedText),
+        ),
       ],
     ),
   );
@@ -839,7 +890,9 @@ class _QuickAction extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
           ],

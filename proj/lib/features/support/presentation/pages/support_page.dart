@@ -915,9 +915,9 @@ class _UserGuideSection extends StatelessWidget {
         onTap: () => _showMessage(context, 'Video tutorial loading...'),
       ),
       _GuideTile(
-        icon: Icons.people_outline,
-        title: 'Managing Team Access',
-        description: 'Set up and manage farm workers and managers',
+        icon: Icons.agriculture_outlined,
+        title: 'Managing farm activities',
+        description: 'Organize crop and animal records for your farm',
         onTap: () => _showMessage(context, 'Video tutorial loading...'),
       ),
       _GuideTile(

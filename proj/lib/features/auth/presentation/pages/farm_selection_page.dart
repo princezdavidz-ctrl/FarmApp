@@ -29,12 +29,13 @@ class FarmSelectionPage extends ConsumerWidget {
           const Text('Select a farm to open its home page.'),
           const SizedBox(height: 24),
           if (farms.isEmpty) ...[
-            const Text('You are not connected to a farm yet.'),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => context.go(AppRoutes.farmManagement),
-              icon: const Icon(Icons.search_outlined),
-              label: const Text('Find a farm to work with'),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'No farm is connected to this account yet. Use a farm invitation code during setup or contact FarmApp support for help.',
+                ),
+              ),
             ),
           ],
           ...farms.map(

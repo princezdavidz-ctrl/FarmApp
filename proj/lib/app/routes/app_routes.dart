@@ -25,7 +25,6 @@ abstract final class AppRoutes {
   static const buyers = '/buyers';
   static const inventory = '/inventory';
   static const reports = '/reports';
-  static const workers = '/workers';
   static const crm = '/crm';
   static const notifications = '/notifications';
   static const profile = '/profile';
@@ -37,13 +36,15 @@ abstract final class AppRoutes {
   static const forgotPassword = '/forgot-password';
   static const otpVerification = '/otp-verification';
   static const farmSelection = '/farm-selection';
-  static const farmManagement = '/farm-management';
   static const sessionExpired = '/session-expired';
   static const permissions = '/permissions';
   static const language = '/language';
   static const country = '/country';
   static const accountType = '/account-type';
-  static const herdSetup = '/herd-setup';
+  static const farmActivities = '/farm-activities';
+  static const cropProduction = '/crop-production';
+  static const animalProduction = '/animal-production';
+  static const farmProduce = '/farm-produce';
   static const subscription = '/subscription';
   static const billing = '/billing';
   static const paymentMethod = '/payment-method';

@@ -9,7 +9,6 @@ import '../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../../../security/authorization/roles.dart';
 import '../../../../shared/components/bottom_navigation.dart';
 import '../../../../shared/widgets/profile_avatar.dart';
-import '../providers/farm_access_provider.dart';
 import '../providers/profile_image_provider.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -21,7 +20,6 @@ class ProfilePage extends ConsumerWidget {
     final user = session?.user;
     final farm = session?.selectedFarm ?? session?.farms.firstOrNull;
     final isFarmOwner = user?.role == UserRole.farmOwner;
-    final farmAccess = isFarmOwner ? ref.watch(farmAccessProvider) : null;
     final initials = (user?.name.isNotEmpty ?? false)
         ? user!.name.trim()[0].toUpperCase()
         : '?';
@@ -87,23 +85,6 @@ class ProfilePage extends ConsumerWidget {
                           user?.email ?? 'Sign in to view your account',
                           style: TextStyle(color: AppColors.inverseMutedText),
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.inverseText.withValues(
-                              alpha: 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            _roleLabel(user?.role.value),
-                            style: TextStyle(color: AppColors.inverseText),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -112,7 +93,10 @@ class ProfilePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppDimensions.spacingLarge),
-          Text('Account details', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Account details',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: AppDimensions.spacingMedium),
           Card(
             child: Column(
@@ -163,7 +147,7 @@ class ProfilePage extends ConsumerWidget {
                   ),
                   onTap: () => context.go(AppRoutes.farmSelection),
                 ),
-                if (isFarmOwner) ...[
+                if (farm != null && isFarmOwner) ...[
                   const Divider(height: 1, indent: 56),
                   ListTile(
                     leading: const Icon(
@@ -172,46 +156,10 @@ class ProfilePage extends ConsumerWidget {
                     ),
                     title: const Text('Subscription'),
                     subtitle: Text(
-                      farm?.subscriptionPlan ?? 'No active subscription',
+                      farm.subscriptionPlan ?? 'No active subscription',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.go(AppRoutes.billing),
-                  ),
-                  const Divider(height: 1, indent: 56),
-                  farmAccess!.when(
-                    loading: () => const ListTile(
-                      leading: Icon(
-                        Icons.groups_outlined,
-                        color: AppColors.primaryGreen,
-                      ),
-                      title: Text('Farm members'),
-                      trailing: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                    error: (error, _) => ListTile(
-                      leading: const Icon(
-                        Icons.groups_outlined,
-                        color: AppColors.primaryGreen,
-                      ),
-                      title: const Text('Farm members'),
-                      subtitle: Text('Could not load member count: $error'),
-                      trailing: const Icon(Icons.error_outline),
-                    ),
-                    data: (state) => ListTile(
-                      leading: const Icon(
-                        Icons.groups_outlined,
-                        color: AppColors.primaryGreen,
-                      ),
-                      title: const Text('Farm members'),
-                      subtitle: Text(
-                        '${state.members.length} member${state.members.length == 1 ? '' : 's'} have access',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go(AppRoutes.farmManagement),
-                    ),
                   ),
                 ],
               ],
@@ -241,13 +189,6 @@ class ProfilePage extends ConsumerWidget {
       }
     }
   }
-
-  String _roleLabel(String? role) => switch (role) {
-    'farmOwner' => 'Farm owner',
-    'farmManager' => 'Farm manager',
-    'farmWorker' => 'Farm worker',
-    _ => 'Farm member',
-  };
 }
 
 class _ProfileDetailTile extends StatelessWidget {

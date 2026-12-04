@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_routes.dart';
-import '../../../../security/authorization/roles.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_header.dart';
 import '../widgets/onboarding_scaffold.dart';
@@ -10,73 +9,53 @@ import '../widgets/onboarding_scaffold.dart';
 class AccountTypePage extends ConsumerWidget {
   const AccountTypePage({super.key});
 
-  static const accountTypes = [
-    (
-      UserRole.farmOwner,
-      'Farm owner',
-      'Own and oversee one or more farms.',
-      Icons.business_outlined,
-    ),
-    (
-      UserRole.farmManager,
-      'Farm manager',
-      'Coordinate daily operations and teams.',
-      Icons.manage_accounts_outlined,
-    ),
-    (
-      UserRole.farmWorker,
-      'Farm worker',
-      'Complete tasks and care for the herd.',
-      Icons.agriculture_outlined,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedRoles = ref.watch(onboardingProvider).roles;
+    final selected = ref.watch(onboardingProvider).farmAccessType;
+    final onboarding = ref.read(onboardingProvider.notifier);
     return OnboardingScaffold(
-      topAction: TextButton(
-        onPressed: () async {
-          await ref.read(onboardingStorageProvider).markCompleted();
-          if (context.mounted) context.go(AppRoutes.createAccount);
-        },
-        child: const Text('Skip'),
-      ),
       body: OnboardingEntry(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           children: [
             const OnboardingHeader(
-              title: 'Choose your account type',
-              eyebrow: 'Step 3 of 4 · Account type',
-              subtitle:
-                  'Choose the role that best matches your work on the farm.',
+              title: 'How will you use FarmApp?',
+              eyebrow: 'Farm setup',
+              subtitle: 'Create a farm or connect to one that already exists.',
             ),
             const SizedBox(height: 24),
-            ...accountTypes.map((accountType) {
-              final (role, title, description, icon) = accountType;
-              return Card(
+            for (final option in [
+              (
+                FarmAccessType.individual,
+                'Individual',
+                'Set up a new farm and choose what you produce.',
+                Icons.agriculture_outlined,
+              ),
+              (
+                FarmAccessType.join,
+                'Join an existing farm',
+                'Connect using the invitation code for your farm.',
+                Icons.link_outlined,
+              ),
+            ])
+              Card(
                 margin: const EdgeInsets.only(bottom: 12),
-                color: selectedRoles.contains(role)
+                clipBehavior: Clip.antiAlias,
+                color: selected == option.$1
                     ? Theme.of(context).colorScheme.primaryContainer
                     : Theme.of(context).colorScheme.surface,
-                child: RadioListTile<UserRole>(
-                  value: role,
-                  // ignore: deprecated_member_use
-                  groupValue: selectedRoles.isEmpty
-                      ? null
-                      : selectedRoles.first,
-                  // ignore: deprecated_member_use
-                  onChanged: (selected) => ref
-                      .read(onboardingProvider.notifier)
-                      .toggleRole(role, selected != null),
-                  secondary: Icon(icon),
-                  title: Text(title),
-                  subtitle: Text(description),
-                  controlAffinity: ListTileControlAffinity.trailing,
+                child: ListTile(
+                  onTap: () => onboarding.setFarmAccessType(option.$1),
+                  leading: Icon(option.$4),
+                  title: Text(option.$2),
+                  subtitle: Text(option.$3),
+                  trailing: Icon(
+                    selected == option.$1
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
                 ),
-              );
-            }),
+              ),
           ],
         ),
       ),
@@ -88,13 +67,11 @@ class AccountTypePage extends ConsumerWidget {
           ),
           const Spacer(),
           FilledButton(
-            onPressed: selectedRoles.isEmpty
-                ? null
-                : () => context.go(
-                    selectedRoles.contains(UserRole.farmOwner)
-                        ? AppRoutes.herdSetup
-                        : AppRoutes.createAccount,
-                  ),
+            onPressed: () => context.go(
+              selected == FarmAccessType.individual
+                  ? AppRoutes.farmActivities
+                  : AppRoutes.createAccount,
+            ),
             child: const Text('Continue'),
           ),
         ],

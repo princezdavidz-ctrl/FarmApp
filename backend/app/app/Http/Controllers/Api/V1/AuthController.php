@@ -89,6 +89,7 @@ class AuthController extends Controller
             $farm = $role === 'farmOwner'
                 ? Farm::create([
                     'name' => $data['farm_name'],
+                    'location' => $data['farm_location'] ?? null,
                     'created_by' => $user->id,
                     'farming_type' => $data['farming_type'] ?? 'mixed',
                     'production_types' => $data['production_types'] ?? [],

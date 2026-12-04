@@ -290,7 +290,7 @@ class _ProfileSectionState extends ConsumerState<ProfileSection> {
                           ],
                         ),
                         Text(
-                          'Share this code with farm managers and workers',
+                          'Share this code with someone joining your farm',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],

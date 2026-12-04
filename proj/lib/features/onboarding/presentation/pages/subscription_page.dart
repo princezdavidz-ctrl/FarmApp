@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 
 class SubscriptionPage extends ConsumerStatefulWidget {
   const SubscriptionPage({super.key});
@@ -47,18 +46,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       if (mounted) {
         setState(() {
           _plans = plans;
-          final motherPigCount =
-              ref
-                  .read(authProvider)
-                  .valueOrNull
-                  ?.selectedFarm
-                  ?.motherPigCount ??
-              0;
-          final matching = plans.where((plan) {
-            final limit = (plan['pig_limit'] as num?)?.toInt();
-            return limit == null || motherPigCount <= limit;
-          }).toList();
-          _plan = matching.isEmpty ? null : matching.first['code'] as String;
+          _plan = plans.isEmpty ? null : plans.first['code'] as String;
           _loadingPlans = false;
         });
       }
@@ -94,7 +82,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'This is selected automatically for your farm based on the number of mother pigs in your farm records.',
+            'Choose a plan for your farm. You can review billing details before payment.',
           ),
           const SizedBox(height: 24),
           if (_loadingPlans)
@@ -127,7 +115,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               color: AppColors.surface,
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Text('No subscription matches your farm size yet.'),
+                child: Text('No farm plans are available yet.'),
               ),
             )
           else
@@ -154,7 +142,6 @@ class _SubscriptionPlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final amount = plan['amount'];
     final currency = plan['currency'] ?? 'KES';
-    final pigLimit = plan['pig_limit'];
     final name = plan['name'] ?? 'Subscription';
     final description = plan['description'] ?? 'Farm subscription';
 
@@ -209,15 +196,6 @@ class _SubscriptionPlanCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(description, maxLines: 3, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 12),
-          Text(
-            pigLimit == null
-                ? 'Unlimited pig capacity'
-                : 'Up to $pigLimit mother pigs',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
         ],
       ),
     );

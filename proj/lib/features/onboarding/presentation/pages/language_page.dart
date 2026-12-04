@@ -61,10 +61,7 @@ class _LanguagePageState extends ConsumerState<LanguagePage> {
         .toList();
     return OnboardingScaffold(
       topAction: TextButton(
-        onPressed: () async {
-          await ref.read(onboardingStorageProvider).markCompleted();
-          if (context.mounted) context.go(AppRoutes.createAccount);
-        },
+        onPressed: () => context.go(AppRoutes.country),
         child: Text(l10n.skip),
       ),
       body: OnboardingEntry(

@@ -21,6 +21,7 @@ class RegisterRequest extends FormRequest
             'role' => ['required', 'string', 'in:buyer,farmOwner,farmManager,farmWorker'],
             // Farm owners name the farm they are creating; managers/workers may join later by requesting a farm.
             'farm_name' => ['required_if:role,farmOwner', 'string', 'max:255'],
+            'farm_location' => ['nullable', 'string', 'max:255'],
             'farming_type' => ['sometimes', 'string', 'in:crops,livestock,mixed'],
             'production_types' => ['sometimes', 'array', 'max:20'],
             'production_types.*' => ['required', 'string', 'max:100'],

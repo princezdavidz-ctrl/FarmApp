@@ -86,7 +86,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
     await _finishSplashTransition();
     if (!mounted) return;
     _navigated = true;
-    context.go(onboardingCompleted ? AppRoutes.login : AppRoutes.language);
+    context.go(onboardingCompleted ? AppRoutes.login : AppRoutes.permissions);
   }
 
   Future<void> _finishSplashTransition() async {

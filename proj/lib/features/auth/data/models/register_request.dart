@@ -8,6 +8,7 @@ class RegisterRequest {
     required this.password,
     required this.role,
     this.farmName,
+    this.farmLocation,
     this.inviteCode,
     this.motherPigCount = 0,
     this.pigletGroups = const [],
@@ -22,6 +23,7 @@ class RegisterRequest {
   final String password;
   final UserRole role;
   final String? farmName;
+  final String? farmLocation;
   final String? inviteCode;
   final int motherPigCount;
   final List<Map<String, dynamic>> pigletGroups;
@@ -37,6 +39,7 @@ class RegisterRequest {
     'password_confirmation': password,
     'role': role.value,
     if (farmName != null) 'farm_name': farmName,
+    if (farmLocation != null) 'farm_location': farmLocation,
     if (inviteCode != null) 'invite_code': inviteCode,
     if (role == UserRole.farmOwner) ...{
       'mother_pig_count': motherPigCount,

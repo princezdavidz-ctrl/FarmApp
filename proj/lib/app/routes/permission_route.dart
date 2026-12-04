@@ -12,16 +12,30 @@ class PermissionRoute extends ConsumerWidget {
   const PermissionRoute({
     required this.permission,
     required this.child,
+    this.requiredFarmType,
     super.key,
   });
 
   final AppPermission permission;
   final Widget child;
+  final String? requiredFarmType;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authProvider).valueOrNull;
     final role = session?.user.role;
+    final farmType = session?.selectedFarm?.farmingType;
+    if (requiredFarmType != null &&
+        farmType != requiredFarmType &&
+        farmType != 'mixed') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Feature not set up')),
+        body: _AccessMessage(
+          message: 'This activity is not enabled for the selected farm.',
+          onReturn: () => context.go(AppRoutes.home),
+        ),
+      );
+    }
     if (role == UserRole.farmOwner || role == UserRole.superAdmin) {
       return child;
     }

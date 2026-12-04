@@ -167,7 +167,6 @@ class _CurrentPlanCard extends StatelessWidget {
     final description = plan?['description']?.toString();
     final amount = plan?['amount'];
     final currency = plan?['currency']?.toString() ?? 'KES';
-    final pigLimit = plan?['pig_limit'];
     final latestStatus = latestPayment?['status']?.toString();
     final latestStatusColor = _paymentStatusColor(latestStatus);
 
@@ -221,14 +220,6 @@ class _CurrentPlanCard extends StatelessWidget {
               Text(
                 '$amount $currency',
                 style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ],
-            if (plan != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                pigLimit == null
-                    ? 'Unlimited mother pigs'
-                    : 'Up to $pigLimit mother pigs',
               ),
             ],
             const SizedBox(height: 16),

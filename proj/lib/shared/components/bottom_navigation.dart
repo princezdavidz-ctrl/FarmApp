@@ -1,35 +1,53 @@
 import 'package:flutter/material.dart';
 
-final GlobalKey<ScaffoldState> navigationScaffoldKey = GlobalKey<ScaffoldState>();
+final GlobalKey<ScaffoldState> navigationScaffoldKey =
+    GlobalKey<ScaffoldState>();
 
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     required this.selectedIndex,
     required this.onSelected,
+    this.farmLabel = 'Farm',
     super.key,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final String farmLabel;
 
   @override
   Widget build(BuildContext context) => NavigationBar(
     selectedIndex: selectedIndex,
     onDestinationSelected: onSelected,
-    destinations: const [
+    destinations: [
       NavigationDestination(
         icon: _Icons8TabIcon(slug: 'home--v1', fallback: Icons.home_outlined),
-        selectedIcon: _Icons8TabIcon(slug: 'home--v1', fallback: Icons.home_rounded),
+        selectedIcon: _Icons8TabIcon(
+          slug: 'home--v1',
+          fallback: Icons.home_rounded,
+        ),
         label: 'Home',
       ),
       NavigationDestination(
-        icon: _Icons8TabIcon(slug: 'tractor', fallback: Icons.agriculture_outlined),
-        selectedIcon: _Icons8TabIcon(slug: 'tractor', fallback: Icons.agriculture_rounded),
-        label: 'Farm',
+        icon: _Icons8TabIcon(
+          slug: 'tractor',
+          fallback: Icons.agriculture_outlined,
+        ),
+        selectedIcon: _Icons8TabIcon(
+          slug: 'tractor',
+          fallback: Icons.agriculture_rounded,
+        ),
+        label: farmLabel,
       ),
       NavigationDestination(
-        icon: _Icons8TabIcon(slug: 'robot-2', fallback: Icons.smart_toy_outlined),
-        selectedIcon: _Icons8TabIcon(slug: 'robot-2', fallback: Icons.smart_toy_rounded),
+        icon: _Icons8TabIcon(
+          slug: 'robot-2',
+          fallback: Icons.smart_toy_outlined,
+        ),
+        selectedIcon: _Icons8TabIcon(
+          slug: 'robot-2',
+          fallback: Icons.smart_toy_rounded,
+        ),
         label: 'AI',
       ),
     ],
