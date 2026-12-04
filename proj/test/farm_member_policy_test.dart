@@ -9,7 +9,6 @@ import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/auth/presentation/providers/auth_providers.dart';
 import 'package:proj/features/settings/domain/entities/farm_member.dart';
 import 'package:proj/features/settings/presentation/providers/farm_access_provider.dart';
-import 'package:proj/features/settings/presentation/providers/farm_team_provider.dart';
 import 'package:proj/security/authorization/permissions.dart';
 import 'package:proj/security/authorization/roles.dart';
 
@@ -82,8 +81,6 @@ void main() {
     expect(api.removedMemberId, 'worker-1');
     expect(container.read(farmAccessProvider).requireValue.members, isEmpty);
   });
-
-
 }
 
 class _TestAuthNotifier extends AuthNotifier {
