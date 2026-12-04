@@ -22,23 +22,98 @@ class FarmHubPage extends ConsumerWidget {
       _ => 'Farm',
     };
 
-    final modules = <({IconData icon, String title, String subtitle, String route, Color color})>[
-      if (hasCrops) ...[
-        (icon: Icons.agriculture_outlined, title: 'Crop cycles', subtitle: 'Planting, growing, and harvest records', route: AppRoutes.crops, color: const Color(0xFF4D9668)),
-        (icon: Icons.map_outlined, title: 'Fields and plots', subtitle: 'Farm areas and crop assignments', route: AppRoutes.cropPlots, color: const Color(0xFF4D9668)),
-        (icon: Icons.event_note_outlined, title: 'Field activities', subtitle: 'Planned and completed crop work', route: AppRoutes.cropActivities, color: const Color(0xFF4D9668)),
-      ],
-      if (hasAnimals) ...[
-        (icon: Icons.pets_outlined, title: 'Animal records', subtitle: 'Animals, health, and production records', route: AppRoutes.herd, color: const Color(0xFFC66D83)),
-        (icon: Icons.health_and_safety_outlined, title: 'Animal health', subtitle: 'Care, vaccinations, and treatments', route: AppRoutes.health, color: const Color(0xFFC66D83)),
-        (icon: Icons.grass_outlined, title: 'Feed and supplies', subtitle: 'Schedules, formulations, and stock', route: AppRoutes.feed, color: const Color(0xFFB58A35)),
-        (icon: Icons.favorite_outline, title: 'Breeding', subtitle: 'Breeding records and schedules', route: AppRoutes.breeding, color: const Color(0xFFB66B91)),
-      ],
-      (icon: Icons.task_alt_outlined, title: 'Tasks', subtitle: 'Farm work and reminders', route: AppRoutes.tasks, color: const Color(0xFF5489B7)),
-      (icon: Icons.point_of_sale_outlined, title: 'Sales', subtitle: 'Sales, customers, and buyers', route: AppRoutes.salesAndExpenses, color: const Color(0xFF9A7B4C)),
-      (icon: Icons.account_balance_wallet_outlined, title: 'Finance', subtitle: 'Income and expenses', route: AppRoutes.finance, color: const Color(0xFF5489B7)),
-      (icon: Icons.inventory_2_outlined, title: 'Inventory', subtitle: 'Supplies and stock levels', route: AppRoutes.inventory, color: const Color(0xFFB58A35)),
-    ];
+    final modules =
+        <
+          ({
+            IconData icon,
+            String title,
+            String subtitle,
+            String route,
+            Color color,
+          })
+        >[
+          if (hasCrops) ...[
+            (
+              icon: Icons.agriculture_outlined,
+              title: 'Crop cycles',
+              subtitle: 'Planting, growing, and harvest records',
+              route: AppRoutes.crops,
+              color: const Color(0xFF4D9668),
+            ),
+            (
+              icon: Icons.map_outlined,
+              title: 'Fields and plots',
+              subtitle: 'Farm areas and crop assignments',
+              route: AppRoutes.cropPlots,
+              color: const Color(0xFF4D9668),
+            ),
+            (
+              icon: Icons.event_note_outlined,
+              title: 'Field activities',
+              subtitle: 'Planned and completed crop work',
+              route: AppRoutes.cropActivities,
+              color: const Color(0xFF4D9668),
+            ),
+          ],
+          if (hasAnimals) ...[
+            (
+              icon: Icons.pets_outlined,
+              title: 'Animal records',
+              subtitle: 'Animals, health, and production records',
+              route: AppRoutes.herd,
+              color: const Color(0xFFC66D83),
+            ),
+            (
+              icon: Icons.health_and_safety_outlined,
+              title: 'Animal health',
+              subtitle: 'Care, vaccinations, and treatments',
+              route: AppRoutes.health,
+              color: const Color(0xFFC66D83),
+            ),
+            (
+              icon: Icons.grass_outlined,
+              title: 'Feed and supplies',
+              subtitle: 'Schedules, formulations, and stock',
+              route: AppRoutes.feed,
+              color: const Color(0xFFB58A35),
+            ),
+            (
+              icon: Icons.favorite_outline,
+              title: 'Breeding',
+              subtitle: 'Breeding records and schedules',
+              route: AppRoutes.breeding,
+              color: const Color(0xFFB66B91),
+            ),
+          ],
+          (
+            icon: Icons.task_alt_outlined,
+            title: 'Tasks',
+            subtitle: 'Farm work and reminders',
+            route: AppRoutes.tasks,
+            color: const Color(0xFF5489B7),
+          ),
+          (
+            icon: Icons.point_of_sale_outlined,
+            title: 'Sales',
+            subtitle: 'Sales, customers, and buyers',
+            route: AppRoutes.salesAndExpenses,
+            color: const Color(0xFF9A7B4C),
+          ),
+          (
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Finance',
+            subtitle: 'Income and expenses',
+            route: AppRoutes.finance,
+            color: const Color(0xFF5489B7),
+          ),
+          (
+            icon: Icons.inventory_2_outlined,
+            title: 'Inventory',
+            subtitle: 'Supplies and stock levels',
+            route: AppRoutes.inventory,
+            color: const Color(0xFFB58A35),
+          ),
+        ];
 
     return Scaffold(
       appBar: AppBar(
@@ -66,12 +141,22 @@ class FarmHubPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  child: const Text('FARM MANAGEMENT', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  child: const Text(
+                    'FARM MANAGEMENT',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 15),
                 Text(
@@ -80,15 +165,26 @@ class FarmHubPage extends ConsumerWidget {
                       : hasCrops
                       ? 'Manage your crops'
                       : 'Manage your animals',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Manage daily work and farm records with connected tools.', style: TextStyle(color: Colors.white70, height: 1.4)),
+                const Text(
+                  'Manage daily work and farm records with connected tools.',
+                  style: TextStyle(color: Colors.white70, height: 1.4),
+                ),
               ],
             ),
           ),
           const SizedBox(height: 26),
-          Text('Farm operations', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'Farm operations',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 16),
           GridView.builder(
             shrinkWrap: true,
@@ -112,7 +208,9 @@ class FarmHubPage extends ConsumerWidget {
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: module.color.withValues(alpha: 0.16)),
+                      border: Border.all(
+                        color: module.color.withValues(alpha: 0.16),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,14 +221,42 @@ class FarmHubPage extends ConsumerWidget {
                             color: module.color.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: Icon(module.icon, color: module.color, size: 25),
+                          child: Icon(
+                            module.icon,
+                            color: module.color,
+                            size: 25,
+                          ),
                         ),
                         const Spacer(),
-                        Text(module.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(
+                          module.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
                         const SizedBox(height: 5),
-                        Text(module.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.3)),
+                        Text(
+                          module.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                                height: 1.3,
+                              ),
+                        ),
                         const SizedBox(height: 8),
-                        Align(alignment: Alignment.centerRight, child: Icon(Icons.arrow_forward_rounded, size: 18, color: module.color)),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                            color: module.color,
+                          ),
+                        ),
                       ],
                     ),
                   ),
