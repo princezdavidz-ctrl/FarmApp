@@ -1065,36 +1065,94 @@ class _PlansPageState extends State<PlansPage> {
 
   @override
   Widget build(BuildContext context) => _FormScaffold(
-    title: 'Activate your driver account',
-    subtitle:
-        'Choose a plan. Your location becomes visible to customers after payment is confirmed.',
+    title: 'Choose your driver plan',
+    subtitle: 'Activate your approved driver account with a secure M-Pesa payment. Your location becomes visible to customers after payment is confirmed.',
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF3EC),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.verified_user_outlined, color: _brand, size: 24),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Your driver application is approved. Select a plan below to activate your account.',
+                  style: TextStyle(color: _ink, height: 1.45, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text('AVAILABLE PLANS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+        const SizedBox(height: 10),
         ...widget.controller.plans.map((plan) {
           final code = plan['code'].toString();
-          return Card(
-            child: ListTile(
-              onTap: () => setState(() => selected = code),
-              title: Text(plan['name']?.toString() ?? code),
-              subtitle: Text(
-                '${plan['currency'] ?? 'KES'} ${plan['amount']} · ${plan['duration_days']} days',
-              ),
-              trailing: Icon(
-                selected == code
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
-                color: selected == code ? _brand : _muted,
+          final isSelected = selected == code;
+          final currency = plan['currency']?.toString() ?? 'KES';
+          final amount = plan['amount']?.toString() ?? '—';
+          final days = plan['duration_days']?.toString() ?? '—';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: isSelected ? const Color(0xFFEAF3EC) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => setState(() => selected = code),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: isSelected ? _brand : const Color(0xFFE1E9E2), width: isSelected ? 1.7 : 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: isSelected ? Colors.white : const Color(0xFFF1F5F1), borderRadius: BorderRadius.circular(14)),
+                        child: Icon(Icons.workspace_premium_outlined, color: isSelected ? _brand : _muted),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(plan['name']?.toString() ?? code, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                            const SizedBox(height: 5),
+                            Text('$days days of driver access', style: const TextStyle(color: _muted, fontSize: 12)),
+                            const SizedBox(height: 7),
+                            Text('$currency $amount', style: const TextStyle(color: _brand, fontWeight: FontWeight.w900, fontSize: 17)),
+                          ],
+                        ),
+                      ),
+                      Icon(isSelected ? Icons.radio_button_checked : Icons.radio_button_off, color: isSelected ? _brand : _muted),
+                    ],
+                  ),
+                ),
               ),
             ),
           );
         }),
+        const SizedBox(height: 14),
+        const Text('PAYMENT DETAILS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+        const SizedBox(height: 10),
         _Input(phone, 'M-Pesa phone number', keyboard: TextInputType.phone),
+        const SizedBox(height: 4),
         _PrimaryButton(
-          label: 'Pay with M-Pesa',
-          onPressed: selected == null
-              ? null
-              : () => widget.controller.startPayment(selected!, phone.text),
+          label: selected == null ? 'Select a plan to continue' : 'Continue with M-Pesa',
+          onPressed: selected == null ? null : () => widget.controller.startPayment(selected!, phone.text),
         ),
+        const SizedBox(height: 12),
+        const Text('You will receive an M-Pesa prompt on your phone. Your account activates only after the payment is confirmed by FarmApp.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 11, height: 1.45)),
       ],
     ),
   );
@@ -1105,13 +1163,45 @@ class PaymentPage extends StatelessWidget {
   final DriverController controller;
 
   @override
-  Widget build(BuildContext context) => _StatusScaffold(
-    icon: Icons.phone_android_outlined,
-    title: 'M-Pesa request sent',
-    message:
-        'Complete the payment on your phone, then check the status. Your account activates after the backend confirms payment.',
-    button: 'Check payment status',
-    onPressed: controller.checkPayment,
+  Widget build(BuildContext context) => _FormScaffold(
+    title: 'Complete your payment',
+    subtitle: 'An M-Pesa payment request has been sent to your phone. Follow the prompt and enter your M-Pesa PIN to approve it.',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
+          decoration: BoxDecoration(color: const Color(0xFFEAF3EC), borderRadius: BorderRadius.circular(20)),
+          child: const Column(
+            children: [
+              CircleAvatar(radius: 34, backgroundColor: Colors.white, child: Icon(Icons.phone_android_rounded, color: _brand, size: 32)),
+              SizedBox(height: 15),
+              Text('Check your phone', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 19)),
+              SizedBox(height: 7),
+              Text('Approve the payment request to activate your driver subscription.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (controller.paymentId != null)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2EAE3))),
+            child: Row(
+              children: [
+                const Icon(Icons.receipt_long_outlined, color: _muted),
+                const SizedBox(width: 10),
+                const Expanded(child: Text('Payment reference', style: TextStyle(color: _muted, fontSize: 12))),
+                Flexible(child: Text(controller.paymentId!, textAlign: TextAlign.end, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700))),
+              ],
+            ),
+          ),
+        const SizedBox(height: 20),
+        _PrimaryButton(label: controller.busy ? 'Checking payment…' : 'I have paid — check status', onPressed: controller.busy ? null : controller.checkPayment),
+        const SizedBox(height: 12),
+        const Text('If you have not received the prompt, wait a moment before checking again. FarmApp will activate your account only after confirmation from the payment service.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 11, height: 1.5)),
+      ],
+    ),
   );
 }
 
@@ -1461,62 +1551,128 @@ class ProfilePage extends StatelessWidget {
   final DriverController controller;
 
   @override
-  Widget build(BuildContext context) => _FormScaffold(
-    title: 'Driver profile',
-    subtitle: 'Your approved transport and vehicle details.',
-    child: Column(
-      children: [
-        _InfoRow('Driver', controller.driver['name']),
-        _InfoRow('Phone', controller.driver['phone']),
-        _InfoRow('County', controller.driver['county']),
-        _InfoRow(
-          'Services',
-          (controller.driver['service_types'] as List? ?? const []).join(', '),
-        ),
-        _InfoRow('Vehicle', controller.driver['vehicle_type']),
-        _InfoRow(
-          'Registration',
-          controller.driver['vehicle_registration_number'],
-        ),
-        _InfoRow('Load capacity', controller.driver['capacity_description']),
-        _InfoRow(
-          'Subscription expires',
-          controller.driver['subscription_expires_at'],
-        ),
-        const SizedBox(height: 18),
-        OutlinedButton.icon(
-          onPressed: () {
-            controller.openPage(DriverPage.home);
-            Navigator.of(context).pop();
-          },
-          icon: const Icon(Icons.map_outlined),
-          label: const Text('Back to map'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () async {
-            await controller.logout();
-            if (context.mounted) Navigator.of(context).pop();
-          },
-          icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final driver = controller.driver;
+    final services = (driver['service_types'] as List? ?? const [])
+        .map((service) => service.toString() == 'herd' ? 'Livestock transport' : 'Animal supplies transport')
+        .toList();
+    final expiry = driver['subscription_expires_at']?.toString();
+    final hasExpiry = expiry != null && expiry.isNotEmpty;
+    return _FormScaffold(
+      title: 'Your driver profile',
+      subtitle: 'Manage your approved driver details and account access.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFE8F2E9), Color(0xFFF5F8F5)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFDDE9DE)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                  child: const Icon(Icons.person_rounded, color: _brand, size: 31),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(driver['name']?.toString() ?? 'Driver', style: const TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 18)),
+                      const SizedBox(height: 4),
+                      Text(driver['phone']?.toString() ?? 'Phone not available', style: const TextStyle(color: _muted, fontSize: 12)),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(color: const Color(0xFFDCEFE1), borderRadius: BorderRadius.circular(30)),
+                        child: Text((driver['status']?.toString() ?? 'approved').toUpperCase(), style: const TextStyle(color: Color(0xFF236B3D), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .6)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text('PERSONAL DETAILS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const SizedBox(height: 8),
+          _InfoRow('Phone number', driver['phone'], icon: Icons.phone_outlined),
+          _InfoRow('County', driver['county'], icon: Icons.location_on_outlined),
+          const SizedBox(height: 16),
+          const Text('TRANSPORT PROFILE', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const SizedBox(height: 8),
+          _InfoRow('Services', services.isEmpty ? '—' : services.join(' · '), icon: Icons.local_shipping_outlined),
+          _InfoRow('Vehicle type', driver['vehicle_type'], icon: Icons.directions_car_outlined),
+          _InfoRow('Registration', driver['vehicle_registration_number'], icon: Icons.confirmation_number_outlined),
+          _InfoRow('Load capacity', driver['capacity_description'], icon: Icons.inventory_2_outlined),
+          const SizedBox(height: 16),
+          const Text('SUBSCRIPTION', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2EAE3))),
+            child: Row(
+              children: [
+                Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFEAF3EC), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.workspace_premium_outlined, color: _brand)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Subscription expiry', style: TextStyle(color: _muted, fontSize: 11)),
+                  const SizedBox(height: 4),
+                  Text(hasExpiry ? expiry : 'No active subscription recorded', style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w800)),
+                ])),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          OutlinedButton.icon(
+            onPressed: () {
+              controller.openPage(DriverPage.home);
+              Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Back to driver map'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await controller.logout();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('Sign out'),
+            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF9B3D35)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.label, this.value);
+  const _InfoRow(this.label, this.value, {required this.icon});
   final String label;
   final Object? value;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
-    subtitle: Text(
-      value?.toString() ?? '—',
-      style: const TextStyle(color: _ink),
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE7ECE7))),
+    child: Row(
+      children: [
+        Icon(icon, color: _muted, size: 19),
+        const SizedBox(width: 11),
+        Expanded(child: Text(label, style: const TextStyle(color: _muted, fontSize: 12))),
+        const SizedBox(width: 12),
+        Flexible(child: Text(value?.toString() ?? '—', textAlign: TextAlign.end, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700))),
+      ],
     ),
   );
 }
