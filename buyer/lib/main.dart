@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-const _brand = Color(0xFF7054A3);
+const _brand = Color(0xFF246B4B);
+const _marketSurface = Color(0xFFF5F8F3);
+const _marketInk = Color(0xFF20352A);
 String get _baseUrl {
   const configured = String.fromEnvironment('API_BASE_URL');
   if (configured.isNotEmpty) return configured;
@@ -32,11 +34,80 @@ class BuyerApp extends StatelessWidget {
     title: 'Buyer',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: _brand),
-      scaffoldBackgroundColor: const Color(0xFFF5F7F4),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: _brand,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: _brand,
+        secondary: const Color(0xFFE2A83B),
+        surface: Colors.white,
+      ),
+      scaffoldBackgroundColor: _marketSurface,
       useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: _brand,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: _brand.withValues(alpha: .12),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected) ? _brand : Colors.black54,
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFE4EAE3)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFE4EAE3)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: _brand, width: 1.6),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _brand,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _brand,
+          minimumSize: const Size(0, 46),
+          side: const BorderSide(color: Color(0xFFD6E2D8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       ),
     ),
     home: const BuyerFlow(),
@@ -413,10 +484,75 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     );
   }
 
+  Widget _marketplaceIntro() => Container(
+    margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFF246B4B), Color(0xFF39845C)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          color: _brand.withValues(alpha: .16),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hello, ${widget.buyer.name.split(' ').first}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'Find quality livestock from trusted farms.',
+                style: TextStyle(
+                  color: Color(0xFFE4F1E8),
+                  fontSize: 13,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .15),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Icon(
+            Icons.agriculture_rounded,
+            color: Colors.white,
+            size: 30,
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _marketplace() => Column(
     children: [
+      _marketplaceIntro(),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
         child: TextField(
           focusNode: _searchFocusNode,
           decoration: InputDecoration(
