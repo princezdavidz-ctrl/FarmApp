@@ -1062,22 +1062,51 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
               const SizedBox(height: 16),
               Text(
                 listing.title,
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: _marketInk,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                ),
               ),
               Text(
                 '${listing.farmName} · ${listing.location ?? _copy(widget.language, 'locationUnknown')}',
               ),
-              const SizedBox(height: 12),
-              Text(
-                '${listing.currency} ${listing.pricePerPig.toStringAsFixed(0)} ${_copy(widget.language, 'each')}',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: _brand,
-                  fontWeight: FontWeight.bold,
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(17),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF3EC),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFD9E8DC)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_copy(widget.language, 'price'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF587160), fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${listing.currency} ${listing.pricePerPig.toStringAsFixed(0)}',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: _brand, fontWeight: FontWeight.w900),
+                    ),
+                    Text(_copy(widget.language, 'each'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF587160))),
+                  ],
                 ),
               ),
+              const SizedBox(height: 16),
               const SizedBox(height: 12),
-              _DetailLine(
-                label: _copy(widget.language, 'breed'),
+              Text(
+                _copy(widget.language, 'listingDetails'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: _marketInk),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4EAE3))),
+                child: Column(
+                  children: [
+                    _DetailLine(
+                      label: _copy(widget.language, 'breed'),
                 value: listing.breed,
               ),
               _DetailLine(
@@ -1092,9 +1121,12 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   value:
                       '${listing.ageWeeks} ${_copy(widget.language, 'weeks')}',
                 ),
-              _DetailLine(
-                label: _copy(widget.language, 'available'),
-                value: '${listing.quantity}',
+                    _DetailLine(
+                      label: _copy(widget.language, 'available'),
+                      value: '${listing.quantity}',
+                    ),
+                  ],
+                ),
               ),
               if (listing.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
