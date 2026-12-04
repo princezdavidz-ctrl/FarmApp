@@ -1476,173 +1476,245 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   );
 
   Widget _profile() => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 30),
     children: [
       Container(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF246B4B), Color(0xFF39845C)],
+            colors: [Color(0xFF1E5B40), Color(0xFF39845C)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: _brand.withValues(alpha: .16),
+              blurRadius: 20,
+              offset: const Offset(0, 9),
+            ),
+          ],
         ),
         child: Column(
           children: [
-            CircleAvatar(
-              radius: 38,
-              backgroundColor: Colors.white.withValues(alpha: .18),
-              child: Text(
-                widget.buyer.name.trim().isEmpty
-                    ? 'B'
-                    : widget.buyer.name.trim()[0].toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
+            Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                CircleAvatar(
+                  radius: 42,
+                  backgroundColor: Colors.white.withValues(alpha: .18),
+                  child: Text(
+                    widget.buyer.name.trim().isEmpty
+                        ? 'B'
+                        : widget.buyer.name.trim()[0].toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2A83B),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFF286D4B), width: 2),
+                  ),
+                  child: const Icon(Icons.verified_user_outlined, size: 15, color: Colors.white),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
-              widget.buyer.name,
+              widget.buyer.name.isEmpty ? 'Buyer account' : widget.buyer.name,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 21,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
-              widget.buyer.email.isEmpty
-                  ? widget.buyer.phone
-                  : widget.buyer.email,
+              widget.buyer.email.isNotEmpty ? widget.buyer.email : widget.buyer.phone,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFE4F1E8)),
+              style: const TextStyle(color: Color(0xFFE4F1E8), fontSize: 13),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 15),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: .14),
                 borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.white.withValues(alpha: .18)),
               ),
-              child: const Text(
-                'Buyer account',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 15),
+                  SizedBox(width: 7),
+                  Text(
+                    'FarmApp Buyer',
+                    style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
-      const SizedBox(height: 22),
-      Text(
-        'ACCOUNT DETAILS',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: _marketInk,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .7,
-        ),
+      const SizedBox(height: 24),
+      _profileSectionHeading('Personal information', 'Your registered account details'),
+      const SizedBox(height: 11),
+      _profileInfoCard(
+        children: [
+          _profileInfoTile(
+            icon: Icons.person_outline_rounded,
+            title: _copy(widget.language, 'fullName'),
+            value: widget.buyer.name,
+          ),
+          _profileInfoTile(
+            icon: Icons.email_outlined,
+            title: _copy(widget.language, 'email'),
+            value: widget.buyer.email.isEmpty
+                ? _copy(widget.language, 'notProvided')
+                : widget.buyer.email,
+          ),
+          _profileInfoTile(
+            icon: Icons.phone_outlined,
+            title: _copy(widget.language, 'phone'),
+            value: widget.buyer.phone.isEmpty
+                ? _copy(widget.language, 'notProvided')
+                : widget.buyer.phone,
+            isLast: true,
+          ),
+        ],
       ),
-      const SizedBox(height: 10),
-      Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
+      const SizedBox(height: 24),
+      _profileSectionHeading('App preferences', 'Choose how FarmApp works for you'),
+      const SizedBox(height: 11),
+      _profileInfoCard(
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+            leading: _profileIcon(Icons.translate_rounded),
+            title: const Text('App language', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(widget.language == 'sw' ? 'Kiswahili' : 'English'),
+            trailing: const Icon(Icons.chevron_right, color: Colors.black45),
+            onTap: _chooseLanguage,
+          ),
+        ],
+      ),
+      const SizedBox(height: 24),
+      _profileSectionHeading('Account access', 'Manage your current session'),
+      const SizedBox(height: 11),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8F6),
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFFE4EAE3)),
+          border: Border.all(color: const Color(0xFFF0DEDA)),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE9F2EC),
-                child: Icon(Icons.person_outline, color: _brand),
-              ),
-              title: Text(_copy(widget.language, 'fullName')),
-              subtitle: Text(widget.buyer.name),
+            const Row(
+              children: [
+                Icon(Icons.shield_outlined, color: _brand),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text('Keep your account secure', style: TextStyle(fontWeight: FontWeight.w800, color: _marketInk)),
+                ),
+              ],
             ),
-            const Divider(height: 1, indent: 64),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE9F2EC),
-                child: Icon(Icons.email_outlined, color: _brand),
-              ),
-              title: Text(_copy(widget.language, 'email')),
-              subtitle: Text(
-                widget.buyer.email.isEmpty
-                    ? _copy(widget.language, 'notProvided')
-                    : widget.buyer.email,
-              ),
+            const SizedBox(height: 6),
+            const Text(
+              'Sign out when using a shared device. Your saved session will be cleared from this device.',
+              style: TextStyle(color: Colors.black54, height: 1.4, fontSize: 12),
             ),
-            const Divider(height: 1, indent: 64),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE9F2EC),
-                child: Icon(Icons.phone_outlined, color: _brand),
-              ),
-              title: Text(_copy(widget.language, 'phone')),
-              subtitle: Text(
-                widget.buyer.phone.isEmpty
-                    ? _copy(widget.language, 'notProvided')
-                    : widget.buyer.phone,
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: widget.onLogout,
+              icon: const Icon(Icons.logout_rounded),
+              label: Text(_copy(widget.language, 'signOut')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFB54747),
+                side: const BorderSide(color: Color(0xFFE7CACA)),
+                minimumSize: const Size.fromHeight(48),
               ),
             ),
           ],
         ),
       ),
       const SizedBox(height: 22),
-      Text(
-        'PREFERENCES',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: _marketInk,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .7,
-        ),
-      ),
-      const SizedBox(height: 10),
-      Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFFE4EAE3)),
-        ),
-        child: ListTile(
-          leading: const CircleAvatar(
-            backgroundColor: Color(0xFFE9F2EC),
-            child: Icon(Icons.language, color: _brand),
-          ),
-          title: const Text('App language'),
-          subtitle: Text(widget.language == 'sw' ? 'Kiswahili' : 'English'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: _chooseLanguage,
-        ),
-      ),
-      const SizedBox(height: 22),
-      OutlinedButton.icon(
-        onPressed: widget.onLogout,
-        icon: const Icon(Icons.logout),
-        label: Text(_copy(widget.language, 'signOut')),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFFB54747),
-          side: const BorderSide(color: Color(0xFFE7CACA)),
-          minimumSize: const Size.fromHeight(52),
-        ),
-      ),
-      const SizedBox(height: 12),
       Center(
-        child: Text(
-          'FarmApp Buyer',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Colors.black45,
-          ),
+        child: Column(
+          children: [
+            const _BrandIcon(size: 30),
+            const SizedBox(height: 7),
+            Text(
+              'FarmApp Buyer',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Colors.black45,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Marketplace · Deliveries · Notifications',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.black38),
+            ),
+          ],
         ),
       ),
+    ],
+  );
+
+  Widget _profileSectionHeading(String title, String subtitle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: _marketInk,
+        fontWeight: FontWeight.w800,
+      )),
+      const SizedBox(height: 3),
+      Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54)),
+    ],
+  );
+
+  Widget _profileInfoCard({required List<Widget> children}) => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(19),
+      border: Border.all(color: const Color(0xFFE4EAE3)),
+    ),
+    child: Column(children: children),
+  );
+
+  Widget _profileIcon(IconData icon) => CircleAvatar(
+    radius: 21,
+    backgroundColor: const Color(0xFFE9F2EC),
+    child: Icon(icon, color: _brand, size: 20),
+  );
+
+  Widget _profileInfoTile({
+    required IconData icon,
+    required String title,
+    required String value,
+    bool isLast = false,
+  }) => Column(
+    children: [
+      ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+        leading: _profileIcon(icon),
+        title: Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        subtitle: Text(
+          value,
+          style: const TextStyle(color: _marketInk, fontWeight: FontWeight.w700, fontSize: 14),
+        ),
+      ),
+      if (!isLast) const Divider(height: 1, indent: 68),
     ],
   );
 
