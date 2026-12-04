@@ -3015,25 +3015,76 @@ class _DeliveryCard extends StatelessWidget {
         : accepted
         ? _copy(language, 'requestAccepted')
         : _copy(language, 'awaitingFarm');
+    final statusColor = rejected
+        ? const Color(0xFFB54747)
+        : complete
+        ? const Color(0xFF246B4B)
+        : accepted
+        ? const Color(0xFF986B16)
+        : const Color(0xFF66756B);
+    final transportLabel = switch (delivery.transportStatus) {
+      'open' => 'Finding a driver',
+      'accepted' => 'Driver assigned',
+      'in_transit' => 'In transit',
+      'arrived' => 'Arrived at destination',
+      'completed' => 'Delivered',
+      'cancelled' => 'Transport cancelled',
+      _ => delivery.transportStatus,
+    };
+
+    Widget detail(IconData icon, String label, String value) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: _brand),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w600,
+                )),
+                const SizedBox(height: 2),
+                Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: _marketInk,
+                  fontWeight: FontWeight.w600,
+                )),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: 1,
+      shadowColor: _brand.withValues(alpha: .08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFE6ECE5)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child:
-                        delivery.imageUrl == null || delivery.imageUrl!.isEmpty
+                    width: 58,
+                    height: 58,
+                    child: delivery.imageUrl == null || delivery.imageUrl!.isEmpty
                         ? const ColoredBox(
                             color: Color(0xFFE9F2EC),
-                            child: _BrandIcon(size: 24),
+                            child: _BrandIcon(size: 32),
                           )
                         : Image.network(
                             delivery.imageUrl!,
@@ -3041,105 +3092,203 @@ class _DeliveryCard extends StatelessWidget {
                             errorBuilder: (context, error, stackTrace) =>
                                 const ColoredBox(
                                   color: Color(0xFFE9F2EC),
-                                  child: _BrandIcon(size: 24),
+                                  child: _BrandIcon(size: 32),
                                 ),
                           ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    delivery.listingTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        delivery.listingTitle,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: _marketInk,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        delivery.farmName,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          status,
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Chip(label: Text(status)),
               ],
             ),
-            const SizedBox(height: 8),
-            Text('${delivery.farmName} · ${delivery.quantity} pigs'),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F7F2),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('ORDER QUANTITY', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Colors.black54,
+                          letterSpacing: .5,
+                        )),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${delivery.quantity} pigs',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: _marketInk,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (delivery.pricePerPig != null)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('PRICE PER PIG', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Colors.black54,
+                          letterSpacing: .5,
+                        )),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${delivery.currency ?? ''} ${delivery.pricePerPig!.toStringAsFixed(0)}',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: _brand,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
             if (delivery.hasTransport) ...[
-              const SizedBox(height: 12),
-              const Divider(),
+              const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(Icons.local_shipping_outlined, size: 18),
+                  const Icon(Icons.local_shipping_outlined, color: _brand, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      'Transport: ${switch (delivery.transportStatus) {
-                        'open' => 'Finding a driver',
-                        'accepted' => 'Driver assigned',
-                        'in_transit' => 'In transit',
-                        'arrived' => 'Arrived at destination',
-                        'completed' => 'Delivered',
-                        'cancelled' => 'Transport cancelled',
-                        _ => delivery.transportStatus,
-                      }}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                    child: Text('Transport tracking', style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: _marketInk,
+                      fontWeight: FontWeight.w800,
+                    )),
+                  ),
+                  Text(
+                    transportLabel,
+                    style: const TextStyle(color: _brand, fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
               _DeliveryMilestones(status: delivery.transportStatus),
               if (delivery.driverName?.isNotEmpty == true)
-                Text('Driver: ${delivery.driverName}'),
+                detail(Icons.person_outline, 'Driver', delivery.driverName!),
               if (delivery.driverPhone?.isNotEmpty == true)
-                Text('Driver contact: ${delivery.driverPhone}'),
+                detail(Icons.phone_outlined, 'Driver contact', delivery.driverPhone!),
               if (delivery.pickupAddress?.isNotEmpty == true)
-                Text('Pickup: ${delivery.pickupAddress}'),
+                detail(Icons.trip_origin, 'Pickup point', delivery.pickupAddress!),
               if (delivery.destinationAddress?.isNotEmpty == true)
-                Text('Destination: ${delivery.destinationAddress}'),
+                detail(Icons.place_outlined, 'Destination', delivery.destinationAddress!),
               if (delivery.arrivedAt != null)
-                Text('Arrived: ${MaterialLocalizations.of(context).formatMediumDate(delivery.arrivedAt!.toLocal())}'),
+                detail(Icons.flag_outlined, 'Arrival date',
+                  MaterialLocalizations.of(context).formatMediumDate(delivery.arrivedAt!.toLocal())),
               if (delivery.completedAt != null)
-                Text('Delivered: ${MaterialLocalizations.of(context).formatMediumDate(delivery.completedAt!.toLocal())}'),
+                detail(Icons.task_alt, 'Delivered date',
+                  MaterialLocalizations.of(context).formatMediumDate(delivery.completedAt!.toLocal())),
               if (delivery.deliveryConfirmation?.isNotEmpty == true)
-                Text('Delivery confirmation: ${delivery.deliveryConfirmation}'),
-              if (delivery.driverLatitude != null &&
-                  delivery.driverLongitude != null)
-                Text(
-                  'Latest driver location: ${delivery.driverLatitude!.toStringAsFixed(5)}, ${delivery.driverLongitude!.toStringAsFixed(5)}',
-                ),
+                detail(Icons.verified_outlined, 'Delivery confirmation', delivery.deliveryConfirmation!),
+              if (delivery.driverLatitude != null && delivery.driverLongitude != null)
+                detail(Icons.my_location, 'Latest driver coordinates',
+                  '${delivery.driverLatitude!.toStringAsFixed(5)}, ${delivery.driverLongitude!.toStringAsFixed(5)}'),
             ],
-            if (delivery.breed != null) Text(delivery.breed!),
-            if (delivery.ageWeeks != null)
-              Text(
-                '${_copy(language, 'age')}: ${delivery.ageWeeks} ${_copy(language, 'weeks')}',
-              ),
-            if (delivery.weightKg != null)
-              Text('${_copy(language, 'weight')}: ${delivery.weightKg} kg'),
-            if (delivery.location?.isNotEmpty == true)
-              Text('${_copy(language, 'location')}: ${delivery.location}'),
-            if (delivery.pricePerPig != null)
-              Text(
-                '${delivery.currency ?? ''} ${delivery.pricePerPig!.toStringAsFixed(0)} each',
-              ),
+            if (delivery.breed != null || delivery.ageWeeks != null || delivery.weightKg != null || delivery.location?.isNotEmpty == true) ...[
+              const Divider(height: 28),
+              Text('LIVESTOCK DETAILS', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Colors.black54,
+                letterSpacing: .6,
+                fontWeight: FontWeight.w800,
+              )),
+              const SizedBox(height: 12),
+              if (delivery.breed != null)
+                detail(Icons.pets_outlined, _copy(language, 'breed'), delivery.breed!),
+              if (delivery.ageWeeks != null)
+                detail(Icons.cake_outlined, _copy(language, 'age'),
+                  '${delivery.ageWeeks} ${_copy(language, 'weeks')}'),
+              if (delivery.weightKg != null)
+                detail(Icons.monitor_weight_outlined, _copy(language, 'weight'),
+                  '${delivery.weightKg} kg'),
+              if (delivery.location?.isNotEmpty == true)
+                detail(Icons.location_on_outlined, _copy(language, 'location'), delivery.location!),
+            ],
             if (delivery.createdAt != null)
-              Text(
-                '${_copy(language, 'requestedOn')}: ${MaterialLocalizations.of(context).formatMediumDate(delivery.createdAt!.toLocal())}',
-              ),
-            const SizedBox(height: 12),
+              detail(Icons.calendar_today_outlined, _copy(language, 'requestedOn'),
+                MaterialLocalizations.of(context).formatMediumDate(delivery.createdAt!.toLocal())),
+            const Divider(height: 24),
             if (rejected)
-              Text(_copy(language, 'contactFarmForHelp'))
-            else
-              LinearProgressIndicator(
-                value: complete
-                    ? 1
-                    : accepted
-                    ? .65
-                    : .2,
-                color: _brand,
-                backgroundColor: const Color(0xFFDCE7DC),
+              Text(_copy(language, 'contactFarmForHelp'),
+                style: const TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600))
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      complete ? 'Delivery completed' : accepted ? 'Your request is progressing' : 'Waiting for farm response',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: _marketInk,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    complete ? '100%' : accepted ? '65%' : '20%',
+                    style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
-            Text(
-              complete
-                  ? _copy(language, 'deliveryCompleteHelp')
-                  : accepted
-                  ? _copy(language, 'acceptedHelp')
-                  : _copy(language, 'pendingHelp'),
-            ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: LinearProgressIndicator(
+                  minHeight: 8,
+                  value: complete ? 1 : accepted ? .65 : .2,
+                  color: _brand,
+                  backgroundColor: const Color(0xFFDCE7DC),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                complete
+                    ? _copy(language, 'deliveryCompleteHelp')
+                    : accepted
+                    ? _copy(language, 'acceptedHelp')
+                    : _copy(language, 'pendingHelp'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54),
+              ),
+            ],
           ],
         ),
       ),
