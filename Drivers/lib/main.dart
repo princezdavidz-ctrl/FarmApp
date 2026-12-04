@@ -1075,12 +1075,12 @@ class _HomePageState extends State<HomePage> {
     final controller = widget.controller;
     final point = controller.position;
     final services = (controller.driver['service_types'] as List? ?? const [])
-        .map(
-          (service) => service.toString() == 'herd'
-              ? 'Herd transport'
-              : 'Animal supplies',
-        )
+        .map((service) => service.toString() == 'herd'
+            ? 'Livestock transport'
+            : 'Animal supplies')
         .join(' · ');
+    final name = controller.driver['name']?.toString() ?? 'Driver';
+
     return Scaffold(
       body: Stack(
         children: [
@@ -1089,16 +1089,14 @@ class _HomePageState extends State<HomePage> {
             options: MapOptions(
               initialCenter: point,
               initialZoom: 13,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all,
-              ),
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
             ),
             children: [
               if (!controller.isOfflineDemo)
                 TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.drivers',
-              ),
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.drivers',
+                ),
               MarkerLayer(
                 markers: [
                   Marker(
@@ -1107,204 +1105,200 @@ class _HomePageState extends State<HomePage> {
                     height: 58,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: controller.isAvailable
-                            ? _brand
-                            : Colors.blueGrey,
+                        color: controller.isAvailable ? _brand : Colors.blueGrey,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: const [
-                          BoxShadow(color: Colors.black26, blurRadius: 8),
-                        ],
+                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
                       ),
-                      child: const Icon(
-                        Icons.local_shipping,
-                        color: Colors.white,
-                      ),
+                      child: const Icon(Icons.local_shipping_rounded, color: Colors.white),
                     ),
                   ),
                 ],
               ),
               const RichAttributionWidget(
-                attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
-                ],
+                attributions: [TextSourceAttribution('OpenStreetMap contributors')],
               ),
             ],
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Row(
                 children: [
-                  const CircleAvatar(
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.local_shipping_outlined, color: _brand),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 16, offset: Offset(0, 5))],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(color: const Color(0xFFEAF1F6), borderRadius: BorderRadius.circular(14)),
+                            child: const Icon(Icons.local_shipping_rounded, color: _brand),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('Welcome, ' + name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                                Text(services.isEmpty ? 'Driver workspace' : services, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: _muted, fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              controller.driver['name']?.toString() ??
-                                  'Driver map',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              services.isEmpty
-                                  ? 'Transport services'
-                                  : services,
-                              style: const TextStyle(
-                                color: _muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
+                  Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    elevation: 3,
+                    child: IconButton(
+                      tooltip: 'Driver profile',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => ProfilePage(controller: controller)),
                       ),
+                      icon: const Icon(Icons.person_outline, color: _brand),
                     ),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'Profile',
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ProfilePage(controller: controller),
-                      ),
-                    ),
-                    icon: const Icon(Icons.person_outline),
                   ),
                 ],
               ),
             ),
           ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12,
-            child: Card(
-              elevation: 8,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          controller.isAvailable
-                              ? Icons.radar
-                              : Icons.location_disabled_outlined,
-                          color: controller.isAvailable ? _brand : _muted,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            controller.isAvailable
-                                ? 'You are visible on the driver map'
-                                : 'You are offline',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                        Switch(
-                          value: controller.isAvailable,
-                          activeThumbColor: _brand,
-                          onChanged: (_) => controller.toggleAvailability(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      controller.isAvailable
-                          ? 'Nearby requests for your vehicle appear here while you are online.'
-                          : 'Go online to receive nearby transport requests.',
-                      style: const TextStyle(color: _muted, height: 1.4),
-                    ),
-                    if (controller.activeTransportRequest case final active?)
-                      _TransportRequestCard(
-                        request: active,
-                        active: true,
-                        onStart: controller.startTransportRequest,
-                        onArrive: controller.arriveAtDelivery,
-                        onComplete: () async {
-                          final confirmationController = TextEditingController();
-                          final confirmation = await showDialog<String>(
-                            context: context,
-                            builder: (dialogContext) => AlertDialog(
-                              title: const Text('Confirm delivery'),
-                              content: TextField(
-                                controller: confirmationController,
-                                minLines: 2,
-                                maxLines: 4,
-                                decoration: const InputDecoration(
-                                  labelText: 'Delivery confirmation',
-                                  hintText: 'Who received the order and where?',
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(dialogContext),
-                                  child: const Text('Cancel'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(
-                                    dialogContext,
-                                    confirmationController.text.trim(),
-                                  ),
-                                  child: const Text('Confirm'),
-                                ),
-                              ],
-                            ),
-                          );
-                          confirmationController.dispose();
-                          if (confirmation != null && confirmation.length >= 3) {
-                            await controller.completeTransportRequest(confirmation);
-                          }
-                        },
-                      )
-                    else if (controller.transportRequests.isNotEmpty)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 190),
-                        child: ListView(
-                          shrinkWrap: true,
-                          children: controller.transportRequests
-                              .map(
-                                (request) => _TransportRequestCard(
-                                  request: request,
-                                  onAccept: () =>
-                                      controller.acceptTransportRequest(
-                                        request['id'].toString(),
-                                      ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          controller.isAvailable
-                              ? 'No nearby matching requests yet.'
-                              : 'You have no active transport request.',
-                          style: const TextStyle(color: _muted),
-                        ),
+          DraggableScrollableSheet(
+            initialChildSize: .39,
+            minChildSize: .30,
+            maxChildSize: .84,
+            snap: true,
+            snapSizes: const [.39, .68, .84],
+            builder: (context, scrollController) => Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF7F9F7),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 18, offset: Offset(0, -4))],
+              ),
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
+                children: [
+                  Center(
+                    child: Container(width: 42, height: 4,
+                      decoration: BoxDecoration(color: const Color(0xFFD3DCD5), borderRadius: BorderRadius.circular(10))),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Your availability',
+                        style: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w800))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: controller.isAvailable ? const Color(0xFFE2F2E8) : const Color(0xFFECEFED),
+                          borderRadius: BorderRadius.circular(30)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.circle, size: 8, color: controller.isAvailable ? const Color(0xFF23834D) : Colors.blueGrey),
+                          const SizedBox(width: 6),
+                          Text(controller.isAvailable ? 'ONLINE' : 'You are offline',
+                            style: TextStyle(color: controller.isAvailable ? const Color(0xFF216B41) : _muted,
+                              fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .6)),
+                        ]),
                       ),
-                  ],
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(15, 13, 10, 13),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE4EAE5))),
+                    child: Row(children: [
+                      Container(width: 44, height: 44,
+                        decoration: BoxDecoration(
+                          color: controller.isAvailable ? const Color(0xFFE5F3E9) : const Color(0xFFF0F2F1),
+                          borderRadius: BorderRadius.circular(14)),
+                        child: Icon(controller.isAvailable ? Icons.radar_rounded : Icons.location_off_outlined,
+                          color: controller.isAvailable ? const Color(0xFF27804B) : _muted)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(controller.isAvailable ? 'Visible to nearby customers' : 'You are currently offline',
+                          style: const TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
+                        const SizedBox(height: 3),
+                        Text(controller.isAvailable ? 'Matching transport requests can reach you.' : 'Go online when you are ready to accept jobs.',
+                          style: const TextStyle(color: _muted, fontSize: 11, height: 1.35)),
+                      ])),
+                      Switch(value: controller.isAvailable, activeThumbColor: const Color(0xFF27804B),
+                        onChanged: (_) => controller.toggleAvailability()),
+                    ]),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(children: [
+                    const Expanded(child: Text('Transport requests',
+                      style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800))),
+                    Text(controller.activeTransportRequest != null ? '1 active' : 'Nearby jobs',
+                      style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ]),
+                  const SizedBox(height: 10),
+                  if (controller.activeTransportRequest case final active?)
+                    _TransportRequestCard(
+                      request: active,
+                      active: true,
+                      onStart: controller.startTransportRequest,
+                      onArrive: controller.arriveAtDelivery,
+                      onComplete: () async {
+                        final confirmationController = TextEditingController();
+                        final confirmation = await showDialog<String>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Confirm delivery'),
+                            content: TextField(
+                              controller: confirmationController,
+                              minLines: 2,
+                              maxLines: 4,
+                              decoration: const InputDecoration(labelText: 'Delivery confirmation',
+                                hintText: 'Who received the order and where?'),
+                            ),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+                              FilledButton(onPressed: () => Navigator.pop(dialogContext, confirmationController.text.trim()),
+                                child: const Text('Confirm')),
+                            ],
+                          ),
+                        );
+                        confirmationController.dispose();
+                        if (confirmation != null && confirmation.length >= 3) {
+                          await controller.completeTransportRequest(confirmation);
+                        }
+                      },
+                    )
+                  else if (controller.transportRequests.isNotEmpty)
+                    ...controller.transportRequests.map((request) => _TransportRequestCard(
+                      request: request,
+                      onAccept: () => controller.acceptTransportRequest(request['id'].toString()),
+                    ))
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE4EAE5))),
+                      child: const Column(children: [
+                        Icon(Icons.route_outlined, size: 34, color: Color(0xFF8A9A90)),
+                        SizedBox(height: 9),
+                        Text('No transport requests yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 4),
+                        Text('New jobs will appear here when they are available.',
+                          textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+                      ]),
+                    ),
+                ],
               ),
             ),
           ),
