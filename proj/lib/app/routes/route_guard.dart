@@ -42,9 +42,6 @@ abstract final class RouteGuard {
 
     if (isPublic(location)) return null;
     if (session == null) return '/splash';
-    if (session.selectedFarm == null && location == '/farm-management') {
-      return null;
-    }
     if (session.selectedFarm == null) return '/farm-selection';
     return null;
   }
