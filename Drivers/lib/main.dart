@@ -687,13 +687,15 @@ class WelcomePage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFFF5F8F5),
     body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SingleChildScrollView(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(children: [
                   Container(
@@ -711,9 +713,17 @@ class WelcomePage extends StatelessWidget {
                     child: const Text('DRIVER PARTNER', style: TextStyle(color: _brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
                   ),
                 ]),
-                const Spacer(),
+                const SizedBox(height: 28),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Driver',
+                    style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .8),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Container(
-                  height: 270,
+                  height: 210,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFFE3F0E5), Color(0xFFD3E6D8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                     borderRadius: BorderRadius.circular(30),
@@ -743,7 +753,7 @@ class WelcomePage extends StatelessWidget {
                 const _DriverWelcomeFeature(icon: Icons.verified_user_outlined, title: 'Verified driver network', detail: 'Register your vehicle and transport services'),
                 const SizedBox(height: 12),
                 const _DriverWelcomeFeature(icon: Icons.map_outlined, title: 'Live transport coordination', detail: 'Receive requests and update delivery progress'),
-                const Spacer(),
+                const SizedBox(height: 26),
                 _PrimaryButton(label: 'Register as a driver', onPressed: () => controller.openPage(DriverPage.register)),
                 const SizedBox(height: 12),
                 OutlinedButton(
@@ -754,9 +764,10 @@ class WelcomePage extends StatelessWidget {
                     side: const BorderSide(color: Color(0xFFD5E1D7)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
-                  child: const Text('I already have an account', style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: const Text('Sign in', style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ],
+              ),
             ),
           ),
         ),
@@ -853,8 +864,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
               ),
             ),
           ),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
+          Material(
+            color: Colors.transparent,
+            child: CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
             title: const Text('Herd / livestock transport'),
             value: services.contains('herd'),
             onChanged: (value) => setState(() {
@@ -863,10 +876,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
               } else {
                 services.remove('herd');
               }
-            }),
+              }),
+            ),
           ),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
+          Material(
+            color: Colors.transparent,
+            child: CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
             title: const Text('Animal supplies transport'),
             value: services.contains('supplies'),
             onChanged: (value) => setState(() {
@@ -875,7 +891,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
               } else {
                 services.remove('supplies');
               }
-            }),
+              }),
+            ),
           ),
           const SizedBox(height: 12),
           _PrimaryButton(
