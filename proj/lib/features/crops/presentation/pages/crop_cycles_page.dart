@@ -373,8 +373,9 @@ class CropCyclesPage extends ConsumerWidget {
                           firstDate: DateTime(2000),
                           lastDate: DateTime(2100),
                         );
-                        if (picked != null)
+                        if (picked != null) {
                           setState(() => plantingDate = picked);
+                        }
                       },
                     ),
                     ListTile(
@@ -393,8 +394,9 @@ class CropCyclesPage extends ConsumerWidget {
                           firstDate: plantingDate,
                           lastDate: DateTime(2100),
                         );
-                        if (picked != null)
+                        if (picked != null) {
                           setState(() => harvestDate = picked);
+                        }
                       },
                     ),
                     TextFormField(
