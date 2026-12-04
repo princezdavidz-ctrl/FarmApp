@@ -207,6 +207,9 @@ class CropCyclesPage extends ConsumerWidget {
     } catch (_) {
       // Keep the legacy manual plot-name option available if plot loading fails.
     }
+    if (!context.mounted) {
+      return;
+    }
     int? selectedPlotId;
     final crop = TextEditingController();
     final variety = TextEditingController();

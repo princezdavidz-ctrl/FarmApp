@@ -331,7 +331,7 @@ class _PostPigHerdTabState extends ConsumerState<PostPigHerdTab> {
                               );
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   '${animal.tag} posted for buyers.',
