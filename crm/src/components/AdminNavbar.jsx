@@ -8,7 +8,9 @@ export function AdminNavbar({ activeSection, selectSection }) {
         {adminSections.map((section) => (
           <button
             key={section.id}
+            type="button"
             className={activeSection === section.id ? "active" : ""}
+            aria-current={activeSection === section.id ? "page" : undefined}
             onClick={() => selectSection(section.id)}
           >
             <span>{section.icon}</span>
