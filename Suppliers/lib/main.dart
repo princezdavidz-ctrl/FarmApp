@@ -1188,7 +1188,7 @@ class HomePage extends StatelessWidget {
               ]),
               const SizedBox(height: 18),
               Text(
-                'Welcome, ' + (controller.supplier['business_name'] ?? controller.supplier['name'] ?? 'Supplier').toString(),
+                'Welcome, ${controller.supplier['business_name'] ?? controller.supplier['name'] ?? 'Supplier'}',
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 7),
@@ -1199,7 +1199,7 @@ class HomePage extends StatelessWidget {
                 const Icon(Icons.calendar_month_outlined, color: Color(0xFFE2F3E7), size: 16),
                 const SizedBox(width: 7),
                 Expanded(child: Text(
-                  'Subscription valid until ' + (controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'),
+                  'Subscription valid until ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
                   style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                 )),
               ]),
@@ -1249,7 +1249,7 @@ class HomePage extends StatelessWidget {
           if (controller.transportRequestsUpdatedAt != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Updated ' + TimeOfDay.fromDateTime(controller.transportRequestsUpdatedAt!).format(context) + ' · refreshes automatically',
+              child: Text('Updated ${TimeOfDay.fromDateTime(controller.transportRequestsUpdatedAt!).format(context)} · refreshes automatically',
                 style: const TextStyle(color: _muted, fontSize: 11)),
             ),
           ...controller.transportRequests.map((request) => Card(
@@ -1258,10 +1258,9 @@ class HomePage extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE3EAE4))),
             child: ListTile(
               leading: const CircleAvatar(backgroundColor: Color(0xFFE7F0E8), child: Icon(Icons.local_shipping_outlined, color: _brand)),
-              title: Text(request['vehicle_type'].toString() + ' · ' + request['status'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text('${request['vehicle_type']} · ${request['status']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
-                request['pickup_address'].toString() + ' → ' + request['destination_address'].toString() +
-                (request['driver_name'] == null ? '' : '\nDriver: ' + request['driver_name'].toString() + ' · ' + (request['driver_phone'] ?? '').toString()),
+                '${request['pickup_address']} → ${request['destination_address']}${request['driver_name'] == null ? '' : '\nDriver: ' + request['driver_name'].toString() + ' · ' + (request['driver_phone'] ?? '').toString()}',
               ),
               isThreeLine: request['driver_name'] != null,
               trailing: request['status'] == 'open'
@@ -1764,7 +1763,7 @@ class ProfilePage extends StatelessWidget {
               const Text('Subscription status', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
               Text(controller.hasActiveSubscription ? 'Active' : 'Renewal required', style: const TextStyle(color: _muted, fontSize: 12)),
-              Text('Expires ' + (controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'),
+              Text('Expires ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
                 style: const TextStyle(color: _muted, fontSize: 11)),
             ])),
           ]),

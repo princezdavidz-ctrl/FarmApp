@@ -1306,7 +1306,7 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Welcome, ' + name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                Text('Welcome, $name', maxLines: 1, overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
                                 Text(services.isEmpty ? 'Driver workspace' : services, maxLines: 1, overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: _muted, fontSize: 11)),

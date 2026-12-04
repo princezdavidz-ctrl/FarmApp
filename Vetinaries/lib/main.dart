@@ -1171,7 +1171,7 @@ class HomePage extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 18),
-            Text('Welcome, ' + (controller.veterinarian['name'] ?? 'Veterinarian').toString(),
+            Text('Welcome, ${controller.veterinarian['name'] ?? 'Veterinarian'}',
               style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 7),
             const Text('Your veterinary practice is connected to nearby farm care requests.',
@@ -1227,7 +1227,7 @@ class HomePage extends StatelessWidget {
         if (controller.requestsUpdatedAt != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 9),
-            child: Text('Last updated ' + TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context),
+            child: Text('Last updated ${TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context)}',
               style: const TextStyle(color: _muted, fontSize: 11)),
           ),
         if (controller.activeVeterinaryRequest case final active?)
@@ -1314,20 +1314,20 @@ class _VeterinaryRequestCard extends StatelessWidget {
             child: const Icon(Icons.pets_outlined, color: _brand)),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((request['animal_type'] ?? 'Animal').toString() + ' · ' + (request['county'] ?? 'County not provided').toString(),
+            Text('${request['animal_type'] ?? 'Animal'} · ${request['county'] ?? 'County not provided'}',
               style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
             if (request['farm_name'] != null)
-              Text('Farm: ' + request['farm_name'].toString(), style: const TextStyle(color: _muted, fontSize: 12)),
+              Text('Farm: ${request['farm_name']}', style: const TextStyle(color: _muted, fontSize: 12)),
           ])),
           if (active)
             const Text('ACTIVE', style: TextStyle(color: Color(0xFF216B41), fontSize: 10, fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 12),
         if (request['animal_name']?.toString().isNotEmpty == true)
-          _VeterinaryDetailLine(icon: Icons.pets_outlined, text: 'Animal: ' + request['animal_name'].toString()),
-        _VeterinaryDetailLine(icon: Icons.location_on_outlined, text: 'Location: ' + (request['location'] ?? 'Not provided').toString()),
+          _VeterinaryDetailLine(icon: Icons.pets_outlined, text: 'Animal: ${request['animal_name']}'),
+        _VeterinaryDetailLine(icon: Icons.location_on_outlined, text: 'Location: ${request['location'] ?? 'Not provided'}'),
         if (request['requester_phone'] != null)
-          _VeterinaryDetailLine(icon: Icons.phone_outlined, text: 'Contact: ' + request['requester_phone'].toString()),
+          _VeterinaryDetailLine(icon: Icons.phone_outlined, text: 'Contact: ${request['requester_phone']}'),
         if (request['issue_description']?.toString().isNotEmpty == true) ...[
           const SizedBox(height: 8),
           Text(request['issue_description'].toString(), style: const TextStyle(color: _muted, height: 1.4)),
@@ -1431,7 +1431,7 @@ class ProfilePage extends StatelessWidget {
             const Text('Subscription status', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
             Text(controller.hasActiveSubscription ? 'Active' : 'Renewal required', style: const TextStyle(color: _muted, fontSize: 12)),
-            Text('Expires ' + (controller.veterinarian['subscription_expires_at']?.toString().split('T').first ?? '—'),
+            Text('Expires ${controller.veterinarian['subscription_expires_at']?.toString().split('T').first ?? '—'}',
               style: const TextStyle(color: _muted, fontSize: 11)),
           ])),
         ]),

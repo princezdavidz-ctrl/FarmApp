@@ -189,4 +189,25 @@ void main() {
       ['2', '1'],
     );
   });
+
+  test('matches buyer deliveries by lifecycle status filter', () {
+    BuyerDelivery delivery({String status = 'pending', String? transport}) {
+      return BuyerDelivery.fromJson({
+        'id': '20',
+        'buyer_name': 'Buyer',
+        'phone': '+254700000001',
+        'quantity': 1,
+        'status': status,
+        'listing': {'title': 'Pig order', 'farm_name': 'Farm'},
+        if (transport != null)
+          'transport': {'status': transport, 'pickup_address': 'Farm', 'destination_address': 'Buyer'},
+      });
+    }
+
+    expect(deliveryMatchesStatusFilter(delivery(), 'pending'), isTrue);
+    expect(deliveryMatchesStatusFilter(delivery(status: 'accepted'), 'accepted'), isTrue);
+    expect(deliveryMatchesStatusFilter(delivery(status: 'accepted', transport: 'in_transit'), 'in_progress'), isTrue);
+    expect(deliveryMatchesStatusFilter(delivery(status: 'completed'), 'completed'), isTrue);
+    expect(deliveryMatchesStatusFilter(delivery(status: 'rejected'), 'cancelled'), isTrue);
+  });
 }

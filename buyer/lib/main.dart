@@ -34,14 +34,15 @@ class BuyerApp extends StatelessWidget {
     title: 'Buyer',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _brand,
-        brightness: Brightness.light,
-      ).copyWith(
-        primary: _brand,
-        secondary: const Color(0xFFE2A83B),
-        surface: Colors.white,
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: _brand,
+            brightness: Brightness.light,
+          ).copyWith(
+            primary: _brand,
+            secondary: const Color(0xFFE2A83B),
+            surface: Colors.white,
+          ),
       scaffoldBackgroundColor: _marketSurface,
       useMaterial3: true,
       appBarTheme: const AppBarTheme(
@@ -60,7 +61,9 @@ class BuyerApp extends StatelessWidget {
         indicatorColor: _brand.withValues(alpha: .12),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            color: states.contains(WidgetState.selected) ? _brand : Colors.black54,
+            color: states.contains(WidgetState.selected)
+                ? _brand
+                : Colors.black54,
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
@@ -341,6 +344,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   MarketplaceFilters _filters = const MarketplaceFilters();
   final _searchFocusNode = FocusNode();
   int _page = 0;
+  String _deliveryStatusFilter = 'all';
   Timer? _deliveryPollingTimer;
   bool _refreshingDeliveries = false;
   DateTime? _deliveriesUpdatedAt;
@@ -373,7 +377,8 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   Future<void> _openNotifications() async {
     final openDeliveries = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => BuyerNotificationsPage(api: widget.api, language: widget.language),
+        builder: (_) =>
+            BuyerNotificationsPage(api: widget.api, language: widget.language),
       ),
     );
     if (!mounted) return;
@@ -417,9 +422,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
       });
     } catch (error) {
       if (showError && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       _refreshingDeliveries = false;
@@ -1089,13 +1094,28 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_copy(widget.language, 'price'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF587160), fontWeight: FontWeight.w600)),
+                    Text(
+                      _copy(widget.language, 'price'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF587160),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 3),
                     Text(
                       '${listing.currency} ${listing.pricePerPig.toStringAsFixed(0)}',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: _brand, fontWeight: FontWeight.w900),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: _brand,
+                            fontWeight: FontWeight.w900,
+                          ),
                     ),
-                    Text(_copy(widget.language, 'each'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF587160))),
+                    Text(
+                      _copy(widget.language, 'each'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF587160),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1103,30 +1123,40 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
               const SizedBox(height: 12),
               Text(
                 _copy(widget.language, 'listingDetails'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: _marketInk),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: _marketInk,
+                ),
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4EAE3))),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE4EAE3)),
+                ),
                 child: Column(
                   children: [
                     _DetailLine(
                       label: _copy(widget.language, 'breed'),
-                value: listing.breed,
-              ),
-              _DetailLine(
-                label: _copy(widget.language, 'weight'),
-                value: listing.weightKg == null
-                    ? _copy(widget.language, 'notProvided')
-                    : '${listing.weightKg} kg',
-              ),
-              if (listing.ageWeeks != null)
-                _DetailLine(
-                  label: _copy(widget.language, 'age'),
-                  value:
-                      '${listing.ageWeeks} ${_copy(widget.language, 'weeks')}',
-                ),
+                      value: listing.breed,
+                    ),
+                    _DetailLine(
+                      label: _copy(widget.language, 'weight'),
+                      value: listing.weightKg == null
+                          ? _copy(widget.language, 'notProvided')
+                          : '${listing.weightKg} kg',
+                    ),
+                    if (listing.ageWeeks != null)
+                      _DetailLine(
+                        label: _copy(widget.language, 'age'),
+                        value:
+                            '${listing.ageWeeks} ${_copy(widget.language, 'weeks')}',
+                      ),
                     _DetailLine(
                       label: _copy(widget.language, 'available'),
                       value: '${listing.quantity}',
@@ -1194,10 +1224,11 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   children: [
                     Text(
                       _copy(widget.language, 'requestToBuy'),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: _marketInk,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: _marketInk,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -1275,8 +1306,10 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                           return _copy(widget.language, 'enterAtLeastOne');
                         }
                         if (parsed > listing.quantity) {
-                          return _copy(widget.language, 'onlyAvailable')
-                              .replaceAll('{count}', '${listing.quantity}');
+                          return _copy(
+                            widget.language,
+                            'onlyAvailable',
+                          ).replaceAll('{count}', '${listing.quantity}');
                         }
                         return null;
                       },
@@ -1313,7 +1346,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                             onPressed: submitting
                                 ? null
                                 : () async {
-                                    if (!formKey.currentState!.validate()) return;
+                                    if (!formKey.currentState!.validate()) {
+                                      return;
+                                    }
                                     setSheetState(() {
                                       submitting = true;
                                       error = null;
@@ -1324,23 +1359,30 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                                         buyerName: name.text.trim(),
                                         phone: phone.text.trim(),
                                         email: email.text.trim(),
-                                        quantity: int.parse(quantity.text.trim()),
+                                        quantity: int.parse(
+                                          quantity.text.trim(),
+                                        ),
                                         message: message.text.trim(),
                                       );
                                       if (mounted) {
                                         setState(
-                                          () => _deliveriesFuture =
-                                              widget.api.fetchBuyerDeliveries(),
+                                          () => _deliveriesFuture = widget.api
+                                              .fetchBuyerDeliveries(),
                                         );
                                       }
                                       if (sheetContext.mounted) {
                                         Navigator.pop(sheetContext);
                                       }
                                       if (mounted) {
-                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          this.context,
+                                        ).showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              _copy(widget.language, 'requestSent'),
+                                              _copy(
+                                                widget.language,
+                                                'requestSent',
+                                              ),
                                             ),
                                           ),
                                         );
@@ -1395,6 +1437,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         : 'Enter a valid email address.';
   }
 
+  bool _deliveryMatchesFilter(BuyerDelivery delivery) =>
+      deliveryMatchesStatusFilter(delivery, _deliveryStatusFilter);
+
   Widget _deliveries() => RefreshIndicator(
     onRefresh: () => _refreshDeliveries(),
     child: FutureBuilder<List<BuyerDelivery>>(
@@ -1421,9 +1466,8 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
               const SizedBox(height: 12),
               Center(
                 child: FilledButton.icon(
-                  onPressed: () => unawaited(
-                    _refreshDeliveries(showError: true),
-                  ),
+                  onPressed: () =>
+                      unawaited(_refreshDeliveries(showError: true)),
                   icon: const Icon(Icons.refresh),
                   label: const Text('Try again'),
                 ),
@@ -1432,6 +1476,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
           );
         }
         final deliveries = snapshot.data ?? const <BuyerDelivery>[];
+        final filteredDeliveries = deliveries
+            .where(_deliveryMatchesFilter)
+            .toList();
         if (deliveries.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -1452,21 +1499,74 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         return ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
-          itemCount: deliveries.length + 1,
+          itemCount: filteredDeliveries.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {
+              const filters = <(String, String)>[
+                ('all', 'All'),
+                ('pending', 'Pending'),
+                ('accepted', 'Accepted'),
+                ('in_progress', 'In progress'),
+                ('completed', 'Completed'),
+                ('cancelled', 'Cancelled'),
+              ];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  _deliveriesUpdatedAt == null
-                      ? 'Pull down to refresh delivery updates.'
-                      : 'Updated ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(_deliveriesUpdatedAt!.toLocal()))} · checking automatically',
-                  style: Theme.of(context).textTheme.bodySmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final filter in filters)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(filter.$2),
+                                selected: _deliveryStatusFilter == filter.$1,
+                                onSelected: (_) => setState(
+                                  () => _deliveryStatusFilter = filter.$1,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _deliveriesUpdatedAt == null
+                          ? 'Pull down to refresh delivery updates.'
+                          : 'Updated ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(_deliveriesUpdatedAt!.toLocal()))} · checking automatically',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              );
+            }
+            if (index == 1) {
+              if (filteredDeliveries.isNotEmpty) {
+                return const SizedBox.shrink();
+              }
+              return SizedBox(
+                height: 220,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.filter_alt_off_outlined, size: 42),
+                      const SizedBox(height: 10),
+                      Text(
+                        'No ${_deliveryStatusFilter == 'all' ? '' : _deliveryStatusFilter.replaceAll('_', ' ')} requests.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
               );
             }
             return _DeliveryCard(
-              delivery: deliveries[index - 1],
+              delivery: filteredDeliveries[index - 2],
               language: widget.language,
             );
           },
@@ -1519,9 +1619,16 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   decoration: BoxDecoration(
                     color: const Color(0xFFE2A83B),
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF286D4B), width: 2),
+                    border: Border.all(
+                      color: const Color(0xFF286D4B),
+                      width: 2,
+                    ),
                   ),
-                  child: const Icon(Icons.verified_user_outlined, size: 15, color: Colors.white),
+                  child: const Icon(
+                    Icons.verified_user_outlined,
+                    size: 15,
+                    color: Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -1537,7 +1644,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             ),
             const SizedBox(height: 5),
             Text(
-              widget.buyer.email.isNotEmpty ? widget.buyer.email : widget.buyer.phone,
+              widget.buyer.email.isNotEmpty
+                  ? widget.buyer.email
+                  : widget.buyer.phone,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFE4F1E8), fontSize: 13),
             ),
@@ -1552,11 +1661,19 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 15),
+                  Icon(
+                    Icons.shopping_bag_outlined,
+                    color: Colors.white,
+                    size: 15,
+                  ),
                   SizedBox(width: 7),
                   Text(
                     'FarmApp Buyer',
-                    style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -1565,7 +1682,10 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         ),
       ),
       const SizedBox(height: 24),
-      _profileSectionHeading('Personal information', 'Your registered account details'),
+      _profileSectionHeading(
+        'Personal information',
+        'Your registered account details',
+      ),
       const SizedBox(height: 11),
       _profileInfoCard(
         children: [
@@ -1592,14 +1712,23 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         ],
       ),
       const SizedBox(height: 24),
-      _profileSectionHeading('App preferences', 'Choose how FarmApp works for you'),
+      _profileSectionHeading(
+        'App preferences',
+        'Choose how FarmApp works for you',
+      ),
       const SizedBox(height: 11),
       _profileInfoCard(
         children: [
           ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 3,
+            ),
             leading: _profileIcon(Icons.translate_rounded),
-            title: const Text('App language', style: TextStyle(fontWeight: FontWeight.w700)),
+            title: const Text(
+              'App language',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
             subtitle: Text(widget.language == 'sw' ? 'Kiswahili' : 'English'),
             trailing: const Icon(Icons.chevron_right, color: Colors.black45),
             onTap: _chooseLanguage,
@@ -1624,14 +1753,24 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 Icon(Icons.shield_outlined, color: _brand),
                 SizedBox(width: 9),
                 Expanded(
-                  child: Text('Keep your account secure', style: TextStyle(fontWeight: FontWeight.w800, color: _marketInk)),
+                  child: Text(
+                    'Keep your account secure',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _marketInk,
+                    ),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             const Text(
               'Sign out when using a shared device. Your saved session will be cleared from this device.',
-              style: TextStyle(color: Colors.black54, height: 1.4, fontSize: 12),
+              style: TextStyle(
+                color: Colors.black54,
+                height: 1.4,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
@@ -1663,7 +1802,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             const SizedBox(height: 3),
             Text(
               'Marketplace · Deliveries · Notifications',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.black38),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: Colors.black38),
             ),
           ],
         ),
@@ -1674,12 +1815,20 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   Widget _profileSectionHeading(String title, String subtitle) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: _marketInk,
-        fontWeight: FontWeight.w800,
-      )),
+      Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: _marketInk,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
       const SizedBox(height: 3),
-      Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54)),
+      Text(
+        subtitle,
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: Colors.black54),
+      ),
     ],
   );
 
@@ -1708,10 +1857,17 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
       ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
         leading: _profileIcon(icon),
-        title: Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
         subtitle: Text(
           value,
-          style: const TextStyle(color: _marketInk, fontWeight: FontWeight.w700, fontSize: 14),
+          style: const TextStyle(
+            color: _marketInk,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
         ),
       ),
       if (!isLast) const Divider(height: 1, indent: 68),
@@ -1738,19 +1894,27 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 ),
               ),
               const SizedBox(height: 12),
-              RadioListTile<String>(
-                value: 'en',
-                groupValue: widget.language,
-                title: const Text('English'),
-                secondary: const Icon(Icons.language),
-                onChanged: (value) => Navigator.pop(context, value),
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: const Icon(Icons.language),
+                  title: const Text('English'),
+                  trailing: widget.language == 'en'
+                      ? const Icon(Icons.check_circle, color: _brand)
+                      : null,
+                  onTap: () => Navigator.pop(context, 'en'),
+                ),
               ),
-              RadioListTile<String>(
-                value: 'sw',
-                groupValue: widget.language,
-                title: const Text('Kiswahili'),
-                secondary: const Icon(Icons.translate),
-                onChanged: (value) => Navigator.pop(context, value),
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.translate),
+                  title: const Text('Kiswahili'),
+                  trailing: widget.language == 'sw'
+                      ? const Icon(Icons.check_circle, color: _brand)
+                      : null,
+                  onTap: () => Navigator.pop(context, 'sw'),
+                ),
               ),
             ],
           ),
@@ -2009,7 +2173,10 @@ class BuyerMarketplaceApi {
       );
       final rows = response.data?['data'] as List<dynamic>? ?? const [];
       return rows
-          .map((row) => BuyerNotificationItem.fromJson(row as Map<String, dynamic>))
+          .map(
+            (row) =>
+                BuyerNotificationItem.fromJson(row as Map<String, dynamic>),
+          )
           .toList();
     } on DioException catch (error) {
       throw StateError(_errorMessage(error));
@@ -2103,7 +2270,8 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
       });
     }
     if (!mounted) return;
-    if (item.type.startsWith('delivery') || item.type == 'driver_assigned' ||
+    if (item.type.startsWith('delivery') ||
+        item.type == 'driver_assigned' ||
         item.type.startsWith('inquiry_')) {
       Navigator.of(context).pop(true);
     }
@@ -2111,15 +2279,14 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(_copy(widget.language, 'notifications')),
-    ),
+    appBar: AppBar(title: Text(_copy(widget.language, 'notifications'))),
     body: RefreshIndicator(
       onRefresh: _refresh,
       child: FutureBuilder<List<BuyerNotificationItem>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
@@ -2131,7 +2298,12 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
                 const Icon(Icons.cloud_off_outlined, size: 44),
                 const SizedBox(height: 12),
                 Center(child: Text('${snapshot.error}')),
-                Center(child: TextButton(onPressed: _refresh, child: const Text('Retry'))),
+                Center(
+                  child: TextButton(
+                    onPressed: _refresh,
+                    child: const Text('Retry'),
+                  ),
+                ),
               ],
             );
           }
@@ -2157,24 +2329,40 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
               return Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: item.isRead ? Colors.grey.shade200 : _brand.withOpacity(.12),
+                    backgroundColor: item.isRead
+                        ? Colors.grey.shade200
+                        : _brand.withValues(alpha: .12),
                     child: Icon(
-                      item.type.contains('delivery') || item.type == 'driver_assigned'
+                      item.type.contains('delivery') ||
+                              item.type == 'driver_assigned'
                           ? Icons.local_shipping_outlined
                           : Icons.shopping_bag_outlined,
                       color: _brand,
                     ),
                   ),
-                  title: Text(item.title, style: TextStyle(fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold)),
+                  title: Text(
+                    item.title,
+                    style: TextStyle(
+                      fontWeight: item.isRead
+                          ? FontWeight.normal
+                          : FontWeight.bold,
+                    ),
+                  ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(item.body),
                       if (item.createdAt != null)
-                        Text(MaterialLocalizations.of(context).formatMediumDate(item.createdAt!.toLocal())),
+                        Text(
+                          MaterialLocalizations.of(
+                            context,
+                          ).formatMediumDate(item.createdAt!.toLocal()),
+                        ),
                     ],
                   ),
-                  trailing: item.isRead ? null : const Icon(Icons.circle, size: 9, color: _brand),
+                  trailing: item.isRead
+                      ? null
+                      : const Icon(Icons.circle, size: 9, color: _brand),
                   onTap: () => _open(item),
                 ),
               );
@@ -2218,6 +2406,29 @@ class BuyerLoginChallenge {
         challengeId: '${json['challenge_id'] ?? ''}',
         destination: '${json['destination'] ?? 'your registered email'}',
       );
+}
+
+bool deliveryMatchesStatusFilter(BuyerDelivery delivery, String filter) {
+  switch (filter) {
+    case 'pending':
+      return delivery.status == 'pending';
+    case 'accepted':
+      return delivery.status == 'accepted';
+    case 'in_progress':
+      return delivery.transportStatus == 'in_transit' ||
+          delivery.transportStatus == 'on_the_way' ||
+          delivery.transportStatus == 'arriving' ||
+          delivery.status == 'in_progress';
+    case 'completed':
+      return delivery.status == 'completed' ||
+          delivery.transportStatus == 'completed';
+    case 'cancelled':
+      return delivery.status == 'cancelled' ||
+          delivery.status == 'rejected' ||
+          delivery.transportStatus == 'cancelled';
+    default:
+      return true;
+  }
 }
 
 class BuyerDelivery {
@@ -3201,7 +3412,10 @@ class _DeliveryMilestones extends StatelessWidget {
             Expanded(
               child: Text(
                 'Transport was cancelled. Contact the farm to arrange another delivery.',
-                style: TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: Color(0xFFB54747),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -3211,13 +3425,22 @@ class _DeliveryMilestones extends StatelessWidget {
     const stages = ['open', 'accepted', 'in_transit', 'arrived', 'completed'];
     final current = stages.indexOf(status ?? '');
     if (current < 0) return const SizedBox.shrink();
-    const labels = ['Finding driver', 'Assigned', 'On the way', 'Arrived', 'Delivered'];
+    const labels = [
+      'Finding driver',
+      'Assigned',
+      'On the way',
+      'Arrived',
+      'Delivered',
+    ];
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Delivery progress', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text(
+            'Delivery progress',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 10),
           Row(
             children: List.generate(stages.length, (index) {
@@ -3301,15 +3524,21 @@ class _DeliveryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.black54,
-                  fontWeight: FontWeight.w600,
-                )),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: _marketInk,
-                  fontWeight: FontWeight.w600,
-                )),
+                Text(
+                  value,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: _marketInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -3339,7 +3568,8 @@ class _DeliveryCard extends StatelessWidget {
                   child: SizedBox(
                     width: 58,
                     height: 58,
-                    child: delivery.imageUrl == null || delivery.imageUrl!.isEmpty
+                    child:
+                        delivery.imageUrl == null || delivery.imageUrl!.isEmpty
                         ? const ColoredBox(
                             color: Color(0xFFE9F2EC),
                             child: _BrandIcon(size: 32),
@@ -3362,21 +3592,25 @@ class _DeliveryCard extends StatelessWidget {
                     children: [
                       Text(
                         delivery.listingTitle,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: _marketInk,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: _marketInk,
+                              fontWeight: FontWeight.w800,
+                            ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         delivery.farmName,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.black54,
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: Colors.black54),
                       ),
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: .10),
                           borderRadius: BorderRadius.circular(20),
@@ -3408,17 +3642,22 @@ class _DeliveryCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('ORDER QUANTITY', style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.black54,
-                          letterSpacing: .5,
-                        )),
+                        Text(
+                          'ORDER QUANTITY',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Colors.black54,
+                                letterSpacing: .5,
+                              ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           '${delivery.quantity} pigs',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: _marketInk,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: _marketInk,
+                                fontWeight: FontWeight.w800,
+                              ),
                         ),
                       ],
                     ),
@@ -3427,17 +3666,22 @@ class _DeliveryCard extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('PRICE PER PIG', style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.black54,
-                          letterSpacing: .5,
-                        )),
+                        Text(
+                          'PRICE PER PIG',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Colors.black54,
+                                letterSpacing: .5,
+                              ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           '${delivery.currency ?? ''} ${delivery.pricePerPig!.toStringAsFixed(0)}',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: _brand,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: _brand,
+                                fontWeight: FontWeight.w800,
+                              ),
                         ),
                       ],
                     ),
@@ -3448,17 +3692,28 @@ class _DeliveryCard extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(Icons.local_shipping_outlined, color: _brand, size: 20),
+                  const Icon(
+                    Icons.local_shipping_outlined,
+                    color: _brand,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Transport tracking', style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: _marketInk,
-                      fontWeight: FontWeight.w800,
-                    )),
+                    child: Text(
+                      'Transport tracking',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: _marketInk,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   Text(
                     transportLabel,
-                    style: const TextStyle(color: _brand, fontSize: 11, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: _brand,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -3466,49 +3721,109 @@ class _DeliveryCard extends StatelessWidget {
               if (delivery.driverName?.isNotEmpty == true)
                 detail(Icons.person_outline, 'Driver', delivery.driverName!),
               if (delivery.driverPhone?.isNotEmpty == true)
-                detail(Icons.phone_outlined, 'Driver contact', delivery.driverPhone!),
+                detail(
+                  Icons.phone_outlined,
+                  'Driver contact',
+                  delivery.driverPhone!,
+                ),
               if (delivery.pickupAddress?.isNotEmpty == true)
-                detail(Icons.trip_origin, 'Pickup point', delivery.pickupAddress!),
+                detail(
+                  Icons.trip_origin,
+                  'Pickup point',
+                  delivery.pickupAddress!,
+                ),
               if (delivery.destinationAddress?.isNotEmpty == true)
-                detail(Icons.place_outlined, 'Destination', delivery.destinationAddress!),
+                detail(
+                  Icons.place_outlined,
+                  'Destination',
+                  delivery.destinationAddress!,
+                ),
               if (delivery.arrivedAt != null)
-                detail(Icons.flag_outlined, 'Arrival date',
-                  MaterialLocalizations.of(context).formatMediumDate(delivery.arrivedAt!.toLocal())),
+                detail(
+                  Icons.flag_outlined,
+                  'Arrival date',
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(delivery.arrivedAt!.toLocal()),
+                ),
               if (delivery.completedAt != null)
-                detail(Icons.task_alt, 'Delivered date',
-                  MaterialLocalizations.of(context).formatMediumDate(delivery.completedAt!.toLocal())),
+                detail(
+                  Icons.task_alt,
+                  'Delivered date',
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(delivery.completedAt!.toLocal()),
+                ),
               if (delivery.deliveryConfirmation?.isNotEmpty == true)
-                detail(Icons.verified_outlined, 'Delivery confirmation', delivery.deliveryConfirmation!),
-              if (delivery.driverLatitude != null && delivery.driverLongitude != null)
-                detail(Icons.my_location, 'Latest driver coordinates',
-                  '${delivery.driverLatitude!.toStringAsFixed(5)}, ${delivery.driverLongitude!.toStringAsFixed(5)}'),
+                detail(
+                  Icons.verified_outlined,
+                  'Delivery confirmation',
+                  delivery.deliveryConfirmation!,
+                ),
+              if (delivery.driverLatitude != null &&
+                  delivery.driverLongitude != null)
+                detail(
+                  Icons.my_location,
+                  'Latest driver coordinates',
+                  '${delivery.driverLatitude!.toStringAsFixed(5)}, ${delivery.driverLongitude!.toStringAsFixed(5)}',
+                ),
             ],
-            if (delivery.breed != null || delivery.ageWeeks != null || delivery.weightKg != null || delivery.location?.isNotEmpty == true) ...[
+            if (delivery.breed != null ||
+                delivery.ageWeeks != null ||
+                delivery.weightKg != null ||
+                delivery.location?.isNotEmpty == true) ...[
               const Divider(height: 28),
-              Text('LIVESTOCK DETAILS', style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: Colors.black54,
-                letterSpacing: .6,
-                fontWeight: FontWeight.w800,
-              )),
+              Text(
+                'LIVESTOCK DETAILS',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Colors.black54,
+                  letterSpacing: .6,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 12),
               if (delivery.breed != null)
-                detail(Icons.pets_outlined, _copy(language, 'breed'), delivery.breed!),
+                detail(
+                  Icons.pets_outlined,
+                  _copy(language, 'breed'),
+                  delivery.breed!,
+                ),
               if (delivery.ageWeeks != null)
-                detail(Icons.cake_outlined, _copy(language, 'age'),
-                  '${delivery.ageWeeks} ${_copy(language, 'weeks')}'),
+                detail(
+                  Icons.cake_outlined,
+                  _copy(language, 'age'),
+                  '${delivery.ageWeeks} ${_copy(language, 'weeks')}',
+                ),
               if (delivery.weightKg != null)
-                detail(Icons.monitor_weight_outlined, _copy(language, 'weight'),
-                  '${delivery.weightKg} kg'),
+                detail(
+                  Icons.monitor_weight_outlined,
+                  _copy(language, 'weight'),
+                  '${delivery.weightKg} kg',
+                ),
               if (delivery.location?.isNotEmpty == true)
-                detail(Icons.location_on_outlined, _copy(language, 'location'), delivery.location!),
+                detail(
+                  Icons.location_on_outlined,
+                  _copy(language, 'location'),
+                  delivery.location!,
+                ),
             ],
             if (delivery.createdAt != null)
-              detail(Icons.calendar_today_outlined, _copy(language, 'requestedOn'),
-                MaterialLocalizations.of(context).formatMediumDate(delivery.createdAt!.toLocal())),
+              detail(
+                Icons.calendar_today_outlined,
+                _copy(language, 'requestedOn'),
+                MaterialLocalizations.of(
+                  context,
+                ).formatMediumDate(delivery.createdAt!.toLocal()),
+              ),
             const Divider(height: 24),
             if (rejected)
-              Text(_copy(language, 'contactFarmForHelp'),
-                style: const TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600))
+              Text(
+                _copy(language, 'contactFarmForHelp'),
+                style: const TextStyle(
+                  color: Color(0xFFB54747),
+                  fontWeight: FontWeight.w600,
+                ),
+              )
             else ...[
               Builder(
                 builder: (context) {
@@ -3518,10 +3833,15 @@ class _DeliveryCard extends StatelessWidget {
                     'in_transit' => .65,
                     'arrived' => .85,
                     'completed' => 1.0,
-                    _ => complete ? 1.0 : accepted ? .65 : .2,
+                    _ =>
+                      complete
+                          ? 1.0
+                          : accepted
+                          ? .65
+                          : .2,
                   };
-                  final progressTitle = delivery.transportStatus == 'completed' ||
-                          complete
+                  final progressTitle =
+                      delivery.transportStatus == 'completed' || complete
                       ? 'Delivery completed'
                       : delivery.transportStatus == 'arrived'
                       ? 'Driver has arrived'
@@ -3542,15 +3862,19 @@ class _DeliveryCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               progressTitle,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: _marketInk,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: _marketInk,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
                           ),
                           Text(
                             '${(transportProgress * 100).round()}%',
-                            style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              color: _brand,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ],
                       ),
@@ -3575,7 +3899,9 @@ class _DeliveryCard extends StatelessWidget {
                     : accepted
                     ? _copy(language, 'acceptedHelp')
                     : _copy(language, 'pendingHelp'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.black54),
               ),
             ],
           ],
