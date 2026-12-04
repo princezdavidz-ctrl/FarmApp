@@ -1208,7 +1208,7 @@ class _HomePageState extends State<HomePage> {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Icons.circle, size: 8, color: controller.isAvailable ? const Color(0xFF23834D) : Colors.blueGrey),
                           const SizedBox(width: 6),
-                          Text(controller.isAvailable ? 'ONLINE' : 'OFFLINE',
+                          Text(controller.isAvailable ? 'ONLINE' : 'You are offline',
                             style: TextStyle(color: controller.isAvailable ? const Color(0xFF216B41) : _muted,
                               fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .6)),
                         ]),
