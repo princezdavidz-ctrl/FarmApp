@@ -1165,32 +1165,81 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     var submitting = false;
     String? error;
 
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('${_copy(widget.language, 'request')} ${listing.title}'),
-          content: SizedBox(
-            width: 440,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: _marketSurface,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              8,
+              20,
+              MediaQuery.of(context).viewInsets.bottom + 20,
+            ),
             child: SingleChildScrollView(
               child: Form(
                 key: formKey,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Text(
+                      _copy(widget.language, 'requestToBuy'),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: _marketInk,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      listing.title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: _brand,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF3EC),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, color: _brand),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${listing.currency} ${listing.pricePerPig.toStringAsFixed(0)} each · ${listing.quantity} available',
+                              style: const TextStyle(
+                                color: _marketInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: name,
                       decoration: InputDecoration(
                         labelText: _copy(widget.language, 'fullName'),
+                        prefixIcon: const Icon(Icons.person_outline),
                       ),
                       validator: _required,
+                      textCapitalization: TextCapitalization.words,
                     ),
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: phone,
                       decoration: InputDecoration(
                         labelText: _copy(widget.language, 'phone'),
+                        prefixIcon: const Icon(Icons.phone_outlined),
                       ),
                       keyboardType: TextInputType.phone,
                       validator: _required,
@@ -1200,6 +1249,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                       controller: email,
                       decoration: InputDecoration(
                         labelText: _copy(widget.language, 'emailOptional'),
+                        prefixIcon: const Icon(Icons.email_outlined),
                       ),
                       keyboardType: TextInputType.emailAddress,
                       validator: _validEmail,
@@ -1209,6 +1259,8 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                       controller: quantity,
                       decoration: InputDecoration(
                         labelText: _copy(widget.language, 'numberPigs'),
+                        prefixIcon: const Icon(Icons.numbers),
+                        helperText: 'Up to ${listing.quantity} available',
                       ),
                       keyboardType: TextInputType.number,
                       validator: (value) {
@@ -1217,10 +1269,8 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                           return _copy(widget.language, 'enterAtLeastOne');
                         }
                         if (parsed > listing.quantity) {
-                          return _copy(
-                            widget.language,
-                            'onlyAvailable',
-                          ).replaceAll('{count}', '${listing.quantity}');
+                          return _copy(widget.language, 'onlyAvailable')
+                              .replaceAll('{count}', '${listing.quantity}');
                         }
                         return null;
                       },
@@ -1230,83 +1280,95 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                       controller: message,
                       decoration: InputDecoration(
                         labelText: _copy(widget.language, 'messageFarm'),
+                        prefixIcon: const Icon(Icons.chat_bubble_outline),
+                        alignLabelWithHint: true,
                       ),
                       maxLines: 3,
                     ),
                     if (error != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
+                      const SizedBox(height: 10),
+                      _FormMessage(message: error!),
                     ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: submitting
+                                ? null
+                                : () => Navigator.pop(sheetContext),
+                            child: Text(_copy(widget.language, 'cancel')),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            onPressed: submitting
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) return;
+                                    setSheetState(() {
+                                      submitting = true;
+                                      error = null;
+                                    });
+                                    try {
+                                      await widget.api.sendInquiry(
+                                        listingId: listing.id,
+                                        buyerName: name.text.trim(),
+                                        phone: phone.text.trim(),
+                                        email: email.text.trim(),
+                                        quantity: int.parse(quantity.text.trim()),
+                                        message: message.text.trim(),
+                                      );
+                                      if (mounted) {
+                                        setState(
+                                          () => _deliveriesFuture =
+                                              widget.api.fetchBuyerDeliveries(),
+                                        );
+                                      }
+                                      if (sheetContext.mounted) {
+                                        Navigator.pop(sheetContext);
+                                      }
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(this.context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              _copy(widget.language, 'requestSent'),
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    } catch (exception) {
+                                      if (sheetContext.mounted) {
+                                        setSheetState(() {
+                                          submitting = false;
+                                          error =
+                                              '${_copy(widget.language, 'requestFailed')}: $exception';
+                                        });
+                                      }
+                                    }
+                                  },
+                            icon: submitting
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.send_rounded),
+                            label: Text(_copy(widget.language, 'sendRequest')),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: submitting ? null : () => Navigator.pop(dialogContext),
-              child: Text(_copy(widget.language, 'cancel')),
-            ),
-            FilledButton(
-              onPressed: submitting
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) return;
-                      setDialogState(() {
-                        submitting = true;
-                        error = null;
-                      });
-                      try {
-                        await widget.api.sendInquiry(
-                          listingId: listing.id,
-                          buyerName: name.text.trim(),
-                          phone: phone.text.trim(),
-                          email: email.text.trim(),
-                          quantity: int.parse(quantity.text.trim()),
-                          message: message.text.trim(),
-                        );
-                        if (mounted) {
-                          setState(
-                            () => _deliveriesFuture = widget.api
-                                .fetchBuyerDeliveries(),
-                          );
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                        }
-                        if (mounted) {
-                          ScaffoldMessenger.of(this.context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _copy(widget.language, 'requestSent'),
-                              ),
-                            ),
-                          );
-                        }
-                      } catch (exception) {
-                        if (dialogContext.mounted) {
-                          setDialogState(() {
-                            submitting = false;
-                            error =
-                                '${_copy(widget.language, 'requestFailed')}: $exception';
-                          });
-                        }
-                      }
-                    },
-              child: submitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_copy(widget.language, 'sendRequest')),
-            ),
-          ],
         ),
       ),
     );
