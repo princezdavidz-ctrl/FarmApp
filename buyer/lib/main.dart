@@ -3029,7 +3029,7 @@ class _DeliveryCard extends StatelessWidget {
       'arrived' => 'Arrived at destination',
       'completed' => 'Delivered',
       'cancelled' => 'Transport cancelled',
-      _ => delivery.transportStatus,
+      _ => delivery.transportStatus ?? 'Status unavailable',
     };
 
     Widget detail(IconData icon, String label, String value) => Padding(
