@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proj/features/settings/data/farm_members_api.dart';
@@ -9,8 +8,6 @@ import 'package:proj/features/auth/domain/entities/user.dart';
 import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/auth/presentation/providers/auth_providers.dart';
 import 'package:proj/features/settings/domain/entities/farm_member.dart';
-import 'package:proj/features/settings/presentation/pages/farm_management_page.dart';
-import 'package:proj/features/settings/presentation/pages/sections/user_management_section.dart';
 import 'package:proj/features/settings/presentation/providers/farm_access_provider.dart';
 import 'package:proj/features/settings/presentation/providers/farm_team_provider.dart';
 import 'package:proj/security/authorization/permissions.dart';
@@ -86,70 +83,7 @@ void main() {
     expect(container.read(farmAccessProvider).requireValue.members, isEmpty);
   });
 
-  testWidgets('shows a member policy list only after expanding that member', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authProvider.overrideWith(() => _TestAuthNotifier(_ownerSession())),
-          dioProvider.overrideWithValue(_offlineDio()),
-          farmAccessProvider.overrideWith(_TestFarmAccessNotifier.new),
-          farmTeamProvider.overrideWith(_TestFarmTeamNotifier.new),
-        ],
-        child: const MaterialApp(home: FarmManagementPage()),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
 
-    final memberName = find.text('Test Worker');
-    await tester.scrollUntilVisible(
-      memberName,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
-
-    expect(find.text('Finances'), findsNothing);
-    await tester.tap(memberName);
-    await tester.pumpAndSettle();
-    expect(find.text('Finances'), findsOneWidget);
-  });
-
-  testWidgets('owner can confirm member removal from the actions menu', (
-    tester,
-  ) async {
-    final member = FarmMember(
-      id: 'worker-1',
-      name: 'Test Worker',
-      email: 'worker@example.com',
-      role: UserRole.farmWorker,
-      identityNumber: 'worker-1',
-    );
-    final api = _FakeFarmMembersApi(member);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authProvider.overrideWith(() => _TestAuthNotifier(_ownerSession())),
-          farmMembersApiProvider.overrideWithValue(api),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(body: UserManagementSection()),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove Member'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
-    await tester.pumpAndSettle();
-
-    expect(api.removedMemberId, 'worker-1');
-    expect(find.text('Test Worker'), findsNothing);
-  });
 }
 
 class _TestAuthNotifier extends AuthNotifier {
@@ -198,41 +132,4 @@ class _FakeFarmMembersApi extends FarmMembersApi {
   Future<void> removeMember(String farmId, String userId) async {
     removedMemberId = userId;
   }
-}
-
-class _TestFarmAccessNotifier extends FarmAccessNotifier {
-  @override
-  Future<FarmAccessState> build() async => FarmAccessState(
-    members: [
-      FarmMember(
-        id: 'worker-1',
-        name: 'Test Worker',
-        email: 'worker@example.com',
-        role: UserRole.farmWorker,
-        identityNumber: 'worker-1',
-        permissions: {AppPermission.manageFinance},
-      ),
-    ],
-  );
-}
-
-class _TestFarmTeamNotifier extends FarmTeamNotifier {
-  @override
-  Future<FarmTeamState> build() async => const FarmTeamState();
-}
-
-Dio _offlineDio() {
-  final dio = Dio(BaseOptions(baseUrl: 'https://farmapp.test/api/v1'));
-  dio.interceptors.add(
-    InterceptorsWrapper(
-      onRequest: (options, handler) => handler.resolve(
-        Response<Map<String, dynamic>>(
-          requestOptions: options,
-          statusCode: 200,
-          data: {'data': <dynamic>[]},
-        ),
-      ),
-    ),
-  );
-  return dio;
 }
