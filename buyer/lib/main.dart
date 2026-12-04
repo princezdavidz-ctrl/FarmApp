@@ -275,6 +275,10 @@ class _BuyerFlowState extends State<BuyerFlow> {
         api: _api,
         language: _language,
         buyer: BuyerAccount(name: _name, email: _email, phone: _phone),
+        onLanguageChanged: (language) async {
+          await _api.saveLanguage(language);
+          if (mounted) setState(() => _language = language);
+        },
         onLogout: () async {
           await _api.logout();
           if (mounted) setState(() => _page = 'login');
@@ -313,6 +317,7 @@ class BuyerHomePage extends StatefulWidget {
     required this.api,
     required this.language,
     required this.buyer,
+    required this.onLanguageChanged,
     required this.onLogout,
     super.key,
   });
@@ -320,6 +325,7 @@ class BuyerHomePage extends StatefulWidget {
   final BuyerMarketplaceApi api;
   final String language;
   final BuyerAccount buyer;
+  final ValueChanged<String> onLanguageChanged;
   final VoidCallback onLogout;
 
   @override
@@ -1470,35 +1476,103 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   );
 
   Widget _profile() => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
     children: [
-      const SizedBox(height: 20),
-      CircleAvatar(
-        radius: 42,
-        backgroundColor: const Color(0xFFE9F2EC),
-        child: Icon(Icons.person, size: 48, color: _brand),
-      ),
-      const SizedBox(height: 14),
-      Text(
-        widget.buyer.name,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-          color: _brand,
-          fontWeight: FontWeight.w700,
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF246B4B), Color(0xFF39845C)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 38,
+              backgroundColor: Colors.white.withValues(alpha: .18),
+              child: Text(
+                widget.buyer.name.trim().isEmpty
+                    ? 'B'
+                    : widget.buyer.name.trim()[0].toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              widget.buyer.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              widget.buyer.email.isEmpty
+                  ? widget.buyer.phone
+                  : widget.buyer.email,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFE4F1E8)),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: const Text(
+                'Buyer account',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 22),
+      Text(
+        'ACCOUNT DETAILS',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: _marketInk,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .7,
+        ),
+      ),
+      const SizedBox(height: 10),
       Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFE4EAE3)),
+        ),
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(Icons.person_outline),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFE9F2EC),
+                child: Icon(Icons.person_outline, color: _brand),
+              ),
               title: Text(_copy(widget.language, 'fullName')),
               subtitle: Text(widget.buyer.name),
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, indent: 64),
             ListTile(
-              leading: const Icon(Icons.email_outlined),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFE9F2EC),
+                child: Icon(Icons.email_outlined, color: _brand),
+              ),
               title: Text(_copy(widget.language, 'email')),
               subtitle: Text(
                 widget.buyer.email.isEmpty
@@ -1506,9 +1580,12 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                     : widget.buyer.email,
               ),
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, indent: 64),
             ListTile(
-              leading: const Icon(Icons.phone_outlined),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFE9F2EC),
+                child: Icon(Icons.phone_outlined, color: _brand),
+              ),
               title: Text(_copy(widget.language, 'phone')),
               subtitle: Text(
                 widget.buyer.phone.isEmpty
@@ -1519,14 +1596,99 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
           ],
         ),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 22),
+      Text(
+        'PREFERENCES',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: _marketInk,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .7,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFE4EAE3)),
+        ),
+        child: ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFE9F2EC),
+            child: Icon(Icons.language, color: _brand),
+          ),
+          title: const Text('App language'),
+          subtitle: Text(widget.language == 'sw' ? 'Kiswahili' : 'English'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _chooseLanguage,
+        ),
+      ),
+      const SizedBox(height: 22),
       OutlinedButton.icon(
         onPressed: widget.onLogout,
         icon: const Icon(Icons.logout),
         label: Text(_copy(widget.language, 'signOut')),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFB54747),
+          side: const BorderSide(color: Color(0xFFE7CACA)),
+          minimumSize: const Size.fromHeight(52),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Center(
+        child: Text(
+          'FarmApp Buyer',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Colors.black45,
+          ),
+        ),
       ),
     ],
   );
+
+  Future<void> _chooseLanguage() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Choose app language',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: _marketInk,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              RadioListTile<String>(
+                value: 'en',
+                groupValue: widget.language,
+                title: const Text('English'),
+                secondary: const Icon(Icons.language),
+                onChanged: (value) => Navigator.pop(context, value),
+              ),
+              RadioListTile<String>(
+                value: 'sw',
+                groupValue: widget.language,
+                title: const Text('Kiswahili'),
+                secondary: const Icon(Icons.translate),
+                onChanged: (value) => Navigator.pop(context, value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected != null && selected != widget.language) {
+      widget.onLanguageChanged(selected);
+    }
+  }
 }
 
 class BuyerMarketplaceApi {
