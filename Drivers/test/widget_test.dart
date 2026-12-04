@@ -31,6 +31,33 @@ void main() {
     expect(find.text('Submit for verification'), findsOneWidget);
   });
 
+  testWidgets('driver shell exposes map, requests, trips and profile', (
+    tester,
+  ) async {
+    final controller = DriverController()
+      ..driver = {
+        'name': 'Test Driver',
+        'status': 'approved',
+        'service_types': ['herd', 'supplies'],
+      };
+    await tester.pumpWidget(
+      MaterialApp(home: DriverShell(controller: controller)),
+    );
+
+    expect(find.text('Map'), findsOneWidget);
+    expect(find.text('Requests'), findsOneWidget);
+    expect(find.text('Trips'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+
+    await tester.tap(find.text('Requests'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nearby jobs'), findsOneWidget);
+
+    await tester.tap(find.text('Trips'));
+    await tester.pumpAndSettle();
+    expect(find.text('No active trip'), findsOneWidget);
+  });
+
   testWidgets('driver home presents a map and availability control', (
     tester,
   ) async {

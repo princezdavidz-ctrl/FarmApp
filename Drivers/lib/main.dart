@@ -9,8 +9,8 @@ import 'package:latlong2/latlong.dart';
 
 import 'api.dart';
 
-const _offlineDemoEnabled = kDebugMode &&
-    bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
+const _offlineDemoEnabled =
+    kDebugMode && bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
 const _offlineDemoEmail = 'test@exampl.com';
 const _offlineDemoPassword = 'Password@123';
 
@@ -164,16 +164,18 @@ class DriverController extends ChangeNotifier {
       api.setAccessToken(null);
       driver = {
         'status': 'approved',
-      'name': 'Demo Driver',
-      'email': _offlineDemoEmail,
-      'phone': '+254700000001',
-      'license_number': 'DEMO-DRIVER',
-      'vehicle_registration': 'DEMO 001',
-      'service_types': ['herd', 'supplies'],
-      'available': false,
-      'latitude': -1.286389,
-      'longitude': 36.817223,
-      'subscription_expires_at': DateTime.now().add(const Duration(days: 365)).toIso8601String(),
+        'name': 'Demo Driver',
+        'email': _offlineDemoEmail,
+        'phone': '+254700000001',
+        'license_number': 'DEMO-DRIVER',
+        'vehicle_registration': 'DEMO 001',
+        'service_types': ['herd', 'supplies'],
+        'available': false,
+        'latitude': -1.286389,
+        'longitude': 36.817223,
+        'subscription_expires_at': DateTime.now()
+            .add(const Duration(days: 365))
+            .toIso8601String(),
       };
       plans = [];
       transportRequests = [];
@@ -308,7 +310,10 @@ class DriverController extends ChangeNotifier {
       requestsUpdatedAt = DateTime.now();
       requestRefreshWarning = null;
     } catch (exception) {
-      requestRefreshWarning = exception.toString().replaceFirst('Exception: ', '');
+      requestRefreshWarning = exception.toString().replaceFirst(
+        'Exception: ',
+        '',
+      );
     } finally {
       _refreshingRequests = false;
       notifyListeners();
@@ -366,7 +371,11 @@ class DriverController extends ChangeNotifier {
   void _syncRequestPolling() {
     _requestPollingTimer?.cancel();
     _requestPollingTimer = null;
-    if (!_appResumed || page != DriverPage.home || !isAvailable || isOfflineDemo) return;
+    if (!_appResumed ||
+        page != DriverPage.home ||
+        !isAvailable ||
+        isOfflineDemo)
+      return;
     unawaited(refreshTransportRequests());
     _requestPollingTimer = Timer.periodic(
       const Duration(seconds: 30),
@@ -628,7 +637,7 @@ class _FarmAppDriverAppState extends State<FarmAppDriverApp>
       DriverPage.otp => OtpPage(controller: controller),
       DriverPage.plans => PlansPage(controller: controller),
       DriverPage.payment => PaymentPage(controller: controller),
-      DriverPage.home => HomePage(controller: controller),
+      DriverPage.home => DriverShell(controller: controller),
     };
     return Stack(
       children: [
@@ -640,16 +649,21 @@ class _FarmAppDriverAppState extends State<FarmAppDriverApp>
               child: Center(child: CircularProgressIndicator()),
             ),
           ),
-        if (controller.requestRefreshWarning != null && controller.page == DriverPage.home)
+        if (controller.requestRefreshWarning != null &&
+            controller.page == DriverPage.home)
           Positioned(
-            left: 16, right: 16, top: 12,
+            left: 16,
+            right: 16,
+            top: 12,
             child: Material(
               color: const Color(0xFFFFE8C2),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text('Transport requests may be outdated: ${controller.requestRefreshWarning!}',
-                  style: const TextStyle(color: Color(0xFF744500))),
+                child: Text(
+                  'Transport requests may be outdated: ${controller.requestRefreshWarning!}',
+                  style: const TextStyle(color: Color(0xFF744500)),
+                ),
               ),
             ),
           ),
@@ -696,77 +710,163 @@ class WelcomePage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
-                    child: const Icon(Icons.local_shipping_rounded, color: _brand, size: 23),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text('FarmApp', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(30)),
-                    child: const Text('DRIVER PARTNER', style: TextStyle(color: _brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
-                  ),
-                ]),
-                const SizedBox(height: 28),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Driver',
-                    style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .8),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  height: 210,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFFE3F0E5), Color(0xFFD3E6D8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
+                children: [
+                  Row(
                     children: [
-                      Positioned(top: 28, right: 30, child: Icon(Icons.route_rounded, size: 48, color: _brand.withValues(alpha: .22))),
-                      Positioned(bottom: 26, left: 28, child: Icon(Icons.location_on_rounded, size: 38, color: _brand.withValues(alpha: .28))),
                       Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .72), shape: BoxShape.circle),
-                        child: const Icon(Icons.local_shipping_rounded, size: 92, color: _brand),
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(
+                          Icons.local_shipping_rounded,
+                          color: _brand,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'FarmApp',
+                        style: TextStyle(
+                          color: _ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE7F0E8),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: const Text(
+                          'DRIVER PARTNER',
+                          style: TextStyle(
+                            color: _brand,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .5,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 30),
-                const Text('Move farms forward.', style: TextStyle(color: _ink, fontSize: 30, fontWeight: FontWeight.w900, height: 1.12)),
-                const SizedBox(height: 12),
-                const Text(
-                  'Join the FarmApp driver network. Deliver livestock and farm supplies safely, track requests, and keep every delivery moving.',
-                  style: TextStyle(color: _muted, fontSize: 14, height: 1.55),
-                ),
-                const SizedBox(height: 22),
-                const _DriverWelcomeFeature(icon: Icons.verified_user_outlined, title: 'Verified driver network', detail: 'Register your vehicle and transport services'),
-                const SizedBox(height: 12),
-                const _DriverWelcomeFeature(icon: Icons.map_outlined, title: 'Live transport coordination', detail: 'Receive requests and update delivery progress'),
-                const SizedBox(height: 26),
-                _PrimaryButton(label: 'Register as a driver', onPressed: () => controller.openPage(DriverPage.register)),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () => controller.openPage(DriverPage.login),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _brand,
-                    minimumSize: const Size.fromHeight(52),
-                    side: const BorderSide(color: Color(0xFFD5E1D7)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  const SizedBox(height: 28),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Driver',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .8,
+                      ),
+                    ),
                   ),
-                  child: const Text('Sign in', style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 210,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE3F0E5), Color(0xFFD3E6D8)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned(
+                          top: 28,
+                          right: 30,
+                          child: Icon(
+                            Icons.route_rounded,
+                            size: 48,
+                            color: _brand.withValues(alpha: .22),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 26,
+                          left: 28,
+                          child: Icon(
+                            Icons.location_on_rounded,
+                            size: 38,
+                            color: _brand.withValues(alpha: .28),
+                          ),
+                        ),
+                        Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .72),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.local_shipping_rounded,
+                            size: 92,
+                            color: _brand,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  const Text(
+                    'Move farms forward.',
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                      height: 1.12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Join the FarmApp driver network. Deliver livestock and farm supplies safely, track requests, and keep every delivery moving.',
+                    style: TextStyle(color: _muted, fontSize: 14, height: 1.55),
+                  ),
+                  const SizedBox(height: 22),
+                  const _DriverWelcomeFeature(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Verified driver network',
+                    detail: 'Register your vehicle and transport services',
+                  ),
+                  const SizedBox(height: 12),
+                  const _DriverWelcomeFeature(
+                    icon: Icons.map_outlined,
+                    title: 'Live transport coordination',
+                    detail: 'Receive requests and update delivery progress',
+                  ),
+                  const SizedBox(height: 26),
+                  _PrimaryButton(
+                    label: 'Register as a driver',
+                    onPressed: () => controller.openPage(DriverPage.register),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => controller.openPage(DriverPage.login),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _brand,
+                      minimumSize: const Size.fromHeight(52),
+                      side: const BorderSide(color: Color(0xFFD5E1D7)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    child: const Text(
+                      'Sign in',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -777,26 +877,47 @@ class WelcomePage extends StatelessWidget {
 }
 
 class _DriverWelcomeFeature extends StatelessWidget {
-  const _DriverWelcomeFeature({required this.icon, required this.title, required this.detail});
+  const _DriverWelcomeFeature({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
   final IconData icon;
   final String title;
   final String detail;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-    Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
-      child: Icon(icon, color: _brand, size: 21),
-    ),
-    const SizedBox(width: 11),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 13)),
-      const SizedBox(height: 3),
-      Text(detail, style: const TextStyle(color: _muted, fontSize: 11)),
-    ])),
-  ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: _brand, size: 21),
+      ),
+      const SizedBox(width: 11),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                color: _ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(detail, style: const TextStyle(color: _muted, fontSize: 11)),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class RegistrationPage extends StatefulWidget {
@@ -868,14 +989,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
             color: Colors.transparent,
             child: CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-            title: const Text('Herd / livestock transport'),
-            value: services.contains('herd'),
-            onChanged: (value) => setState(() {
-              if (value == true) {
-                services.add('herd');
-              } else {
-                services.remove('herd');
-              }
+              title: const Text('Herd / livestock transport'),
+              value: services.contains('herd'),
+              onChanged: (value) => setState(() {
+                if (value == true) {
+                  services.add('herd');
+                } else {
+                  services.remove('herd');
+                }
               }),
             ),
           ),
@@ -883,14 +1004,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
             color: Colors.transparent,
             child: CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-            title: const Text('Animal supplies transport'),
-            value: services.contains('supplies'),
-            onChanged: (value) => setState(() {
-              if (value == true) {
-                services.add('supplies');
-              } else {
-                services.remove('supplies');
-              }
+              title: const Text('Animal supplies transport'),
+              value: services.contains('supplies'),
+              onChanged: (value) => setState(() {
+                if (value == true) {
+                  services.add('supplies');
+                } else {
+                  services.remove('supplies');
+                }
               }),
             ),
           ),
@@ -1000,10 +1121,8 @@ class _LoginPageState extends State<LoginPage> {
           ),
           _PrimaryButton(
             label: 'Continue with offline demo',
-            onPressed: () => widget.controller.beginLogin(
-              identifier.text,
-              password.text,
-            ),
+            onPressed: () =>
+                widget.controller.beginLogin(identifier.text, password.text),
           ),
         ],
       ],
@@ -1066,7 +1185,8 @@ class _PlansPageState extends State<PlansPage> {
   @override
   Widget build(BuildContext context) => _FormScaffold(
     title: 'Choose your driver plan',
-    subtitle: 'Activate your approved driver account with a secure M-Pesa payment. Your location becomes visible to customers after payment is confirmed.',
+    subtitle:
+        'Activate your approved driver account with a secure M-Pesa payment. Your location becomes visible to customers after payment is confirmed.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1084,14 +1204,27 @@ class _PlansPageState extends State<PlansPage> {
               Expanded(
                 child: Text(
                   'Your driver application is approved. Select a plan below to activate your account.',
-                  style: TextStyle(color: _ink, height: 1.45, fontSize: 13, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: _ink,
+                    height: 1.45,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 22),
-        const Text('AVAILABLE PLANS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+        const Text(
+          'AVAILABLE PLANS',
+          style: TextStyle(
+            color: _muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+          ),
+        ),
         const SizedBox(height: 10),
         ...widget.controller.plans.map((plan) {
           final code = plan['code'].toString();
@@ -1111,30 +1244,66 @@ class _PlansPageState extends State<PlansPage> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: isSelected ? _brand : const Color(0xFFE1E9E2), width: isSelected ? 1.7 : 1),
+                    border: Border.all(
+                      color: isSelected ? _brand : const Color(0xFFE1E9E2),
+                      width: isSelected ? 1.7 : 1,
+                    ),
                   ),
                   child: Row(
                     children: [
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: BoxDecoration(color: isSelected ? Colors.white : const Color(0xFFF1F5F1), borderRadius: BorderRadius.circular(14)),
-                        child: Icon(Icons.workspace_premium_outlined, color: isSelected ? _brand : _muted),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFFF1F5F1),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.workspace_premium_outlined,
+                          color: isSelected ? _brand : _muted,
+                        ),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(plan['name']?.toString() ?? code, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                            Text(
+                              plan['name']?.toString() ?? code,
+                              style: const TextStyle(
+                                color: _ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
+                            ),
                             const SizedBox(height: 5),
-                            Text('$days days of driver access', style: const TextStyle(color: _muted, fontSize: 12)),
+                            Text(
+                              '$days days of driver access',
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 12,
+                              ),
+                            ),
                             const SizedBox(height: 7),
-                            Text('$currency $amount', style: const TextStyle(color: _brand, fontWeight: FontWeight.w900, fontSize: 17)),
+                            Text(
+                              '$currency $amount',
+                              style: const TextStyle(
+                                color: _brand,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      Icon(isSelected ? Icons.radio_button_checked : Icons.radio_button_off, color: isSelected ? _brand : _muted),
+                      Icon(
+                        isSelected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: isSelected ? _brand : _muted,
+                      ),
                     ],
                   ),
                 ),
@@ -1143,16 +1312,32 @@ class _PlansPageState extends State<PlansPage> {
           );
         }),
         const SizedBox(height: 14),
-        const Text('PAYMENT DETAILS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+        const Text(
+          'PAYMENT DETAILS',
+          style: TextStyle(
+            color: _muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+          ),
+        ),
         const SizedBox(height: 10),
         _Input(phone, 'M-Pesa phone number', keyboard: TextInputType.phone),
         const SizedBox(height: 4),
         _PrimaryButton(
-          label: selected == null ? 'Select a plan to continue' : 'Continue with M-Pesa',
-          onPressed: selected == null ? null : () => widget.controller.startPayment(selected!, phone.text),
+          label: selected == null
+              ? 'Select a plan to continue'
+              : 'Continue with M-Pesa',
+          onPressed: selected == null
+              ? null
+              : () => widget.controller.startPayment(selected!, phone.text),
         ),
         const SizedBox(height: 12),
-        const Text('You will receive an M-Pesa prompt on your phone. Your account activates only after the payment is confirmed by FarmApp.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 11, height: 1.45)),
+        const Text(
+          'You will receive an M-Pesa prompt on your phone. Your account activates only after the payment is confirmed by FarmApp.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: _muted, fontSize: 11, height: 1.45),
+        ),
       ],
     ),
   );
@@ -1165,20 +1350,43 @@ class PaymentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _FormScaffold(
     title: 'Complete your payment',
-    subtitle: 'An M-Pesa payment request has been sent to your phone. Follow the prompt and enter your M-Pesa PIN to approve it.',
+    subtitle:
+        'An M-Pesa payment request has been sent to your phone. Follow the prompt and enter your M-Pesa PIN to approve it.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 18),
-          decoration: BoxDecoration(color: const Color(0xFFEAF3EC), borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAF3EC),
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: const Column(
             children: [
-              CircleAvatar(radius: 34, backgroundColor: Colors.white, child: Icon(Icons.phone_android_rounded, color: _brand, size: 32)),
+              CircleAvatar(
+                radius: 34,
+                backgroundColor: Colors.white,
+                child: Icon(
+                  Icons.phone_android_rounded,
+                  color: _brand,
+                  size: 32,
+                ),
+              ),
               SizedBox(height: 15),
-              Text('Check your phone', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 19)),
+              Text(
+                'Check your phone',
+                style: TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 19,
+                ),
+              ),
               SizedBox(height: 7),
-              Text('Approve the payment request to activate your driver subscription.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13, height: 1.45)),
+              Text(
+                'Approve the payment request to activate your driver subscription.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
+              ),
             ],
           ),
         ),
@@ -1186,23 +1394,293 @@ class PaymentPage extends StatelessWidget {
         if (controller.paymentId != null)
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2EAE3))),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2EAE3)),
+            ),
             child: Row(
               children: [
                 const Icon(Icons.receipt_long_outlined, color: _muted),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('Payment reference', style: TextStyle(color: _muted, fontSize: 12))),
-                Flexible(child: Text(controller.paymentId!, textAlign: TextAlign.end, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700))),
+                const Expanded(
+                  child: Text(
+                    'Payment reference',
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    controller.paymentId!,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         const SizedBox(height: 20),
-        _PrimaryButton(label: controller.busy ? 'Checking payment…' : 'I have paid — check status', onPressed: controller.busy ? null : controller.checkPayment),
+        _PrimaryButton(
+          label: controller.busy
+              ? 'Checking payment…'
+              : 'I have paid — check status',
+          onPressed: controller.busy ? null : controller.checkPayment,
+        ),
         const SizedBox(height: 12),
-        const Text('If you have not received the prompt, wait a moment before checking again. FarmApp will activate your account only after confirmation from the payment service.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 11, height: 1.5)),
+        const Text(
+          'If you have not received the prompt, wait a moment before checking again. FarmApp will activate your account only after confirmation from the payment service.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: _muted, fontSize: 11, height: 1.5),
+        ),
       ],
     ),
   );
+}
+
+class DriverShell extends StatefulWidget {
+  const DriverShell({required this.controller, super.key});
+
+  final DriverController controller;
+
+  @override
+  State<DriverShell> createState() => _DriverShellState();
+}
+
+class _DriverShellState extends State<DriverShell> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      HomePage(controller: widget.controller),
+      DriverRequestsPage(controller: widget.controller),
+      DriverTripsPage(controller: widget.controller),
+      ProfilePage(controller: widget.controller),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.map_outlined),
+            selectedIcon: Icon(Icons.map),
+            label: 'Map',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Requests',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.route_outlined),
+            selectedIcon: Icon(Icons.route),
+            label: 'Trips',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DriverRequestsPage extends StatelessWidget {
+  const DriverRequestsPage({required this.controller, super.key});
+
+  final DriverController controller;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Transport requests')),
+    body: RefreshIndicator(
+      onRefresh: controller.refreshTransportRequests,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          Text(
+            controller.activeTransportRequest == null
+                ? 'Nearby jobs'
+                : 'You have an active trip',
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            controller.isAvailable
+                ? 'Matching jobs appear when you are online.'
+                : 'Go online on the Map tab to receive requests.',
+            style: const TextStyle(color: _muted),
+          ),
+          const SizedBox(height: 18),
+          if (controller.activeTransportRequest != null)
+            _TransportRequestCard(
+              request: controller.activeTransportRequest!,
+              active: true,
+              onArrive: controller.arriveAtDelivery,
+              onStart: controller.startTransportRequest,
+              onComplete: () =>
+                  _confirmCompleteTransportRequest(context, controller),
+            )
+          else if (controller.transportRequests.isNotEmpty)
+            ...controller.transportRequests.map(
+              (request) => _TransportRequestCard(
+                request: request,
+                onAccept: () =>
+                    controller.acceptTransportRequest(request['id'].toString()),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE4EAE5)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.route_outlined,
+                    size: 34,
+                    color: Color(0xFF8A9A90),
+                  ),
+                  SizedBox(height: 9),
+                  Text(
+                    'No transport requests yet',
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'New jobs will appear here when they are available.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class DriverTripsPage extends StatelessWidget {
+  const DriverTripsPage({required this.controller, super.key});
+
+  final DriverController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = controller.activeTransportRequest;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Trips')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        children: [
+          const Text(
+            'Active trip',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (active != null)
+            _TransportRequestCard(
+              request: active,
+              active: true,
+              onArrive: controller.arriveAtDelivery,
+              onStart: controller.startTransportRequest,
+              onComplete: () =>
+                  _confirmCompleteTransportRequest(context, controller),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE4EAE5)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.route_outlined,
+                    size: 34,
+                    color: Color(0xFF8A9A90),
+                  ),
+                  SizedBox(height: 9),
+                  Text(
+                    'No active trip',
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Accepted trips will appear here.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _confirmCompleteTransportRequest(
+  BuildContext context,
+  DriverController controller,
+) async {
+  final confirmationController = TextEditingController();
+  final confirmation = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Confirm delivery'),
+      content: TextField(
+        controller: confirmationController,
+        minLines: 2,
+        maxLines: 4,
+        decoration: const InputDecoration(
+          labelText: 'Delivery confirmation',
+          hintText: 'Who received the order and where?',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(dialogContext, confirmationController.text.trim()),
+          child: const Text('Confirm'),
+        ),
+      ],
+    ),
+  );
+  confirmationController.dispose();
+  if (confirmation != null && confirmation.length >= 3) {
+    await controller.completeTransportRequest(confirmation);
+  }
 }
 
 class HomePage extends StatefulWidget {
@@ -1234,9 +1712,11 @@ class _HomePageState extends State<HomePage> {
     final controller = widget.controller;
     final point = controller.position;
     final services = (controller.driver['service_types'] as List? ?? const [])
-        .map((service) => service.toString() == 'herd'
-            ? 'Livestock transport'
-            : 'Animal supplies')
+        .map(
+          (service) => service.toString() == 'herd'
+              ? 'Livestock transport'
+              : 'Animal supplies',
+        )
         .join(' · ');
     final name = controller.driver['name']?.toString() ?? 'Driver';
 
@@ -1248,7 +1728,9 @@ class _HomePageState extends State<HomePage> {
             options: MapOptions(
               initialCenter: point,
               initialZoom: 13,
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all,
+              ),
             ),
             children: [
               if (!controller.isOfflineDemo)
@@ -1264,18 +1746,27 @@ class _HomePageState extends State<HomePage> {
                     height: 58,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: controller.isAvailable ? _brand : Colors.blueGrey,
+                        color: controller.isAvailable
+                            ? _brand
+                            : Colors.blueGrey,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black26, blurRadius: 10),
+                        ],
                       ),
-                      child: const Icon(Icons.local_shipping_rounded, color: Colors.white),
+                      child: const Icon(
+                        Icons.local_shipping_rounded,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
               ),
               const RichAttributionWidget(
-                attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+                attributions: [
+                  TextSourceAttribution('OpenStreetMap contributors'),
+                ],
               ),
             ],
           ),
@@ -1286,19 +1777,34 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   Expanded(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 12,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
-                        boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 16, offset: Offset(0, 5))],
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x18000000),
+                            blurRadius: 16,
+                            offset: Offset(0, 5),
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
                           Container(
                             width: 42,
                             height: 42,
-                            decoration: BoxDecoration(color: const Color(0xFFEAF1F6), borderRadius: BorderRadius.circular(14)),
-                            child: const Icon(Icons.local_shipping_rounded, color: _brand),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF1F6),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.local_shipping_rounded,
+                              color: _brand,
+                            ),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
@@ -1306,10 +1812,27 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('Welcome, $name', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 15)),
-                                Text(services.isEmpty ? 'Driver workspace' : services, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: _muted, fontSize: 11)),
+                                Text(
+                                  'Welcome, $name',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _ink,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Text(
+                                  services.isEmpty
+                                      ? 'Driver workspace'
+                                      : services,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _muted,
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -1325,7 +1848,9 @@ class _HomePageState extends State<HomePage> {
                     child: IconButton(
                       tooltip: 'Driver profile',
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => ProfilePage(controller: controller)),
+                        MaterialPageRoute<void>(
+                          builder: (_) => ProfilePage(controller: controller),
+                        ),
                       ),
                       icon: const Icon(Icons.person_outline, color: _brand),
                     ),
@@ -1344,67 +1869,171 @@ class _HomePageState extends State<HomePage> {
               decoration: const BoxDecoration(
                 color: Color(0xFFF7F9F7),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 18, offset: Offset(0, -4))],
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 18,
+                    offset: Offset(0, -4),
+                  ),
+                ],
               ),
               child: ListView(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
                 children: [
                   Center(
-                    child: Container(width: 42, height: 4,
-                      decoration: BoxDecoration(color: const Color(0xFFD3DCD5), borderRadius: BorderRadius.circular(10))),
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD3DCD5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      const Expanded(child: Text('Your availability',
-                        style: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w800))),
+                      const Expanded(
+                        child: Text(
+                          'Your availability',
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: controller.isAvailable ? const Color(0xFFE2F2E8) : const Color(0xFFECEFED),
-                          borderRadius: BorderRadius.circular(30)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.circle, size: 8, color: controller.isAvailable ? const Color(0xFF23834D) : Colors.blueGrey),
-                          const SizedBox(width: 6),
-                          Text(controller.isAvailable ? 'ONLINE' : 'You are offline',
-                            style: TextStyle(color: controller.isAvailable ? const Color(0xFF216B41) : _muted,
-                              fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .6)),
-                        ]),
+                          color: controller.isAvailable
+                              ? const Color(0xFFE2F2E8)
+                              : const Color(0xFFECEFED),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 8,
+                              color: controller.isAvailable
+                                  ? const Color(0xFF23834D)
+                                  : Colors.blueGrey,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              controller.isAvailable
+                                  ? 'ONLINE'
+                                  : 'You are offline',
+                              style: TextStyle(
+                                color: controller.isAvailable
+                                    ? const Color(0xFF216B41)
+                                    : _muted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .6,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.fromLTRB(15, 13, 10, 13),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFE4EAE5))),
-                    child: Row(children: [
-                      Container(width: 44, height: 44,
-                        decoration: BoxDecoration(
-                          color: controller.isAvailable ? const Color(0xFFE5F3E9) : const Color(0xFFF0F2F1),
-                          borderRadius: BorderRadius.circular(14)),
-                        child: Icon(controller.isAvailable ? Icons.radar_rounded : Icons.location_off_outlined,
-                          color: controller.isAvailable ? const Color(0xFF27804B) : _muted)),
-                      const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(controller.isAvailable ? 'Visible to nearby customers' : 'You are currently offline',
-                          style: const TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 13)),
-                        const SizedBox(height: 3),
-                        Text(controller.isAvailable ? 'Matching transport requests can reach you.' : 'Go online when you are ready to accept jobs.',
-                          style: const TextStyle(color: _muted, fontSize: 11, height: 1.35)),
-                      ])),
-                      Switch(value: controller.isAvailable, activeThumbColor: const Color(0xFF27804B),
-                        onChanged: (_) => controller.toggleAvailability()),
-                    ]),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFE4EAE5)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: controller.isAvailable
+                                ? const Color(0xFFE5F3E9)
+                                : const Color(0xFFF0F2F1),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            controller.isAvailable
+                                ? Icons.radar_rounded
+                                : Icons.location_off_outlined,
+                            color: controller.isAvailable
+                                ? const Color(0xFF27804B)
+                                : _muted,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                controller.isAvailable
+                                    ? 'Visible to nearby customers'
+                                    : 'You are currently offline',
+                                style: const TextStyle(
+                                  color: _ink,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                controller.isAvailable
+                                    ? 'Matching transport requests can reach you.'
+                                    : 'Go online when you are ready to accept jobs.',
+                                style: const TextStyle(
+                                  color: _muted,
+                                  fontSize: 11,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: controller.isAvailable,
+                          activeThumbColor: const Color(0xFF27804B),
+                          onChanged: (_) => controller.toggleAvailability(),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 22),
-                  Row(children: [
-                    const Expanded(child: Text('Transport requests',
-                      style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800))),
-                    Text(controller.activeTransportRequest != null ? '1 active' : 'Nearby jobs',
-                      style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                  ]),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Transport requests',
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        controller.activeTransportRequest != null
+                            ? '1 active'
+                            : 'Nearby jobs',
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   if (controller.activeTransportRequest case final active?)
                     _TransportRequestCard(
@@ -1422,40 +2051,74 @@ class _HomePageState extends State<HomePage> {
                               controller: confirmationController,
                               minLines: 2,
                               maxLines: 4,
-                              decoration: const InputDecoration(labelText: 'Delivery confirmation',
-                                hintText: 'Who received the order and where?'),
+                              decoration: const InputDecoration(
+                                labelText: 'Delivery confirmation',
+                                hintText: 'Who received the order and where?',
+                              ),
                             ),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-                              FilledButton(onPressed: () => Navigator.pop(dialogContext, confirmationController.text.trim()),
-                                child: const Text('Confirm')),
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(
+                                  dialogContext,
+                                  confirmationController.text.trim(),
+                                ),
+                                child: const Text('Confirm'),
+                              ),
                             ],
                           ),
                         );
                         confirmationController.dispose();
                         if (confirmation != null && confirmation.length >= 3) {
-                          await controller.completeTransportRequest(confirmation);
+                          await controller.completeTransportRequest(
+                            confirmation,
+                          );
                         }
                       },
                     )
                   else if (controller.transportRequests.isNotEmpty)
-                    ...controller.transportRequests.map((request) => _TransportRequestCard(
-                      request: request,
-                      onAccept: () => controller.acceptTransportRequest(request['id'].toString()),
-                    ))
+                    ...controller.transportRequests.map(
+                      (request) => _TransportRequestCard(
+                        request: request,
+                        onAccept: () => controller.acceptTransportRequest(
+                          request['id'].toString(),
+                        ),
+                      ),
+                    )
                   else
                     Container(
                       padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFE4EAE5))),
-                      child: const Column(children: [
-                        Icon(Icons.route_outlined, size: 34, color: Color(0xFF8A9A90)),
-                        SizedBox(height: 9),
-                        Text('No transport requests yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-                        SizedBox(height: 4),
-                        Text('New jobs will appear here when they are available.',
-                          textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
-                      ]),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE4EAE5)),
+                      ),
+                      child: const Column(
+                        children: [
+                          Icon(
+                            Icons.route_outlined,
+                            size: 34,
+                            color: Color(0xFF8A9A90),
+                          ),
+                          SizedBox(height: 9),
+                          Text(
+                            'No transport requests yet',
+                            style: TextStyle(
+                              color: _ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'New jobs will appear here when they are available.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -1488,7 +2151,8 @@ class _TransportRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = request['status']?.toString() ?? 'open';
     final pickup = request['pickup_address']?.toString() ?? 'Pickup location';
-    final destination = request['destination_address']?.toString() ?? 'Destination';
+    final destination =
+        request['destination_address']?.toString() ?? 'Destination';
     final requester = request['requester_name']?.toString();
     final phone = request['requester_phone']?.toString();
     final load = request['load_description']?.toString();
@@ -1498,10 +2162,12 @@ class _TransportRequestCard extends StatelessWidget {
     final statusLabel = status == 'in_transit'
         ? 'ON THE WAY'
         : status == 'arrived'
-            ? 'ARRIVED'
-            : status == 'accepted'
-                ? 'ACCEPTED'
-                : active ? 'ACTIVE JOB' : 'NEW REQUEST';
+        ? 'ARRIVED'
+        : status == 'accepted'
+        ? 'ACCEPTED'
+        : active
+        ? 'ACTIVE JOB'
+        : 'NEW REQUEST';
     final customerDetails = requester == null || requester.isEmpty
         ? ''
         : requester + (phone == null || phone.isEmpty ? '' : ' · $phone');
@@ -1517,7 +2183,11 @@ class _TransportRequestCard extends StatelessWidget {
           width: active ? 1.4 : 1,
         ),
         boxShadow: const [
-          BoxShadow(color: Color(0x0C172B1D), blurRadius: 14, offset: Offset(0, 5)),
+          BoxShadow(
+            color: Color(0x0C172B1D),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
         ],
       ),
       child: Column(
@@ -1539,16 +2209,31 @@ class _TransportRequestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(service, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text(
+                      service,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(vehicle, style: const TextStyle(color: _muted, fontSize: 11)),
+                    Text(
+                      vehicle,
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
-                  color: active ? const Color(0xFFE3F2E8) : const Color(0xFFF0F3F0),
+                  color: active
+                      ? const Color(0xFFE3F2E8)
+                      : const Color(0xFFF0F3F0),
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Text(
@@ -1569,9 +2254,21 @@ class _TransportRequestCard extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  const Icon(Icons.radio_button_checked, size: 16, color: Color(0xFF2D8A55)),
-                  Container(width: 1.5, height: 28, color: const Color(0xFFD6E3D9)),
-                  const Icon(Icons.location_on_rounded, size: 17, color: Color(0xFFC07839)),
+                  const Icon(
+                    Icons.radio_button_checked,
+                    size: 16,
+                    color: Color(0xFF2D8A55),
+                  ),
+                  Container(
+                    width: 1.5,
+                    height: 28,
+                    color: const Color(0xFFD6E3D9),
+                  ),
+                  const Icon(
+                    Icons.location_on_rounded,
+                    size: 17,
+                    color: Color(0xFFC07839),
+                  ),
                 ],
               ),
               const SizedBox(width: 11),
@@ -1579,13 +2276,43 @@ class _TransportRequestCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('PICKUP', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                    const Text(
+                      'PICKUP',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .7,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(pickup, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(
+                      pickup,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 11),
-                    const Text('DESTINATION', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                    const Text(
+                      'DESTINATION',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .7,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(destination, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(
+                      destination,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1597,16 +2324,27 @@ class _TransportRequestCard extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(color: const Color(0xFFF6F8F6), borderRadius: BorderRadius.circular(13)),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6F8F6),
+                borderRadius: BorderRadius.circular(13),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (load != null && load.isNotEmpty)
                     _requestMeta(Icons.inventory_2_outlined, 'Load', load),
                   if (distance != null && distance.isNotEmpty)
-                    _requestMeta(Icons.near_me_outlined, 'Pickup distance', '$distance km'),
+                    _requestMeta(
+                      Icons.near_me_outlined,
+                      'Pickup distance',
+                      '$distance km',
+                    ),
                   if (customerDetails.isNotEmpty)
-                    _requestMeta(Icons.person_outline, 'Customer', customerDetails),
+                    _requestMeta(
+                      Icons.person_outline,
+                      'Customer',
+                      customerDetails,
+                    ),
                 ],
               ),
             ),
@@ -1616,25 +2354,25 @@ class _TransportRequestCard extends StatelessWidget {
             width: double.infinity,
             child: active
                 ? status == 'in_transit'
-                    ? FilledButton.icon(
-                        onPressed: onArrive,
-                        icon: const Icon(Icons.place_outlined),
-                        label: const Text('Mark arrival'),
-                        style: _requestButtonStyle(),
-                      )
-                    : status == 'arrived'
-                        ? FilledButton.icon(
-                            onPressed: onComplete,
-                            icon: const Icon(Icons.task_alt_rounded),
-                            label: const Text('Confirm delivery'),
-                            style: _requestButtonStyle(),
-                          )
-                        : FilledButton.icon(
-                            onPressed: onStart,
-                            icon: const Icon(Icons.navigation_rounded),
-                            label: const Text('Start delivery'),
-                            style: _requestButtonStyle(),
-                          )
+                      ? FilledButton.icon(
+                          onPressed: onArrive,
+                          icon: const Icon(Icons.place_outlined),
+                          label: const Text('Mark arrival'),
+                          style: _requestButtonStyle(),
+                        )
+                      : status == 'arrived'
+                      ? FilledButton.icon(
+                          onPressed: onComplete,
+                          icon: const Icon(Icons.task_alt_rounded),
+                          label: const Text('Confirm delivery'),
+                          style: _requestButtonStyle(),
+                        )
+                      : FilledButton.icon(
+                          onPressed: onStart,
+                          icon: const Icon(Icons.navigation_rounded),
+                          label: const Text('Start delivery'),
+                          style: _requestButtonStyle(),
+                        )
                 : FilledButton.icon(
                     onPressed: onAccept,
                     icon: const Icon(Icons.check_rounded),
@@ -1647,18 +2385,31 @@ class _TransportRequestCard extends StatelessWidget {
     );
   }
 
-  static Widget _requestMeta(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 15, color: _muted),
-        const SizedBox(width: 7),
-        Text('$label: ', style: const TextStyle(color: _muted, fontSize: 11)),
-        Expanded(child: Text(value, style: const TextStyle(color: _ink, fontSize: 11, fontWeight: FontWeight.w700))),
-      ],
-    ),
-  );
+  static Widget _requestMeta(IconData icon, String label, String value) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 15, color: _muted),
+            const SizedBox(width: 7),
+            Text(
+              '$label: ',
+              style: const TextStyle(color: _muted, fontSize: 11),
+            ),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   static ButtonStyle _requestButtonStyle() => FilledButton.styleFrom(
     backgroundColor: _brand,
@@ -1677,7 +2428,11 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final driver = controller.driver;
     final services = (driver['service_types'] as List? ?? const [])
-        .map((service) => service.toString() == 'herd' ? 'Livestock transport' : 'Animal supplies transport')
+        .map(
+          (service) => service.toString() == 'herd'
+              ? 'Livestock transport'
+              : 'Animal supplies transport',
+        )
         .toList();
     final expiry = driver['subscription_expires_at']?.toString();
     final hasExpiry = expiry != null && expiry.isNotEmpty;
@@ -1690,7 +2445,11 @@ class ProfilePage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFFE8F2E9), Color(0xFFF5F8F5)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE8F2E9), Color(0xFFF5F8F5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFDDE9DE)),
             ),
@@ -1699,22 +2458,54 @@ class ProfilePage extends StatelessWidget {
                 Container(
                   width: 58,
                   height: 58,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-                  child: const Icon(Icons.person_rounded, color: _brand, size: 31),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Icon(
+                    Icons.person_rounded,
+                    color: _brand,
+                    size: 31,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(driver['name']?.toString() ?? 'Driver', style: const TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 18)),
+                      Text(
+                        driver['name']?.toString() ?? 'Driver',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(driver['phone']?.toString() ?? 'Phone not available', style: const TextStyle(color: _muted, fontSize: 12)),
+                      Text(
+                        driver['phone']?.toString() ?? 'Phone not available',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: BoxDecoration(color: const Color(0xFFDCEFE1), borderRadius: BorderRadius.circular(30)),
-                        child: Text((driver['status']?.toString() ?? 'approved').toUpperCase(), style: const TextStyle(color: Color(0xFF236B3D), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .6)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCEFE1),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Text(
+                          (driver['status']?.toString() ?? 'approved')
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            color: Color(0xFF236B3D),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: .6,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1723,32 +2514,106 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          const Text('PERSONAL DETAILS', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const Text(
+            'PERSONAL DETAILS',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
           const SizedBox(height: 8),
           _InfoRow('Phone number', driver['phone'], icon: Icons.phone_outlined),
-          _InfoRow('County', driver['county'], icon: Icons.location_on_outlined),
+          _InfoRow(
+            'County',
+            driver['county'],
+            icon: Icons.location_on_outlined,
+          ),
           const SizedBox(height: 16),
-          const Text('TRANSPORT PROFILE', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const Text(
+            'TRANSPORT PROFILE',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
           const SizedBox(height: 8),
-          _InfoRow('Services', services.isEmpty ? '—' : services.join(' · '), icon: Icons.local_shipping_outlined),
-          _InfoRow('Vehicle type', driver['vehicle_type'], icon: Icons.directions_car_outlined),
-          _InfoRow('Registration', driver['vehicle_registration_number'], icon: Icons.confirmation_number_outlined),
-          _InfoRow('Load capacity', driver['capacity_description'], icon: Icons.inventory_2_outlined),
+          _InfoRow(
+            'Services',
+            services.isEmpty ? '—' : services.join(' · '),
+            icon: Icons.local_shipping_outlined,
+          ),
+          _InfoRow(
+            'Vehicle type',
+            driver['vehicle_type'],
+            icon: Icons.directions_car_outlined,
+          ),
+          _InfoRow(
+            'Registration',
+            driver['vehicle_registration_number'],
+            icon: Icons.confirmation_number_outlined,
+          ),
+          _InfoRow(
+            'Load capacity',
+            driver['capacity_description'],
+            icon: Icons.inventory_2_outlined,
+          ),
           const SizedBox(height: 16),
-          const Text('SUBSCRIPTION', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const Text(
+            'SUBSCRIPTION',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2EAE3))),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2EAE3)),
+            ),
             child: Row(
               children: [
-                Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFEAF3EC), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.workspace_premium_outlined, color: _brand)),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF3EC),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_outlined,
+                    color: _brand,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Subscription expiry', style: TextStyle(color: _muted, fontSize: 11)),
-                  const SizedBox(height: 4),
-                  Text(hasExpiry ? expiry : 'No active subscription recorded', style: const TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w800)),
-                ])),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Subscription expiry',
+                        style: TextStyle(color: _muted, fontSize: 11),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        hasExpiry ? expiry : 'No active subscription recorded',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -1769,7 +2634,9 @@ class ProfilePage extends StatelessWidget {
             },
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Sign out'),
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF9B3D35)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF9B3D35),
+            ),
           ),
         ],
       ),
@@ -1787,14 +2654,33 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE7ECE7))),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFE7ECE7)),
+    ),
     child: Row(
       children: [
         Icon(icon, color: _muted, size: 19),
         const SizedBox(width: 11),
-        Expanded(child: Text(label, style: const TextStyle(color: _muted, fontSize: 12))),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: _muted, fontSize: 12),
+          ),
+        ),
         const SizedBox(width: 12),
-        Flexible(child: Text(value?.toString() ?? '—', textAlign: TextAlign.end, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700))),
+        Flexible(
+          child: Text(
+            value?.toString() ?? '—',
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -1816,7 +2702,14 @@ class _FormScaffold extends StatelessWidget {
     appBar: AppBar(
       backgroundColor: const Color(0xFFF5F8F5),
       elevation: 0,
-      title: const Text('FarmApp Driver', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 16)),
+      title: const Text(
+        'FarmApp Driver',
+        style: TextStyle(
+          color: _ink,
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+        ),
+      ),
       iconTheme: const IconThemeData(color: _ink),
     ),
     body: SafeArea(
@@ -1839,13 +2732,35 @@ class _FormScaffold extends StatelessWidget {
                     Container(
                       width: 44,
                       height: 44,
-                      decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.local_shipping_outlined, color: _brand, size: 23),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE7F0E8),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.local_shipping_outlined,
+                        color: _brand,
+                        size: 23,
+                      ),
                     ),
                     const SizedBox(height: 18),
-                    Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ink, height: 1.15)),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: _ink,
+                        height: 1.15,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(subtitle, style: const TextStyle(color: _muted, height: 1.5, fontSize: 13)),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: _muted,
+                        height: 1.5,
+                        fontSize: 13,
+                      ),
+                    ),
                     const SizedBox(height: 22),
                     child,
                   ],
@@ -1853,7 +2768,10 @@ class _FormScaffold extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Center(
-                child: Text('FarmApp · Safe transport. Stronger farms.', style: TextStyle(color: _muted, fontSize: 11)),
+                child: Text(
+                  'FarmApp · Safe transport. Stronger farms.',
+                  style: TextStyle(color: _muted, fontSize: 11),
+                ),
               ),
             ],
           ),
@@ -1942,7 +2860,10 @@ class _Input extends StatelessWidget {
         suffixIcon: suffix,
         filled: true,
         fillColor: const Color(0xFFF8FAF8),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFFE0E8E1)),
