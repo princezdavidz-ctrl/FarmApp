@@ -30,6 +30,32 @@ void main() {
     },
   );
 
+  testWidgets(
+    'supplier shell exposes dashboard, products, transport and profile',
+    (tester) async {
+      final controller = AppController();
+      await tester.pumpWidget(
+        MaterialApp(home: SupplierShell(controller: controller)),
+      );
+
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.text('Products'), findsAtLeastNWidgets(1));
+      expect(find.text('Transport'), findsAtLeastNWidgets(1));
+      expect(find.text('Profile'), findsOneWidget);
+
+      await tester.tap(find.text('Products').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Manage the products available to buyers.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Transport').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Request transport'), findsOneWidget);
+    },
+  );
+
   testWidgets('supplier can enter animal product catalogue details', (
     tester,
   ) async {

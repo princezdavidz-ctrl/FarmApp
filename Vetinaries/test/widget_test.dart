@@ -16,6 +16,29 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
+  testWidgets(
+    'veterinary shell exposes dashboard, requests, active case and profile',
+    (tester) async {
+      final controller = AppController();
+      await tester.pumpWidget(
+        MaterialApp(home: VeterinaryShell(controller: controller)),
+      );
+
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.text('Requests'), findsOneWidget);
+      expect(find.text('Active case'), findsAtLeastNWidgets(1));
+      expect(find.text('Profile'), findsOneWidget);
+
+      await tester.tap(find.text('Requests'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nearby requests'), findsOneWidget);
+
+      await tester.tap(find.text('Active case').last);
+      await tester.pumpAndSettle();
+      expect(find.text('No active case'), findsOneWidget);
+    },
+  );
+
   testWidgets('application form asks for veterinary verification details', (
     tester,
   ) async {

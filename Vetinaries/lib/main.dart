@@ -6,8 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
 
-const _offlineDemoEnabled = kDebugMode &&
-    bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
+const _offlineDemoEnabled =
+    kDebugMode && bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
 const _offlineDemoEmail = 'test@exampl.com';
 const _offlineDemoPassword = 'Password@123';
 
@@ -166,14 +166,16 @@ class AppController extends ChangeNotifier {
       api.setAccessToken(null);
       veterinarian = {
         'status': 'approved',
-      'name': 'Demo Veterinarian',
-      'email': _offlineDemoEmail,
-      'phone': '+254700000003',
-      'clinic_name': 'FarmApp Demo Veterinary Clinic',
-      'county': 'Nairobi',
-      'license_number': 'DEMO-VET-001',
-      'specialization': 'General veterinary practice',
-      'subscription_expires_at': DateTime.now().add(const Duration(days: 365)).toIso8601String(),
+        'name': 'Demo Veterinarian',
+        'email': _offlineDemoEmail,
+        'phone': '+254700000003',
+        'clinic_name': 'FarmApp Demo Veterinary Clinic',
+        'county': 'Nairobi',
+        'license_number': 'DEMO-VET-001',
+        'specialization': 'General veterinary practice',
+        'subscription_expires_at': DateTime.now()
+            .add(const Duration(days: 365))
+            .toIso8601String(),
       };
       plans = [];
       veterinaryRequests = [];
@@ -284,7 +286,10 @@ class AppController extends ChangeNotifier {
       _notify();
     } catch (exception) {
       // Keep the last successful snapshot visible during temporary outages.
-      requestRefreshError = exception.toString().replaceFirst('Exception: ', '');
+      requestRefreshError = exception.toString().replaceFirst(
+        'Exception: ',
+        '',
+      );
     } finally {
       _loadingRequests = false;
       _notify();
@@ -317,8 +322,10 @@ class AppController extends ChangeNotifier {
   void _syncRequestPolling() {
     _requestTimer?.cancel();
     _requestTimer = null;
-    if (!_appIsResumed || page != AppPage.home ||
-        !hasActiveSubscription || isOfflineDemo) {
+    if (!_appIsResumed ||
+        page != AppPage.home ||
+        !hasActiveSubscription ||
+        isOfflineDemo) {
       return;
     }
     unawaited(refreshVeterinaryRequests());
@@ -489,7 +496,7 @@ class _FarmAppVeterinarianAppState extends State<FarmAppVeterinarianApp>
       AppPage.otp => OtpPage(controller: controller),
       AppPage.plans => PlansPage(controller: controller),
       AppPage.payment => PaymentPage(controller: controller),
-      AppPage.home => HomePage(controller: controller),
+      AppPage.home => VeterinaryShell(controller: controller),
       AppPage.profile => ProfilePage(controller: controller),
     };
     return Stack(
@@ -908,10 +915,8 @@ class _LoginPageState extends State<LoginPage> {
           PrimaryButton(
             label: 'Continue with offline demo',
             icon: Icons.wifi_off,
-            onPressed: () => widget.controller.beginLogin(
-              _identifier.text,
-              _password.text,
-            ),
+            onPressed: () =>
+                widget.controller.beginLogin(_identifier.text, _password.text),
           ),
         ],
         const SizedBox(height: 14),
@@ -1131,6 +1136,207 @@ class PaymentPage extends StatelessWidget {
   );
 }
 
+class VeterinaryShell extends StatefulWidget {
+  const VeterinaryShell({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  State<VeterinaryShell> createState() => _VeterinaryShellState();
+}
+
+class _VeterinaryShellState extends State<VeterinaryShell> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      HomePage(controller: widget.controller),
+      VeterinaryRequestsPage(controller: widget.controller),
+      VeterinaryActiveCasePage(controller: widget.controller),
+      ProfilePage(controller: widget.controller),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Requests',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.medical_services_outlined),
+            selectedIcon: Icon(Icons.medical_services),
+            label: 'Active case',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class VeterinaryRequestsPage extends StatelessWidget {
+  const VeterinaryRequestsPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Nearby requests',
+    subtitle: 'Accept a farm care request in your service area.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Open requests',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh farm requests',
+              onPressed: controller.isRefreshingRequests
+                  ? null
+                  : controller.refreshVeterinaryRequests,
+              icon: controller.isRefreshingRequests
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        if (controller.requestRefreshError != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4E5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              'Could not refresh requests. Showing the last saved results.',
+              style: const TextStyle(color: Color(0xFF9A5B12), fontSize: 12),
+            ),
+          ),
+        if (controller.veterinaryRequests.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.medical_services_outlined,
+                  size: 34,
+                  color: Color(0xFF8A9A90),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'No open farm requests yet',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'New cases in your service area will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          )
+        else
+          ...controller.veterinaryRequests.map(
+            (request) => _VeterinaryRequestCard(
+              request: request,
+              onAccept: () =>
+                  controller.acceptVeterinaryRequest(request['id'].toString()),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class VeterinaryActiveCasePage extends StatelessWidget {
+  const VeterinaryActiveCasePage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = controller.activeVeterinaryRequest;
+    return AppPageFrame(
+      title: 'Active case',
+      subtitle: 'Review and complete the farm request you are handling.',
+      onProfile: null,
+      child: active != null
+          ? _VeterinaryRequestCard(
+              request: active,
+              active: true,
+              onComplete: controller.completeVeterinaryRequest,
+            )
+          : Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE3EAE4)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    Icons.assignment_outlined,
+                    size: 34,
+                    color: Color(0xFF8A9A90),
+                  ),
+                  SizedBox(height: 9),
+                  Text(
+                    'No active case',
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'Accept a nearby request to start a case.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({required this.controller, super.key});
   final AppController controller;
@@ -1154,71 +1360,170 @@ class HomePage extends StatelessWidget {
             ),
             borderRadius: BorderRadius.circular(23),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(width: 46, height: 46,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(15)),
-                child: const Icon(Icons.health_and_safety_rounded, color: Colors.white)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(30)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.verified_rounded, size: 13, color: Colors.white),
-                  SizedBox(width: 5),
-                  Text('APPROVED', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Icon(
+                      Icons.health_and_safety_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'APPROVED',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            const SizedBox(height: 18),
-            Text('Welcome, ${controller.veterinarian['name'] ?? 'Veterinarian'}',
-              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 7),
-            const Text('Your veterinary practice is connected to nearby farm care requests.',
-              style: TextStyle(color: Color(0xFFE2F3E7), height: 1.4, fontSize: 13)),
-          ]),
+              const SizedBox(height: 18),
+              Text(
+                'Welcome, ${controller.veterinarian['name'] ?? 'Veterinarian'}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 7),
+              const Text(
+                'Your veterinary practice is connected to nearby farm care requests.',
+                style: TextStyle(
+                  color: Color(0xFFE2F3E7),
+                  height: 1.4,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
-        Row(children: [
-          Expanded(child: _VeterinaryMetricCard(
-            icon: Icons.assignment_outlined,
-            label: 'Open requests',
-            value: controller.veterinaryRequests.length.toString(),
-          )),
-          const SizedBox(width: 10),
-          Expanded(child: _VeterinaryMetricCard(
-            icon: Icons.medical_services_outlined,
-            label: 'Active case',
-            value: controller.activeVeterinaryRequest == null ? 'None' : '1 active',
-          )),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: _VeterinaryMetricCard(
+                icon: Icons.assignment_outlined,
+                label: 'Open requests',
+                value: controller.veterinaryRequests.length.toString(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _VeterinaryMetricCard(
+                icon: Icons.medical_services_outlined,
+                label: 'Active case',
+                value: controller.activeVeterinaryRequest == null
+                    ? 'None'
+                    : '1 active',
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 22),
-        Row(children: [
-          const Expanded(child: Text('Practice details', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
-          TextButton(onPressed: controller.openProfile, child: const Text('View profile')),
-        ]),
-        InfoTile(icon: Icons.local_hospital_outlined, label: 'Practice', value: controller.veterinarian['clinic_name']?.toString() ?? '—'),
-        InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.veterinarian['county']?.toString() ?? '—'),
-        InfoTile(icon: Icons.badge_outlined, label: 'License', value: controller.veterinarian['license_number']?.toString() ?? '—'),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Practice details',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: controller.openProfile,
+              child: const Text('View profile'),
+            ),
+          ],
+        ),
+        InfoTile(
+          icon: Icons.local_hospital_outlined,
+          label: 'Practice',
+          value: controller.veterinarian['clinic_name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.location_on_outlined,
+          label: 'County',
+          value: controller.veterinarian['county']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.badge_outlined,
+          label: 'License',
+          value: controller.veterinarian['license_number']?.toString() ?? '—',
+        ),
         const SizedBox(height: 22),
-        Row(children: [
-          Expanded(child: Text(
-            controller.activeVeterinaryRequest == null ? 'Nearby farm requests' : 'Active farm request',
-            style: const TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800),
-          )),
-          IconButton(
-            tooltip: 'Refresh farm requests',
-            onPressed: controller.isRefreshingRequests ? null : controller.refreshVeterinaryRequests,
-            icon: controller.isRefreshingRequests
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.refresh),
-          ),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                controller.activeVeterinaryRequest == null
+                    ? 'Nearby farm requests'
+                    : 'Active farm request',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh farm requests',
+              onPressed: controller.isRefreshingRequests
+                  ? null
+                  : controller.refreshVeterinaryRequests,
+              icon: controller.isRefreshingRequests
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh),
+            ),
+          ],
+        ),
         if (controller.requestRefreshError != null)
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4E5),
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Text(
               'Could not refresh requests. Showing the last saved results. ${controller.requestRefreshError!}',
               style: const TextStyle(color: Color(0xFF9A5B12), fontSize: 12),
@@ -1227,35 +1532,66 @@ class HomePage extends StatelessWidget {
         if (controller.requestsUpdatedAt != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 9),
-            child: Text('Last updated ${TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context)}',
-              style: const TextStyle(color: _muted, fontSize: 11)),
+            child: Text(
+              'Last updated ${TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context)}',
+              style: const TextStyle(color: _muted, fontSize: 11),
+            ),
           ),
         if (controller.activeVeterinaryRequest case final active?)
-          _VeterinaryRequestCard(request: active, active: true, onComplete: controller.completeVeterinaryRequest)
+          _VeterinaryRequestCard(
+            request: active,
+            active: true,
+            onComplete: controller.completeVeterinaryRequest,
+          )
         else if (controller.veterinaryRequests.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
-            child: const Column(children: [
-              Icon(Icons.medical_services_outlined, size: 34, color: Color(0xFF8A9A90)),
-              SizedBox(height: 9),
-              Text('No open farm requests yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-              SizedBox(height: 4),
-              Text('New cases in your service area will appear here.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
-            ]),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.medical_services_outlined,
+                  size: 34,
+                  color: Color(0xFF8A9A90),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'No open farm requests yet',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'New cases in your service area will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
           )
         else
-          ...controller.veterinaryRequests.map((request) => _VeterinaryRequestCard(
-            request: request,
-            onAccept: () => controller.acceptVeterinaryRequest(request['id'].toString()),
-          )),
+          ...controller.veterinaryRequests.map(
+            (request) => _VeterinaryRequestCard(
+              request: request,
+              onAccept: () =>
+                  controller.acceptVeterinaryRequest(request['id'].toString()),
+            ),
+          ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: controller.openProfile,
           icon: const Icon(Icons.manage_accounts_outlined),
           label: const Text('Manage professional profile'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
         ),
       ],
     ),
@@ -1263,7 +1599,11 @@ class HomePage extends StatelessWidget {
 }
 
 class _VeterinaryMetricCard extends StatelessWidget {
-  const _VeterinaryMetricCard({required this.icon, required this.label, required this.value});
+  const _VeterinaryMetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
   final IconData icon;
   final String label;
   final String value;
@@ -1271,16 +1611,41 @@ class _VeterinaryMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFE3EAE4))),
-    child: Row(children: [
-      Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: _brand, size: 20)),
-      const SizedBox(width: 10),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: const TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
-      ])),
-    ]),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: const Color(0xFFE3EAE4)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE7F0E8),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: _brand, size: 20),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -1307,39 +1672,90 @@ class _VeterinaryRequestCard extends StatelessWidget {
     ),
     child: Padding(
       padding: const EdgeInsets.all(15),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 40, height: 40,
-            decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.pets_outlined, color: _brand)),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${request['animal_type'] ?? 'Animal'} · ${request['county'] ?? 'County not provided'}',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
-            if (request['farm_name'] != null)
-              Text('Farm: ${request['farm_name']}', style: const TextStyle(color: _muted, fontSize: 12)),
-          ])),
-          if (active)
-            const Text('ACTIVE', style: TextStyle(color: Color(0xFF216B41), fontSize: 10, fontWeight: FontWeight.w800)),
-        ]),
-        const SizedBox(height: 12),
-        if (request['animal_name']?.toString().isNotEmpty == true)
-          _VeterinaryDetailLine(icon: Icons.pets_outlined, text: 'Animal: ${request['animal_name']}'),
-        _VeterinaryDetailLine(icon: Icons.location_on_outlined, text: 'Location: ${request['location'] ?? 'Not provided'}'),
-        if (request['requester_phone'] != null)
-          _VeterinaryDetailLine(icon: Icons.phone_outlined, text: 'Contact: ${request['requester_phone']}'),
-        if (request['issue_description']?.toString().isNotEmpty == true) ...[
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE7F0E8),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.pets_outlined, color: _brand),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${request['animal_type'] ?? 'Animal'} · ${request['county'] ?? 'County not provided'}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    if (request['farm_name'] != null)
+                      Text(
+                        'Farm: ${request['farm_name']}',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+              if (active)
+                const Text(
+                  'ACTIVE',
+                  style: TextStyle(
+                    color: Color(0xFF216B41),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (request['animal_name']?.toString().isNotEmpty == true)
+            _VeterinaryDetailLine(
+              icon: Icons.pets_outlined,
+              text: 'Animal: ${request['animal_name']}',
+            ),
+          _VeterinaryDetailLine(
+            icon: Icons.location_on_outlined,
+            text: 'Location: ${request['location'] ?? 'Not provided'}',
+          ),
+          if (request['requester_phone'] != null)
+            _VeterinaryDetailLine(
+              icon: Icons.phone_outlined,
+              text: 'Contact: ${request['requester_phone']}',
+            ),
+          if (request['issue_description']?.toString().isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            Text(
+              request['issue_description'].toString(),
+              style: const TextStyle(color: _muted, height: 1.4),
+            ),
+          ],
           const SizedBox(height: 8),
-          Text(request['issue_description'].toString(), style: const TextStyle(color: _muted, height: 1.4)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: active
+                ? FilledButton.tonalIcon(
+                    onPressed: onComplete,
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: const Text('Mark complete'),
+                  )
+                : FilledButton.tonalIcon(
+                    onPressed: onAccept,
+                    icon: const Icon(Icons.assignment_turned_in_outlined),
+                    label: const Text('Accept case'),
+                  ),
+          ),
         ],
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerRight,
-          child: active
-            ? FilledButton.tonalIcon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('Mark complete'))
-            : FilledButton.tonalIcon(onPressed: onAccept, icon: const Icon(Icons.assignment_turned_in_outlined), label: const Text('Accept case')),
-        ),
-      ]),
+      ),
     ),
   );
 }
@@ -1352,11 +1768,19 @@ class _VeterinaryDetailLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 5),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 15, color: _muted),
-      const SizedBox(width: 7),
-      Expanded(child: Text(text, style: const TextStyle(color: _muted, fontSize: 12))),
-    ]),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15, color: _muted),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: _muted, fontSize: 12),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -1379,76 +1803,188 @@ class ProfilePage extends StatelessWidget {
       },
       icon: const Icon(Icons.arrow_back),
     ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF1E6042), Color(0xFF39845A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Column(children: [
-          CircleAvatar(
-            radius: 37,
-            backgroundColor: Colors.white.withValues(alpha: .18),
-            child: Text(_initialFor(controller.veterinarian['name']?.toString()),
-              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E6042), Color(0xFF39845A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
           ),
-          const SizedBox(height: 12),
-          Text(controller.veterinarian['name']?.toString() ?? 'Veterinarian',
-            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          Text(controller.veterinarian['clinic_name']?.toString() ?? 'Veterinary practice',
-            textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFE2F3E7), fontSize: 12)),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .15), borderRadius: BorderRadius.circular(30)),
-            child: const Text('APPROVED PROFESSIONAL', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 37,
+                backgroundColor: Colors.white.withValues(alpha: .18),
+                child: Text(
+                  _initialFor(controller.veterinarian['name']?.toString()),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                controller.veterinarian['name']?.toString() ?? 'Veterinarian',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                controller.veterinarian['clinic_name']?.toString() ??
+                    'Veterinary practice',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFFE2F3E7), fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .15),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: const Text(
+                  'APPROVED PROFESSIONAL',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .5,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      const Text('PERSONAL CONTACT', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
-      const SizedBox(height: 8),
-      InfoTile(icon: Icons.person_outline, label: 'Name', value: controller.veterinarian['name']?.toString() ?? '—'),
-      InfoTile(icon: Icons.email_outlined, label: 'Email', value: controller.veterinarian['email']?.toString() ?? '—'),
-      InfoTile(icon: Icons.phone_outlined, label: 'Phone', value: controller.veterinarian['phone']?.toString() ?? '—'),
-      const SizedBox(height: 18),
-      const Text('PRACTICE CREDENTIALS', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
-      const SizedBox(height: 8),
-      InfoTile(icon: Icons.badge_outlined, label: 'License number', value: controller.veterinarian['license_number']?.toString() ?? '—'),
-      InfoTile(icon: Icons.local_hospital_outlined, label: 'Practice', value: controller.veterinarian['clinic_name']?.toString() ?? '—'),
-      InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.veterinarian['county']?.toString() ?? '—'),
-      InfoTile(icon: Icons.medical_information_outlined, label: 'Specialization', value: controller.veterinarian['specialization']?.toString() ?? 'Not provided'),
-      const SizedBox(height: 18),
-      Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: const Color(0xFFF0F6F1), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFDCE9DE))),
-        child: Row(children: [
-          const Icon(Icons.workspace_premium_outlined, color: _brand),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Subscription status', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(controller.hasActiveSubscription ? 'Active' : 'Renewal required', style: const TextStyle(color: _muted, fontSize: 12)),
-            Text('Expires ${controller.veterinarian['subscription_expires_at']?.toString().split('T').first ?? '—'}',
-              style: const TextStyle(color: _muted, fontSize: 11)),
-          ])),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      OutlinedButton.icon(
-        onPressed: controller.logout,
-        icon: const Icon(Icons.logout),
-        label: const Text('Sign out'),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF9F312C),
-          side: const BorderSide(color: Color(0xFFE7CACA)),
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
-      ),
-    ]),
+        const SizedBox(height: 22),
+        const Text(
+          'PERSONAL CONTACT',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .7,
+          ),
+        ),
+        const SizedBox(height: 8),
+        InfoTile(
+          icon: Icons.person_outline,
+          label: 'Name',
+          value: controller.veterinarian['name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.email_outlined,
+          label: 'Email',
+          value: controller.veterinarian['email']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.phone_outlined,
+          label: 'Phone',
+          value: controller.veterinarian['phone']?.toString() ?? '—',
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'PRACTICE CREDENTIALS',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .7,
+          ),
+        ),
+        const SizedBox(height: 8),
+        InfoTile(
+          icon: Icons.badge_outlined,
+          label: 'License number',
+          value: controller.veterinarian['license_number']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.local_hospital_outlined,
+          label: 'Practice',
+          value: controller.veterinarian['clinic_name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.location_on_outlined,
+          label: 'County',
+          value: controller.veterinarian['county']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.medical_information_outlined,
+          label: 'Specialization',
+          value:
+              controller.veterinarian['specialization']?.toString() ??
+              'Not provided',
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F6F1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFDCE9DE)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.workspace_premium_outlined, color: _brand),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Subscription status',
+                      style: TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      controller.hasActiveSubscription
+                          ? 'Active'
+                          : 'Renewal required',
+                      style: const TextStyle(color: _muted, fontSize: 12),
+                    ),
+                    Text(
+                      'Expires ${controller.veterinarian['subscription_expires_at']?.toString().split('T').first ?? '—'}',
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        OutlinedButton.icon(
+          onPressed: controller.logout,
+          icon: const Icon(Icons.logout),
+          label: const Text('Sign out'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF9F312C),
+            side: const BorderSide(color: Color(0xFFE7CACA)),
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 

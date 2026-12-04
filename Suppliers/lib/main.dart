@@ -6,8 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
 
-const _offlineDemoEnabled = kDebugMode &&
-    bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
+const _offlineDemoEnabled =
+    kDebugMode && bool.fromEnvironment('FARMAPP_ENABLE_OFFLINE_DEMO_LOGIN');
 const _offlineDemoEmail = 'test@exampl.com';
 const _offlineDemoPassword = 'Password@123';
 
@@ -167,16 +167,31 @@ class AppController extends ChangeNotifier {
       api.setAccessToken(null);
       supplier = {
         'status': 'approved',
-      'name': 'Demo Supplier',
-      'business_name': 'FarmApp Demo Supplies',
-      'email': _offlineDemoEmail,
-      'phone': '+254700000002',
-      'county': 'Nairobi',
-      'business_type': 'Animal feed and farm supplies',
-      'subscription_expires_at': DateTime.now().add(const Duration(days: 365)).toIso8601String(),
+        'name': 'Demo Supplier',
+        'business_name': 'FarmApp Demo Supplies',
+        'email': _offlineDemoEmail,
+        'phone': '+254700000002',
+        'county': 'Nairobi',
+        'business_type': 'Animal feed and farm supplies',
+        'subscription_expires_at': DateTime.now()
+            .add(const Duration(days: 365))
+            .toIso8601String(),
       };
       plans = [];
-      products = [{'id': 'demo-feed-1', 'name': 'Demo livestock feed', 'price': 2500, 'stock': 25}, {'id': 'demo-vaccine-1', 'name': 'Demo animal supplement', 'price': 1200, 'stock': 40}];
+      products = [
+        {
+          'id': 'demo-feed-1',
+          'name': 'Demo livestock feed',
+          'price': 2500,
+          'stock': 25,
+        },
+        {
+          'id': 'demo-vaccine-1',
+          'name': 'Demo animal supplement',
+          'price': 1200,
+          'stock': 40,
+        },
+      ];
       transportRequests = [];
       page = AppPage.home;
       error = null;
@@ -512,7 +527,7 @@ class _FarmAppSupplierAppState extends State<FarmAppSupplierApp> {
       AppPage.otp => OtpPage(controller: controller),
       AppPage.plans => PlansPage(controller: controller),
       AppPage.payment => PaymentPage(controller: controller),
-      AppPage.home => HomePage(controller: controller),
+      AppPage.home => SupplierShell(controller: controller),
       AppPage.profile => ProfilePage(controller: controller),
       AppPage.productForm => ProductFormPage(controller: controller),
     };
@@ -920,10 +935,8 @@ class _LoginPageState extends State<LoginPage> {
           PrimaryButton(
             label: 'Continue with offline demo',
             icon: Icons.wifi_off,
-            onPressed: () => widget.controller.beginLogin(
-              _identifier.text,
-              _password.text,
-            ),
+            onPressed: () =>
+                widget.controller.beginLogin(_identifier.text, _password.text),
           ),
         ],
         const SizedBox(height: 14),
@@ -1143,6 +1156,246 @@ class PaymentPage extends StatelessWidget {
   );
 }
 
+class SupplierShell extends StatefulWidget {
+  const SupplierShell({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  State<SupplierShell> createState() => _SupplierShellState();
+}
+
+class _SupplierShellState extends State<SupplierShell> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      HomePage(controller: widget.controller),
+      SupplierProductsPage(controller: widget.controller),
+      SupplierTransportPage(controller: widget.controller),
+      ProfilePage(controller: widget.controller),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            selectedIcon: Icon(Icons.inventory_2),
+            label: 'Products',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.local_shipping_outlined),
+            selectedIcon: Icon(Icons.local_shipping),
+            label: 'Transport',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SupplierProductsPage extends StatelessWidget {
+  const SupplierProductsPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Products',
+    subtitle: 'Manage the products available to buyers.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: controller.openProductForm,
+            icon: const Icon(Icons.add),
+            label: const Text('Add product'),
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (controller.products.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.inventory_2_outlined,
+                  size: 34,
+                  color: Color(0xFF8A9A90),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'Your catalogue is empty',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Add your first product listing to start reaching buyers.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          )
+        else
+          ...controller.products.map(
+            (product) => ProductTile(
+              product: product,
+              onTap: () => controller.openProductForm(product),
+              onToggle: () => controller.toggleProduct(product),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class SupplierTransportPage extends StatelessWidget {
+  const SupplierTransportPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Transport',
+    subtitle: 'Request transport and track assigned drivers.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => _showSupplierTransportDialog(context, controller),
+            icon: const Icon(Icons.add),
+            label: const Text('Request transport'),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                controller.transportRequestsUpdatedAt == null
+                    ? 'Transport requests'
+                    : 'Updated ${TimeOfDay.fromDateTime(controller.transportRequestsUpdatedAt!).format(context)}',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh transport requests',
+              onPressed: controller.busy
+                  ? null
+                  : controller.refreshTransportRequests,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        if (controller.transportRequests.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.local_shipping_outlined,
+                  size: 34,
+                  color: Color(0xFF8A9A90),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'No transport requests',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Create a request to find a nearby matching driver.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          )
+        else
+          ...controller.transportRequests.map(
+            (request) => Card(
+              margin: const EdgeInsets.only(bottom: 9),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: Color(0xFFE3EAE4)),
+              ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE7F0E8),
+                  child: Icon(Icons.local_shipping_outlined, color: _brand),
+                ),
+                title: Text(
+                  '${request['vehicle_type']} · ${request['status']}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${request['pickup_address']} → ${request['destination_address']}\n${request['driver_name'] == null ? 'Waiting for a driver' : 'Driver: ${request['driver_name']} · ${request['driver_phone'] ?? ''}'}',
+                ),
+                isThreeLine: true,
+                trailing: request['status'] == 'open'
+                    ? IconButton(
+                        tooltip: 'Cancel transport request',
+                        onPressed: controller.busy
+                            ? null
+                            : () => _confirmCancelTransportRequest(
+                                context,
+                                controller,
+                                request,
+                              ),
+                        icon: const Icon(
+                          Icons.cancel_outlined,
+                          color: Color(0xFFB54747),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({required this.controller, super.key});
   final AppController controller;
@@ -1169,141 +1422,338 @@ class HomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Container(
-                  width: 46, height: 46,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(15)),
-                  child: const Icon(Icons.storefront_rounded, color: Colors.white),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(30)),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.verified_rounded, size: 13, color: Colors.white),
-                    SizedBox(width: 5),
-                    Text('APPROVED', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                  ]),
-                ),
-              ]),
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const Icon(
+                      Icons.storefront_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'APPROVED',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 18),
               Text(
                 'Welcome, ${controller.supplier['business_name'] ?? controller.supplier['name'] ?? 'Supplier'}',
-                style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 7),
-              const Text('Your supplier account is active. Keep your product catalogue up to date.',
-                style: TextStyle(color: Color(0xFFE2F3E7), height: 1.4, fontSize: 13)),
+              const Text(
+                'Your supplier account is active. Keep your product catalogue up to date.',
+                style: TextStyle(
+                  color: Color(0xFFE2F3E7),
+                  height: 1.4,
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(height: 16),
-              Row(children: [
-                const Icon(Icons.calendar_month_outlined, color: Color(0xFFE2F3E7), size: 16),
-                const SizedBox(width: 7),
-                Expanded(child: Text(
-                  'Subscription valid until ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
-                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-                )),
-              ]),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_month_outlined,
+                    color: Color(0xFFE2F3E7),
+                    size: 16,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'Subscription valid until ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        Row(children: [
-          Expanded(child: _SupplierMetricCard(icon: Icons.inventory_2_outlined, label: 'Products', value: controller.products.length.toString())),
-          const SizedBox(width: 10),
-          Expanded(child: _SupplierMetricCard(icon: Icons.local_shipping_outlined, label: 'Transport', value: controller.transportRequests.length.toString())),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: _SupplierMetricCard(
+                icon: Icons.inventory_2_outlined,
+                label: 'Products',
+                value: controller.products.length.toString(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SupplierMetricCard(
+                icon: Icons.local_shipping_outlined,
+                label: 'Transport',
+                value: controller.transportRequests.length.toString(),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 24),
-        Row(children: [
-          const Expanded(child: Text('Business overview', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
-          TextButton(onPressed: controller.openProfile, child: const Text('View profile')),
-        ]),
-        InfoTile(icon: Icons.storefront_outlined, label: 'Business name', value: controller.supplier['business_name']?.toString() ?? '—'),
-        InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.supplier['county']?.toString() ?? '—'),
-        InfoTile(icon: Icons.category_outlined, label: 'Product categories', value: controller.supplier['product_categories']?.toString() ?? '—'),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Business overview',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: controller.openProfile,
+              child: const Text('View profile'),
+            ),
+          ],
+        ),
+        InfoTile(
+          icon: Icons.storefront_outlined,
+          label: 'Business name',
+          value: controller.supplier['business_name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.location_on_outlined,
+          label: 'County',
+          value: controller.supplier['county']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.category_outlined,
+          label: 'Product categories',
+          value: controller.supplier['product_categories']?.toString() ?? '—',
+        ),
         const SizedBox(height: 22),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: const Color(0xFFF0F6F1), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFDCE9DE))),
-          child: Row(children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
-              child: const Icon(Icons.local_shipping_outlined, color: _brand)),
-            const SizedBox(width: 12),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Need supplies transport?', style: TextStyle(color: _ink, fontWeight: FontWeight.w800)),
-              SizedBox(height: 4),
-              Text('Find a driver with the vehicle you need.', style: TextStyle(color: _muted, fontSize: 12)),
-            ])),
-            IconButton.filled(
-              tooltip: 'Request transport',
-              onPressed: () => _showSupplierTransportDialog(context, controller),
-              icon: const Icon(Icons.add_rounded),
-            ),
-          ]),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F6F1),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFDCE9DE)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.local_shipping_outlined, color: _brand),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Need supplies transport?',
+                      style: TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Find a driver with the vehicle you need.',
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton.filled(
+                tooltip: 'Request transport',
+                onPressed: () =>
+                    _showSupplierTransportDialog(context, controller),
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ],
+          ),
         ),
         if (controller.transportRequests.isNotEmpty) ...[
           const SizedBox(height: 22),
-          Row(children: [
-            const Expanded(child: Text('Transport requests', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
-            IconButton(tooltip: 'Refresh transport requests', onPressed: controller.busy ? null : controller.refreshTransportRequests, icon: const Icon(Icons.refresh)),
-          ]),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Transport requests',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Refresh transport requests',
+                onPressed: controller.busy
+                    ? null
+                    : controller.refreshTransportRequests,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
           if (controller.transportRequestsUpdatedAt != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Updated ${TimeOfDay.fromDateTime(controller.transportRequestsUpdatedAt!).format(context)} · refreshes automatically',
-                style: const TextStyle(color: _muted, fontSize: 11)),
-            ),
-          ...controller.transportRequests.map((request) => Card(
-            margin: const EdgeInsets.only(bottom: 9),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE3EAE4))),
-            child: ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFFE7F0E8), child: Icon(Icons.local_shipping_outlined, color: _brand)),
-              title: Text('${request['vehicle_type']} · ${request['status']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(
-                '${request['pickup_address']} → ${request['destination_address']}${request['driver_name'] == null ? '' : '\nDriver: ' + request['driver_name'].toString() + ' · ' + (request['driver_phone'] ?? '').toString()}',
+              child: Text(
+                'Updated ${TimeOfDay.fromDateTime(controller.transportRequestsUpdatedAt!).format(context)} · refreshes automatically',
+                style: const TextStyle(color: _muted, fontSize: 11),
               ),
-              isThreeLine: request['driver_name'] != null,
-              trailing: request['status'] == 'open'
-                ? IconButton(
-                    tooltip: 'Cancel transport request',
-                    onPressed: controller.busy ? null : () => _confirmCancelTransportRequest(context, controller, request),
-                    icon: const Icon(Icons.cancel_outlined, color: Color(0xFFB54747)),
-                  )
-                : null,
             ),
-          )),
+          ...controller.transportRequests.map(
+            (request) => Card(
+              margin: const EdgeInsets.only(bottom: 9),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: Color(0xFFE3EAE4)),
+              ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFE7F0E8),
+                  child: Icon(Icons.local_shipping_outlined, color: _brand),
+                ),
+                title: Text(
+                  '${request['vehicle_type']} · ${request['status']}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${request['pickup_address']} → ${request['destination_address']}${request['driver_name'] == null ? '' : '\nDriver: ' + request['driver_name'].toString() + ' · ' + (request['driver_phone'] ?? '').toString()}',
+                ),
+                isThreeLine: request['driver_name'] != null,
+                trailing: request['status'] == 'open'
+                    ? IconButton(
+                        tooltip: 'Cancel transport request',
+                        onPressed: controller.busy
+                            ? null
+                            : () => _confirmCancelTransportRequest(
+                                context,
+                                controller,
+                                request,
+                              ),
+                        icon: const Icon(
+                          Icons.cancel_outlined,
+                          color: Color(0xFFB54747),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
         ],
         const SizedBox(height: 22),
-        Row(children: [
-          const Expanded(child: Text('Product listings', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
-          FilledButton.tonalIcon(onPressed: controller.openProductForm, icon: const Icon(Icons.add, size: 18), label: const Text('Add product')),
-        ]),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Product listings',
+                style: TextStyle(
+                  color: _ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: controller.openProductForm,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add product'),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         if (controller.products.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
-            child: const Column(children: [
-              Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF8A9A90)),
-              SizedBox(height: 9),
-              Text('Your catalogue is empty', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-              SizedBox(height: 4),
-              Text('Add your first product listing to start reaching buyers.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
-            ]),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(
+                  Icons.inventory_2_outlined,
+                  size: 34,
+                  color: Color(0xFF8A9A90),
+                ),
+                SizedBox(height: 9),
+                Text(
+                  'Your catalogue is empty',
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Add your first product listing to start reaching buyers.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
           )
         else
-          ...controller.products.map((product) => ProductTile(
-            product: product,
-            onTap: () => controller.openProductForm(product),
-            onToggle: () => controller.toggleProduct(product),
-          )),
+          ...controller.products.map(
+            (product) => ProductTile(
+              product: product,
+              onTap: () => controller.openProductForm(product),
+              onToggle: () => controller.toggleProduct(product),
+            ),
+          ),
         const SizedBox(height: 14),
         OutlinedButton.icon(
           onPressed: controller.openProfile,
           icon: const Icon(Icons.manage_accounts_outlined),
           label: const Text('Manage business profile'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
         ),
       ],
     ),
@@ -1311,7 +1761,11 @@ class HomePage extends StatelessWidget {
 }
 
 class _SupplierMetricCard extends StatelessWidget {
-  const _SupplierMetricCard({required this.icon, required this.label, required this.value});
+  const _SupplierMetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
   final IconData icon;
   final String label;
   final String value;
@@ -1319,16 +1773,41 @@ class _SupplierMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFE3EAE4))),
-    child: Row(children: [
-      Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: _brand, size: 20)),
-      const SizedBox(width: 10),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(value, style: const TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w800)),
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
-      ])),
-    ]),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: const Color(0xFFE3EAE4)),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE7F0E8),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: _brand, size: 20),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -1715,58 +2194,166 @@ class ProfilePage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF1E6042), Color(0xFF39845A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E6042), Color(0xFF39845A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.circular(22),
           ),
-          child: Column(children: [
-            CircleAvatar(
-              radius: 37,
-              backgroundColor: Colors.white.withValues(alpha: .18),
-              child: Text(_initialFor(controller.supplier['business_name']?.toString()),
-                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
-            ),
-            const SizedBox(height: 12),
-            Text(controller.supplier['business_name']?.toString() ?? 'Supplier business',
-              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 5),
-            Text(controller.supplier['business_type']?.toString() ?? 'FarmApp supplier',
-              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFE2F3E7), fontSize: 12)),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .15), borderRadius: BorderRadius.circular(30)),
-              child: const Text('VERIFIED SUPPLIER ACCOUNT', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
-            ),
-          ]),
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 37,
+                backgroundColor: Colors.white.withValues(alpha: .18),
+                child: Text(
+                  _initialFor(controller.supplier['business_name']?.toString()),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                controller.supplier['business_name']?.toString() ??
+                    'Supplier business',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                controller.supplier['business_type']?.toString() ??
+                    'FarmApp supplier',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFFE2F3E7), fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .15),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: const Text(
+                  'VERIFIED SUPPLIER ACCOUNT',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 22),
-        const Text('CONTACT INFORMATION', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
+        const Text(
+          'CONTACT INFORMATION',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .7,
+          ),
+        ),
         const SizedBox(height: 8),
-        InfoTile(icon: Icons.person_outline, label: 'Account holder', value: controller.supplier['name']?.toString() ?? '—'),
-        InfoTile(icon: Icons.email_outlined, label: 'Email', value: controller.supplier['email']?.toString() ?? '—'),
-        InfoTile(icon: Icons.phone_outlined, label: 'Phone', value: controller.supplier['phone']?.toString() ?? '—'),
+        InfoTile(
+          icon: Icons.person_outline,
+          label: 'Account holder',
+          value: controller.supplier['name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.email_outlined,
+          label: 'Email',
+          value: controller.supplier['email']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.phone_outlined,
+          label: 'Phone',
+          value: controller.supplier['phone']?.toString() ?? '—',
+        ),
         const SizedBox(height: 18),
-        const Text('BUSINESS INFORMATION', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
+        const Text(
+          'BUSINESS INFORMATION',
+          style: TextStyle(
+            color: _ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .7,
+          ),
+        ),
         const SizedBox(height: 8),
-        InfoTile(icon: Icons.badge_outlined, label: 'Business registration number', value: controller.supplier['business_registration_number']?.toString() ?? '—'),
-        InfoTile(icon: Icons.storefront_outlined, label: 'Business name', value: controller.supplier['business_name']?.toString() ?? '—'),
-        InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.supplier['county']?.toString() ?? '—'),
-        InfoTile(icon: Icons.inventory_2_outlined, label: 'Products sold', value: controller.supplier['product_categories']?.toString() ?? '—'),
+        InfoTile(
+          icon: Icons.badge_outlined,
+          label: 'Business registration number',
+          value:
+              controller.supplier['business_registration_number']?.toString() ??
+              '—',
+        ),
+        InfoTile(
+          icon: Icons.storefront_outlined,
+          label: 'Business name',
+          value: controller.supplier['business_name']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.location_on_outlined,
+          label: 'County',
+          value: controller.supplier['county']?.toString() ?? '—',
+        ),
+        InfoTile(
+          icon: Icons.inventory_2_outlined,
+          label: 'Products sold',
+          value: controller.supplier['product_categories']?.toString() ?? '—',
+        ),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(color: const Color(0xFFF0F6F1), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFDCE9DE))),
-          child: Row(children: [
-            const Icon(Icons.workspace_premium_outlined, color: _brand),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Subscription status', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 3),
-              Text(controller.hasActiveSubscription ? 'Active' : 'Renewal required', style: const TextStyle(color: _muted, fontSize: 12)),
-              Text('Expires ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
-                style: const TextStyle(color: _muted, fontSize: 11)),
-            ])),
-          ]),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F6F1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFDCE9DE)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.workspace_premium_outlined, color: _brand),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Subscription status',
+                      style: TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      controller.hasActiveSubscription
+                          ? 'Active'
+                          : 'Renewal required',
+                      style: const TextStyle(color: _muted, fontSize: 12),
+                    ),
+                    Text(
+                      'Expires ${controller.supplier['subscription_expires_at']?.toString().split('T').first ?? '—'}',
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 22),
         OutlinedButton.icon(
@@ -1777,7 +2364,9 @@ class ProfilePage extends StatelessWidget {
             foregroundColor: const Color(0xFF9F312C),
             side: const BorderSide(color: Color(0xFFE7CACA)),
             minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
           ),
         ),
       ],
