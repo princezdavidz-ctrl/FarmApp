@@ -1137,8 +1137,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppPageFrame(
-    title: 'Veterinary home',
-    subtitle: 'Your professional workspace.',
+    title: 'Veterinary workspace',
+    subtitle: 'Clinical requests and practice overview.',
     onProfile: controller.openProfile,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1147,92 +1147,78 @@ class HomePage extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: _brand,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                color: Colors.white,
-                size: 28,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Welcome, ${controller.veterinarian['name'] ?? 'Veterinarian'}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Your account is approved and your subscription is active.',
-                style: TextStyle(color: Color(0xFFE2F3E7), height: 1.4),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'Your account',
-          style: TextStyle(
-            color: _ink,
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
-        InfoTile(
-          icon: Icons.local_hospital_outlined,
-          label: 'Practice',
-          value: controller.veterinarian['clinic_name']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.location_on_outlined,
-          label: 'County',
-          value: controller.veterinarian['county']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.badge_outlined,
-          label: 'License',
-          value: controller.veterinarian['license_number']?.toString() ?? '—',
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                controller.activeVeterinaryRequest == null
-                    ? 'Nearby farm requests'
-                    : 'Active farm request',
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E6042), Color(0xFF39845A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            IconButton(
-              tooltip: 'Refresh farm requests',
-              onPressed: controller.isRefreshingRequests
-                  ? null
-                  : controller.refreshVeterinaryRequests,
-              icon: controller.isRefreshingRequests
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh),
-            ),
-          ],
+            borderRadius: BorderRadius.circular(23),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 46, height: 46,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(15)),
+                child: const Icon(Icons.health_and_safety_rounded, color: Colors.white)),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(30)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.verified_rounded, size: 13, color: Colors.white),
+                  SizedBox(width: 5),
+                  Text('APPROVED', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 18),
+            Text('Welcome, ' + (controller.veterinarian['name'] ?? 'Veterinarian').toString(),
+              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 7),
+            const Text('Your veterinary practice is connected to nearby farm care requests.',
+              style: TextStyle(color: Color(0xFFE2F3E7), height: 1.4, fontSize: 13)),
+          ]),
         ),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(child: _VeterinaryMetricCard(
+            icon: Icons.assignment_outlined,
+            label: 'Open requests',
+            value: controller.veterinaryRequests.length.toString(),
+          )),
+          const SizedBox(width: 10),
+          Expanded(child: _VeterinaryMetricCard(
+            icon: Icons.medical_services_outlined,
+            label: 'Active case',
+            value: controller.activeVeterinaryRequest == null ? 'None' : '1 active',
+          )),
+        ]),
+        const SizedBox(height: 22),
+        Row(children: [
+          const Expanded(child: Text('Practice details', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+          TextButton(onPressed: controller.openProfile, child: const Text('View profile')),
+        ]),
+        InfoTile(icon: Icons.local_hospital_outlined, label: 'Practice', value: controller.veterinarian['clinic_name']?.toString() ?? '—'),
+        InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.veterinarian['county']?.toString() ?? '—'),
+        InfoTile(icon: Icons.badge_outlined, label: 'License', value: controller.veterinarian['license_number']?.toString() ?? '—'),
+        const SizedBox(height: 22),
+        Row(children: [
+          Expanded(child: Text(
+            controller.activeVeterinaryRequest == null ? 'Nearby farm requests' : 'Active farm request',
+            style: const TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800),
+          )),
+          IconButton(
+            tooltip: 'Refresh farm requests',
+            onPressed: controller.isRefreshingRequests ? null : controller.refreshVeterinaryRequests,
+            icon: controller.isRefreshingRequests
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.refresh),
+          ),
+        ]),
         if (controller.requestRefreshError != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
             child: Text(
               'Could not refresh requests. Showing the last saved results. ' + controller.requestRefreshError!,
               style: const TextStyle(color: Color(0xFF9A5B12), fontSize: 12),
@@ -1240,48 +1226,61 @@ class HomePage extends StatelessWidget {
           ),
         if (controller.requestsUpdatedAt != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'Updated ${TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context)}',
-              style: const TextStyle(color: _muted, fontSize: 12),
-            ),
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Text('Last updated ' + TimeOfDay.fromDateTime(controller.requestsUpdatedAt!).format(context),
+              style: const TextStyle(color: _muted, fontSize: 11)),
           ),
         if (controller.activeVeterinaryRequest case final active?)
-          _VeterinaryRequestCard(
-            request: active,
-            active: true,
-            onComplete: controller.completeVeterinaryRequest,
-          )
+          _VeterinaryRequestCard(request: active, active: true, onComplete: controller.completeVeterinaryRequest)
         else if (controller.veterinaryRequests.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              'No open requests in your county yet.',
-              style: TextStyle(color: _muted),
-            ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
+            child: const Column(children: [
+              Icon(Icons.medical_services_outlined, size: 34, color: Color(0xFF8A9A90)),
+              SizedBox(height: 9),
+              Text('No open farm requests yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+              SizedBox(height: 4),
+              Text('New cases in your service area will appear here.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+            ]),
           )
         else
-          ...controller.veterinaryRequests.map(
-            (request) => _VeterinaryRequestCard(
-              request: request,
-              onAccept: () =>
-                  controller.acceptVeterinaryRequest(request['id'].toString()),
-            ),
-          ),
+          ...controller.veterinaryRequests.map((request) => _VeterinaryRequestCard(
+            request: request,
+            onAccept: () => controller.acceptVeterinaryRequest(request['id'].toString()),
+          )),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: controller.openProfile,
-          icon: const Icon(Icons.person_outline),
-          label: const Text('View profile'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-          ),
+          icon: const Icon(Icons.manage_accounts_outlined),
+          label: const Text('Manage professional profile'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
         ),
       ],
     ),
+  );
+}
+
+class _VeterinaryMetricCard extends StatelessWidget {
+  const _VeterinaryMetricCard({required this.icon, required this.label, required this.value});
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFFE3EAE4))),
+    child: Row(children: [
+      Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: _brand, size: 20)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: const TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+      ])),
+    ]),
   );
 }
 
@@ -1300,39 +1299,64 @@ class _VeterinaryRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${request['animal_type']} · ${request['county']}',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
-          ),
-          if (request['farm_name'] != null)
-            Text('Farm: ${request['farm_name']}'),
-          if (request['animal_name']?.toString().isNotEmpty == true)
-            Text('Animal: ${request['animal_name']}'),
-          Text('Location: ${request['location']}'),
-          Text(request['issue_description']?.toString() ?? ''),
-          if (request['requester_phone'] != null)
-            Text('Contact: ${request['requester_phone']}'),
-          Align(
-            alignment: Alignment.centerRight,
-            child: active
-                ? TextButton.icon(
-                    onPressed: onComplete,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Mark complete'),
-                  )
-                : FilledButton.tonal(
-                    onPressed: onAccept,
-                    child: const Text('Accept request'),
-                  ),
-          ),
-        ],
-      ),
+    margin: const EdgeInsets.only(bottom: 10),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(17),
+      side: const BorderSide(color: Color(0xFFE3EAE4)),
     ),
+    child: Padding(
+      padding: const EdgeInsets.all(15),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 40, height: 40,
+            decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.pets_outlined, color: _brand)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text((request['animal_type'] ?? 'Animal').toString() + ' · ' + (request['county'] ?? 'County not provided').toString(),
+              style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+            if (request['farm_name'] != null)
+              Text('Farm: ' + request['farm_name'].toString(), style: const TextStyle(color: _muted, fontSize: 12)),
+          ])),
+          if (active)
+            const Text('ACTIVE', style: TextStyle(color: Color(0xFF216B41), fontSize: 10, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 12),
+        if (request['animal_name']?.toString().isNotEmpty == true)
+          _VeterinaryDetailLine(icon: Icons.pets_outlined, text: 'Animal: ' + request['animal_name'].toString()),
+        _VeterinaryDetailLine(icon: Icons.location_on_outlined, text: 'Location: ' + (request['location'] ?? 'Not provided').toString()),
+        if (request['requester_phone'] != null)
+          _VeterinaryDetailLine(icon: Icons.phone_outlined, text: 'Contact: ' + request['requester_phone'].toString()),
+        if (request['issue_description']?.toString().isNotEmpty == true) ...[
+          const SizedBox(height: 8),
+          Text(request['issue_description'].toString(), style: const TextStyle(color: _muted, height: 1.4)),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: active
+            ? FilledButton.tonalIcon(onPressed: onComplete, icon: const Icon(Icons.check_circle_outline), label: const Text('Mark complete'))
+            : FilledButton.tonalIcon(onPressed: onAccept, icon: const Icon(Icons.assignment_turned_in_outlined), label: const Text('Accept case')),
+        ),
+      ]),
+    ),
+  );
+}
+
+class _VeterinaryDetailLine extends StatelessWidget {
+  const _VeterinaryDetailLine({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, size: 15, color: _muted),
+      const SizedBox(width: 7),
+      Expanded(child: Text(text, style: const TextStyle(color: _muted, fontSize: 12))),
+    ]),
   );
 }
 
@@ -1342,8 +1366,8 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppPageFrame(
-    title: 'My profile',
-    subtitle: 'Professional and account details.',
+    title: 'Professional profile',
+    subtitle: 'Your veterinary credentials and account details.',
     onProfile: null,
     leading: IconButton(
       onPressed: () {
@@ -1355,73 +1379,76 @@ class ProfilePage extends StatelessWidget {
       },
       icon: const Icon(Icons.arrow_back),
     ),
-    child: Column(
-      children: [
-        CircleAvatar(
-          radius: 38,
-          backgroundColor: const Color(0xFFE4F0E6),
-          child: Text(
-            _initialFor(controller.veterinarian['name']?.toString()),
-            style: const TextStyle(
-              color: _brand,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-            ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF1E6042), Color(0xFF39845A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(children: [
+          CircleAvatar(
+            radius: 37,
+            backgroundColor: Colors.white.withValues(alpha: .18),
+            child: Text(_initialFor(controller.veterinarian['name']?.toString()),
+              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
           ),
-        ),
-        const SizedBox(height: 18),
-        InfoTile(
-          icon: Icons.person_outline,
-          label: 'Name',
-          value: controller.veterinarian['name']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.email_outlined,
-          label: 'Email',
-          value: controller.veterinarian['email']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.phone_outlined,
-          label: 'Phone',
-          value: controller.veterinarian['phone']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.badge_outlined,
-          label: 'License number',
-          value: controller.veterinarian['license_number']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.local_hospital_outlined,
-          label: 'Practice',
-          value: controller.veterinarian['clinic_name']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.location_on_outlined,
-          label: 'County',
-          value: controller.veterinarian['county']?.toString() ?? '—',
-        ),
-        InfoTile(
-          icon: Icons.medical_information_outlined,
-          label: 'Specialization',
-          value:
-              controller.veterinarian['specialization']?.toString() ??
-              'Not provided',
-        ),
-        const SizedBox(height: 22),
-        OutlinedButton.icon(
-          onPressed: controller.logout,
-          icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF9F312C),
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
+          const SizedBox(height: 12),
+          Text(controller.veterinarian['name']?.toString() ?? 'Veterinarian',
+            textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text(controller.veterinarian['clinic_name']?.toString() ?? 'Veterinary practice',
+            textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFE2F3E7), fontSize: 12)),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .15), borderRadius: BorderRadius.circular(30)),
+            child: const Text('APPROVED PROFESSIONAL', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
           ),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      const Text('PERSONAL CONTACT', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
+      const SizedBox(height: 8),
+      InfoTile(icon: Icons.person_outline, label: 'Name', value: controller.veterinarian['name']?.toString() ?? '—'),
+      InfoTile(icon: Icons.email_outlined, label: 'Email', value: controller.veterinarian['email']?.toString() ?? '—'),
+      InfoTile(icon: Icons.phone_outlined, label: 'Phone', value: controller.veterinarian['phone']?.toString() ?? '—'),
+      const SizedBox(height: 18),
+      const Text('PRACTICE CREDENTIALS', style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: .7)),
+      const SizedBox(height: 8),
+      InfoTile(icon: Icons.badge_outlined, label: 'License number', value: controller.veterinarian['license_number']?.toString() ?? '—'),
+      InfoTile(icon: Icons.local_hospital_outlined, label: 'Practice', value: controller.veterinarian['clinic_name']?.toString() ?? '—'),
+      InfoTile(icon: Icons.location_on_outlined, label: 'County', value: controller.veterinarian['county']?.toString() ?? '—'),
+      InfoTile(icon: Icons.medical_information_outlined, label: 'Specialization', value: controller.veterinarian['specialization']?.toString() ?? 'Not provided'),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: const Color(0xFFF0F6F1), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFDCE9DE))),
+        child: Row(children: [
+          const Icon(Icons.workspace_premium_outlined, color: _brand),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Subscription status', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Text(controller.hasActiveSubscription ? 'Active' : 'Renewal required', style: const TextStyle(color: _muted, fontSize: 12)),
+            Text('Expires ' + (controller.veterinarian['subscription_expires_at']?.toString().split('T').first ?? '—'),
+              style: const TextStyle(color: _muted, fontSize: 11)),
+          ])),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      OutlinedButton.icon(
+        onPressed: controller.logout,
+        icon: const Icon(Icons.logout),
+        label: const Text('Sign out'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF9F312C),
+          side: const BorderSide(color: Color(0xFFE7CACA)),
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
-      ],
-    ),
+      ),
+    ]),
   );
 }
 
