@@ -685,47 +685,76 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF5F8F5),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Padding(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.local_shipping,
-                  size: 150,
-                  color: _brand,
-                  semanticLabel: 'Driver',
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Driver',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: _ink,
+                Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                    child: const Icon(Icons.local_shipping_rounded, color: _brand, size: 23),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text('FarmApp', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                    decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(30)),
+                    child: const Text('DRIVER PARTNER', style: TextStyle(color: _brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                  ),
+                ]),
+                const Spacer(),
+                Container(
+                  height: 270,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFFE3F0E5), Color(0xFFD3E6D8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(top: 28, right: 30, child: Icon(Icons.route_rounded, size: 48, color: _brand.withValues(alpha: .22))),
+                      Positioned(bottom: 26, left: 28, child: Icon(Icons.location_on_rounded, size: 38, color: _brand.withValues(alpha: .28))),
+                      Container(
+                        width: 150,
+                        height: 150,
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .72), shape: BoxShape.circle),
+                        child: const Icon(Icons.local_shipping_rounded, size: 92, color: _brand),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 30),
+                const Text('Move farms forward.', style: TextStyle(color: _ink, fontSize: 30, fontWeight: FontWeight.w900, height: 1.12)),
+                const SizedBox(height: 12),
                 const Text(
-                  'Transport livestock and animal supplies safely across your community.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, height: 1.5),
+                  'Join the FarmApp driver network. Deliver livestock and farm supplies safely, track requests, and keep every delivery moving.',
+                  style: TextStyle(color: _muted, fontSize: 14, height: 1.55),
                 ),
-                const SizedBox(height: 32),
-                _PrimaryButton(
-                  label: 'Register as a driver',
-                  onPressed: () => controller.openPage(DriverPage.register),
-                ),
+                const SizedBox(height: 22),
+                const _DriverWelcomeFeature(icon: Icons.verified_user_outlined, title: 'Verified driver network', detail: 'Register your vehicle and transport services'),
+                const SizedBox(height: 12),
+                const _DriverWelcomeFeature(icon: Icons.map_outlined, title: 'Live transport coordination', detail: 'Receive requests and update delivery progress'),
+                const Spacer(),
+                _PrimaryButton(label: 'Register as a driver', onPressed: () => controller.openPage(DriverPage.register)),
                 const SizedBox(height: 12),
                 OutlinedButton(
-                  onPressed: () {
-                    controller.openPage(DriverPage.login);
-                  },
-                  child: const Text('Sign in'),
+                  onPressed: () => controller.openPage(DriverPage.login),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _brand,
+                    minimumSize: const Size.fromHeight(52),
+                    side: const BorderSide(color: Color(0xFFD5E1D7)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                  child: const Text('I already have an account', style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -734,6 +763,29 @@ class WelcomePage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DriverWelcomeFeature extends StatelessWidget {
+  const _DriverWelcomeFeature({required this.icon, required this.title, required this.detail});
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+      child: Icon(icon, color: _brand, size: 21),
+    ),
+    const SizedBox(width: 11),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 13)),
+      const SizedBox(height: 3),
+      Text(detail, style: const TextStyle(color: _muted, fontSize: 11)),
+    ])),
+  ]);
 }
 
 class RegistrationPage extends StatefulWidget {
@@ -1464,29 +1516,49 @@ class _FormScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Driver')),
+    backgroundColor: const Color(0xFFF5F8F5),
+    appBar: AppBar(
+      backgroundColor: const Color(0xFFF5F8F5),
+      elevation: 0,
+      title: const Text('FarmApp Driver', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 16)),
+      iconTheme: const IconThemeData(color: _ink),
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(color: const Color(0xFFE2EAE3)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: const Color(0xFFE7F0E8), borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.local_shipping_outlined, color: _brand, size: 23),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ink, height: 1.15)),
+                    const SizedBox(height: 8),
+                    Text(subtitle, style: const TextStyle(color: _muted, height: 1.5, fontSize: 13)),
+                    const SizedBox(height: 22),
+                    child,
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                style: const TextStyle(color: _muted, height: 1.5),
+              const SizedBox(height: 16),
+              const Center(
+                child: Text('FarmApp · Safe transport. Stronger farms.', style: TextStyle(color: _muted, fontSize: 11)),
               ),
-              const SizedBox(height: 24),
-              child,
             ],
           ),
         ),
@@ -1573,8 +1645,20 @@ class _Input extends StatelessWidget {
         labelText: label,
         suffixIcon: suffix,
         filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        fillColor: const Color(0xFFF8FAF8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE0E8E1)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE0E8E1)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _brand, width: 1.5),
+        ),
       ),
     ),
   );
