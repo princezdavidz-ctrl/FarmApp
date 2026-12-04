@@ -177,13 +177,29 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         ),
         title: Row(
           children: [
-            const FarmAppMark(size: 28),
+            const FarmAppMark(size: 34),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                farmName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Agricore',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  Text(
+                    farmName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
