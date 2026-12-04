@@ -1485,64 +1485,187 @@ class _TransportRequestCard extends StatelessWidget {
   final VoidCallback? onComplete;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: const Color(0xFFF5F8F5),
-    child: Padding(
-      padding: const EdgeInsets.all(12),
+  Widget build(BuildContext context) {
+    final status = request['status']?.toString() ?? 'open';
+    final pickup = request['pickup_address']?.toString() ?? 'Pickup location';
+    final destination = request['destination_address']?.toString() ?? 'Destination';
+    final requester = request['requester_name']?.toString();
+    final phone = request['requester_phone']?.toString();
+    final load = request['load_description']?.toString();
+    final distance = request['distance_km']?.toString();
+    final service = request['service_type']?.toString() ?? 'Transport';
+    final vehicle = request['vehicle_type']?.toString() ?? 'Vehicle';
+    final statusLabel = status == 'in_transit'
+        ? 'ON THE WAY'
+        : status == 'arrived'
+            ? 'ARRIVED'
+            : status == 'accepted'
+                ? 'ACCEPTED'
+                : active ? 'ACTIVE JOB' : 'NEW REQUEST';
+    final customerDetails = requester == null || requester.isEmpty
+        ? ''
+        : requester + (phone == null || phone.isEmpty ? '' : ' · $phone');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? const Color(0xFFBBD9C4) : const Color(0xFFE3EAE4),
+          width: active ? 1.4 : 1,
+        ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0C172B1D), blurRadius: 14, offset: Offset(0, 5)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${request['vehicle_type']} · ${request['service_type']}',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2EC),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.local_shipping_rounded, color: _brand),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(service, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                    const SizedBox(height: 3),
+                    Text(vehicle, style: const TextStyle(color: _muted, fontSize: 11)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: active ? const Color(0xFFE3F2E8) : const Color(0xFFF0F3F0),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: active ? const Color(0xFF236B3D) : _muted,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .45,
+                  ),
+                ),
+              ),
+            ],
           ),
-          Text(
-            '${request['pickup_address']} → ${request['destination_address']}',
-            style: const TextStyle(color: _muted),
+          const SizedBox(height: 17),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  const Icon(Icons.radio_button_checked, size: 16, color: Color(0xFF2D8A55)),
+                  Container(width: 1.5, height: 28, color: const Color(0xFFD6E3D9)),
+                  const Icon(Icons.location_on_rounded, size: 17, color: Color(0xFFC07839)),
+                ],
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('PICKUP', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                    const SizedBox(height: 2),
+                    Text(pickup, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 11),
+                    const Text('DESTINATION', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .7)),
+                    const SizedBox(height: 2),
+                    Text(destination, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (request['load_description']?.toString().isNotEmpty == true)
-            Text(
-              'Load: ${request['load_description']}',
-              style: const TextStyle(color: _muted),
+          if ((load != null && load.isNotEmpty) ||
+              (distance != null && distance.isNotEmpty) ||
+              customerDetails.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(color: const Color(0xFFF6F8F6), borderRadius: BorderRadius.circular(13)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (load != null && load.isNotEmpty)
+                    _requestMeta(Icons.inventory_2_outlined, 'Load', load),
+                  if (distance != null && distance.isNotEmpty)
+                    _requestMeta(Icons.near_me_outlined, 'Pickup distance', '$distance km'),
+                  if (customerDetails.isNotEmpty)
+                    _requestMeta(Icons.person_outline, 'Customer', customerDetails),
+                ],
+              ),
             ),
-          if (request['distance_km'] != null)
-            Text(
-              'Pickup ${request['distance_km']} km away',
-              style: const TextStyle(color: _muted, fontSize: 12),
-            ),
-          if (request['requester_name'] != null)
-            Text(
-              'Requested by ${request['requester_name']} · ${request['requester_phone'] ?? ''}',
-              style: const TextStyle(color: _muted, fontSize: 12),
-            ),
-          Align(
-            alignment: Alignment.centerRight,
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
             child: active
-                ? request['status'] == 'in_transit'
-                    ? TextButton.icon(
+                ? status == 'in_transit'
+                    ? FilledButton.icon(
                         onPressed: onArrive,
                         icon: const Icon(Icons.place_outlined),
-                        label: const Text('Mark arrived'),
+                        label: const Text('Mark arrival'),
+                        style: _requestButtonStyle(),
                       )
-                    : request['status'] == 'arrived'
-                        ? FilledButton.tonalIcon(
+                    : status == 'arrived'
+                        ? FilledButton.icon(
                             onPressed: onComplete,
-                            icon: const Icon(Icons.check_circle_outline),
+                            icon: const Icon(Icons.task_alt_rounded),
                             label: const Text('Confirm delivery'),
+                            style: _requestButtonStyle(),
                           )
-                        : FilledButton.tonalIcon(
+                        : FilledButton.icon(
                             onPressed: onStart,
-                            icon: const Icon(Icons.local_shipping_outlined),
+                            icon: const Icon(Icons.navigation_rounded),
                             label: const Text('Start delivery'),
+                            style: _requestButtonStyle(),
                           )
-                : FilledButton.tonal(
+                : FilledButton.icon(
                     onPressed: onAccept,
-                    child: const Text('Accept request'),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Accept transport request'),
+                    style: _requestButtonStyle(),
                   ),
           ),
         ],
       ),
+    );
+  }
+
+  static Widget _requestMeta(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15, color: _muted),
+        const SizedBox(width: 7),
+        Text('$label: ', style: const TextStyle(color: _muted, fontSize: 11)),
+        Expanded(child: Text(value, style: const TextStyle(color: _ink, fontSize: 11, fontWeight: FontWeight.w700))),
+      ],
     ),
+  );
+
+  static ButtonStyle _requestButtonStyle() => FilledButton.styleFrom(
+    backgroundColor: _brand,
+    foregroundColor: Colors.white,
+    minimumSize: const Size.fromHeight(47),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+    textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
   );
 }
 
