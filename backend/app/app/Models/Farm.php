@@ -25,6 +25,10 @@ class Farm extends Model
         'subscription_plan',
         'farming_type',
         'production_types',
+        'account_type',
+        'organization_name',
+        'organization_registration_number',
+        'organization_type',
     ];
 
     protected function casts(): array

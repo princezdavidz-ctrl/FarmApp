@@ -9,7 +9,7 @@ final onboardingCompletedProvider = FutureProvider<bool>(
   (ref) => ref.watch(onboardingStorageProvider).completed,
 );
 
-enum FarmAccessType { individual, join }
+enum FarmAccessType { individual, corporate, join }
 
 class OnboardingState {
   const OnboardingState({
@@ -20,6 +20,9 @@ class OnboardingState {
     this.languageCode = 'en',
     this.country,
     this.farmAccessType = FarmAccessType.individual,
+    this.organizationName = '',
+    this.organizationRegistrationNumber = '',
+    this.organizationType = 'Company',
     this.farmActivities = const {},
     this.cropProductionTypes = const {},
     this.animalProductionTypes = const {},
@@ -34,6 +37,9 @@ class OnboardingState {
   final String languageCode;
   final String? country;
   final FarmAccessType farmAccessType;
+  final String organizationName;
+  final String organizationRegistrationNumber;
+  final String organizationType;
   final Set<String> farmActivities;
   final Set<String> cropProductionTypes;
   final Set<String> animalProductionTypes;
@@ -48,6 +54,9 @@ class OnboardingState {
     String? languageCode,
     String? country,
     FarmAccessType? farmAccessType,
+    String? organizationName,
+    String? organizationRegistrationNumber,
+    String? organizationType,
     Set<String>? farmActivities,
     Set<String>? cropProductionTypes,
     Set<String>? animalProductionTypes,
@@ -61,6 +70,10 @@ class OnboardingState {
     languageCode: languageCode ?? this.languageCode,
     country: country ?? this.country,
     farmAccessType: farmAccessType ?? this.farmAccessType,
+    organizationName: organizationName ?? this.organizationName,
+    organizationRegistrationNumber:
+        organizationRegistrationNumber ?? this.organizationRegistrationNumber,
+    organizationType: organizationType ?? this.organizationType,
     farmActivities: farmActivities ?? this.farmActivities,
     cropProductionTypes: cropProductionTypes ?? this.cropProductionTypes,
     animalProductionTypes: animalProductionTypes ?? this.animalProductionTypes,
@@ -86,6 +99,15 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
   void setCountry(String country) => state = state.copyWith(country: country);
   void setFarmAccessType(FarmAccessType value) =>
       state = state.copyWith(farmAccessType: value);
+  void setOrganizationDetails({
+    required String name,
+    required String registrationNumber,
+    required String type,
+  }) => state = state.copyWith(
+    organizationName: name.trim(),
+    organizationRegistrationNumber: registrationNumber.trim(),
+    organizationType: type,
+  );
   void setFarmActivities(Set<String> values) =>
       state = state.copyWith(farmActivities: Set.unmodifiable(values));
   void setCropProductionTypes(Set<String> values) =>

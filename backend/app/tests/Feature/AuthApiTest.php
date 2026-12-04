@@ -79,6 +79,40 @@ class AuthApiTest extends TestCase
             ->assertJsonPath('farms.0.pregnant_pig_count', 4);
     }
 
+
+    public function test_corporate_farm_registration_persists_organization_identity(): void
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Corporate Administrator',
+            'email' => 'admin@agricore.example',
+            'phone' => '+254700000999',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'farmOwner',
+            'farm_name' => 'Agricore Central Farm',
+            'account_type' => 'corporate',
+            'organization_name' => 'Agricore Technologies Ltd',
+            'organization_registration_number' => 'CPR/2026/12345',
+            'organization_type' => 'Company',
+            'farm_location' => 'Nairobi, Kenya',
+            'farming_type' => 'mixed',
+            'production_types' => ['crop:Maize', 'animal:Poultry'],
+        ])->assertOk()
+            ->assertJsonPath('farms.0.name', 'Agricore Central Farm')
+            ->assertJsonPath('farms.0.account_type', 'corporate')
+            ->assertJsonPath('farms.0.organization_name', 'Agricore Technologies Ltd')
+            ->assertJsonPath('farms.0.organization_registration_number', 'CPR/2026/12345')
+            ->assertJsonPath('farms.0.organization_type', 'Company');
+
+        $this->assertDatabaseHas('farms', [
+            'name' => 'Agricore Central Farm',
+            'account_type' => 'corporate',
+            'organization_name' => 'Agricore Technologies Ltd',
+            'organization_registration_number' => 'CPR/2026/12345',
+            'organization_type' => 'Company',
+        ]);
+    }
+
     public function test_buyer_can_register_and_complete_otp_login(): void
     {
         Notification::fake();
