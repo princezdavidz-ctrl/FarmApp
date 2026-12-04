@@ -903,7 +903,9 @@ class _QuickAction extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title}) : actionLabel = null : onAction = null;
+  const _SectionHeader({required this.title})
+    : actionLabel = null,
+      onAction = null;
 
   final String title;
   final String? actionLabel;
