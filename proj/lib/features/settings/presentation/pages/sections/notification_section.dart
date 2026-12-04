@@ -39,22 +39,14 @@ class NotificationSection extends ConsumerWidget {
                         }.contains(prefs.notificationSound)
                         ? prefs.notificationSound
                         : 'default',
-                    decoration: InputDecoration(
-                      labelText: notificationLabel,
-                    ),
+                    decoration: InputDecoration(labelText: notificationLabel),
                     items: [
                       DropdownMenuItem(
                         value: 'default',
                         child: Text(l10n.phoneDefault),
                       ),
-                      DropdownMenuItem(
-                        value: 'chime',
-                        child: Text(l10n.chime),
-                      ),
-                      DropdownMenuItem(
-                        value: 'alert',
-                        child: Text(l10n.alert),
-                      ),
+                      DropdownMenuItem(value: 'chime', child: Text(l10n.chime)),
+                      DropdownMenuItem(value: 'alert', child: Text(l10n.alert)),
                       DropdownMenuItem(
                         value: 'silent',
                         child: Text(l10n.silent),
