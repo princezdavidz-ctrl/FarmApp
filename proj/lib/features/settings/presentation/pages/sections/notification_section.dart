@@ -12,7 +12,7 @@ class NotificationSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final preferences = ref.watch(userPreferencesProvider);
     final l10n = AppLocalizations.of(context);
-    final notificationLabel = l10n?.notificationSound ?? 'Notification sound';
+    final notificationLabel = l10n.notificationSound ?? 'Notification sound';
 
     return preferences.when(
       data: (prefs) => ListView(
@@ -45,19 +45,19 @@ class NotificationSection extends ConsumerWidget {
                     items: [
                       DropdownMenuItem(
                         value: 'default',
-                        child: Text(l10n?.phoneDefault ?? 'Phone default'),
+                        child: Text(l10n.phoneDefault ?? 'Phone default'),
                       ),
                       DropdownMenuItem(
                         value: 'chime',
-                        child: Text(l10n?.chime ?? 'Chime'),
+                        child: Text(l10n.chime ?? 'Chime'),
                       ),
                       DropdownMenuItem(
                         value: 'alert',
-                        child: Text(l10n?.alert ?? 'Alert'),
+                        child: Text(l10n.alert ?? 'Alert'),
                       ),
                       DropdownMenuItem(
                         value: 'silent',
-                        child: Text(l10n?.silent ?? 'Silent'),
+                        child: Text(l10n.silent ?? 'Silent'),
                       ),
                     ],
                     onChanged: (sound) {

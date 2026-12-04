@@ -202,10 +202,11 @@ class _FarmTransportRequestsTabState extends State<FarmTransportRequestsTab> {
         setState(() => _error = _message(error));
       }
     } on FormatException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'Enter valid pickup and destination coordinates.',
         );
+      }
     } finally {
       for (final controller in [
         vehicle,

@@ -648,7 +648,7 @@ class _FarmAppDriverAppState extends State<FarmAppDriverApp>
               borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text('Transport requests may be outdated: ' + controller.requestRefreshWarning!,
+                child: Text('Transport requests may be outdated: ${controller.requestRefreshWarning!}',
                   style: const TextStyle(color: Color(0xFF744500))),
               ),
             ),

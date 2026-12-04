@@ -237,7 +237,7 @@ class CropPlotsPage extends ConsumerWidget {
                       ],
                     ),
                     DropdownButtonFormField<String>(
-                      value: status,
+                      initialValue: status,
                       decoration: const InputDecoration(labelText: 'Plot status'),
                       items: const [
                         DropdownMenuItem(value: 'active', child: Text('Active')),

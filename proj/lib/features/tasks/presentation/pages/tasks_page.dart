@@ -10,7 +10,6 @@ import '../../../../features/settings/presentation/providers/farm_access_provide
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../security/authorization/permissions.dart';
 import '../../../../security/authorization/roles.dart';
-import '../../../../shared/components/bottom_navigation.dart';
 import '../../data/farm_task.dart';
 import '../providers/farm_tasks_provider.dart';
 

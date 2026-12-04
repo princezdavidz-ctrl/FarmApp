@@ -331,7 +331,7 @@ class _PostPigHerdTabState extends ConsumerState<PostPigHerdTab> {
                               );
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
-                            ScaffoldMessenger.of(this.context).showSnackBar(
+                            ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   '${animal.tag} posted for buyers.',
@@ -485,7 +485,7 @@ class _PostMessage extends StatelessWidget {
       child: Column(
         children: [
           Text(message, textAlign: TextAlign.center),
-          if (action != null) action!,
+          ?action,
         ],
       ),
     ),

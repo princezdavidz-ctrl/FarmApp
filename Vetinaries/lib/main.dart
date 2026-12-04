@@ -1220,7 +1220,7 @@ class HomePage extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
             child: Text(
-              'Could not refresh requests. Showing the last saved results. ' + controller.requestRefreshError!,
+              'Could not refresh requests. Showing the last saved results. ${controller.requestRefreshError!}',
               style: const TextStyle(color: Color(0xFF9A5B12), fontSize: 12),
             ),
           ),

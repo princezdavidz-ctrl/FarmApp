@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:proj/app/theme/app_colors.dart';
-import '../components/bottom_navigation.dart';
 
 class ModulePage extends StatelessWidget {
   const ModulePage({

@@ -589,7 +589,7 @@ class _HealthRecordCard extends StatelessWidget {
           : PopupMenuButton(
               itemBuilder: (context) => [
                 if (onEdit != null)
-                  PopupMenuItem(child: const Text('Edit'), onTap: onEdit),
+                  PopupMenuItem(onTap: onEdit, child: const Text('Edit')),
                 if (onDelete != null)
                   PopupMenuItem(
                     onTap: () {

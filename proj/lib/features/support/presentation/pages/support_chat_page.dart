@@ -54,8 +54,9 @@ class _SupportChatPageState extends ConsumerState<SupportChatPage> {
       final conversation = await api.fetchSupportConversation(widget.farmId);
       if (!mounted) return;
       _conversation = conversation;
-      if (conversation != null)
+      if (conversation != null) {
         await api.markSupportConversationRead(widget.farmId);
+      }
     } catch (error) {
       if (mounted && !silent) _error = error.toString();
     } finally {
@@ -70,8 +71,9 @@ class _SupportChatPageState extends ConsumerState<SupportChatPage> {
           .fetchSupportPresence(widget.farmId);
       if (mounted) setState(() => _supportOnline = online);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = 'Could not check agent availability: $error');
+      }
     }
   }
 
@@ -85,10 +87,11 @@ class _SupportChatPageState extends ConsumerState<SupportChatPage> {
       _messageController.clear();
       await _loadConversation();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not send message: $error')),
         );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

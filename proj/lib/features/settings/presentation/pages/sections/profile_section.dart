@@ -283,7 +283,7 @@ class _ProfileSectionState extends ConsumerState<ProfileSection> {
                             ),
                             IconButton(
                               onPressed: () {
-                                _copyInviteCode(farm!.inviteCode!);
+                                _copyInviteCode(farm.inviteCode!);
                               },
                               icon: const Icon(Icons.copy_outlined),
                             ),

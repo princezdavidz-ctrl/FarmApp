@@ -120,8 +120,7 @@ class DriverApi {
       '/transport-requests/$id/status',
       data: {
         'status': status,
-        if (deliveryConfirmation != null)
-          'delivery_confirmation': deliveryConfirmation,
+        'delivery_confirmation': ?deliveryConfirmation,
       },
     ),
   );

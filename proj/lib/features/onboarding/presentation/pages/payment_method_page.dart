@@ -229,7 +229,7 @@ class _PaymentMethodPageState extends ConsumerState<PaymentMethodPage> {
               const SizedBox(height: 20),
               if ((ref.watch(authProvider).valueOrNull?.farms ?? const <Farm>[]).isNotEmpty) ...[
                 DropdownButtonFormField<Farm>(
-                  value: _selectedFarm,
+                  initialValue: _selectedFarm,
                   decoration: const InputDecoration(
                     labelText: 'Farm',
                     prefixIcon: Icon(Icons.agriculture_outlined),

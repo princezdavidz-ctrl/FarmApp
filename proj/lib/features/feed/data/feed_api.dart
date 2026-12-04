@@ -107,7 +107,7 @@ class FeedApi {
           'name': name,
           'quantity': quantity,
           'unit': unit,
-          if (unitCost != null) 'unit_cost': unitCost,
+          'unit_cost': ?unitCost,
           if (location != null && location.trim().isNotEmpty)
             'location': location.trim(),
         },

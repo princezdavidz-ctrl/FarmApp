@@ -124,7 +124,7 @@ class CropActivitiesPage extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     DropdownButtonFormField<String>(
-                      value: type,
+                      initialValue: type,
                       decoration: const InputDecoration(labelText: 'Activity type'),
                       items: const [
                         DropdownMenuItem(value: 'irrigation', child: Text('Irrigation')),
@@ -143,7 +143,7 @@ class CropActivitiesPage extends ConsumerWidget {
                     if (cycles.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        value: cycleId,
+                        initialValue: cycleId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'Crop cycle (optional)'),
                         items: [

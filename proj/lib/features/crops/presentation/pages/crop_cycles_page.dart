@@ -231,7 +231,7 @@ class CropCyclesPage extends ConsumerWidget {
                   children: [
                     if (availablePlots.isNotEmpty)
                       DropdownButtonFormField<int>(
-                        value: selectedPlotId,
+                        initialValue: selectedPlotId,
                         decoration: const InputDecoration(labelText: 'Registered field / plot'),
                         items: availablePlots.map((item) {
                           final id = int.tryParse(item['id'].toString());
@@ -297,7 +297,7 @@ class CropCyclesPage extends ConsumerWidget {
                 setState(() => saving = true);
                 try {
                   await ref.read(cropCyclesApiProvider).create(farmId, {
-                    if (selectedPlotId != null) 'crop_plot_id': selectedPlotId,
+                    'crop_plot_id': ?selectedPlotId,
                     if (selectedPlotId == null) 'plot_name': plot.text.trim(),
                     'crop_name': crop.text.trim(),
                     'variety': variety.text.trim().isEmpty ? null : variety.text.trim(),
@@ -407,7 +407,11 @@ class _CropCycleCard extends StatelessWidget {
                 ])),
                 PopupMenuButton<String>(
                   onSelected: (value) {
-                    if (value == 'delete') onDelete(); else onStatusChanged(value);
+                    if (value == 'delete') {
+                      onDelete();
+                    } else {
+                      onStatusChanged(value);
+                    }
                   },
                   itemBuilder: (_) => [
                     for (final value in ['planned', 'planted', 'growing', 'harvested', 'failed'])

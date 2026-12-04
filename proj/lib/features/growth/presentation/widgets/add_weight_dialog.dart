@@ -105,7 +105,7 @@ class _AddWeightDialogState extends ConsumerState<AddWeightDialog> {
           _selectedAnimalId = null;
         }
         return DropdownButtonFormField<String>(
-          value: _selectedAnimalId,
+          initialValue: _selectedAnimalId,
           isExpanded: true,
           decoration: InputDecoration(
             labelText: 'Animal *',
