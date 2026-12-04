@@ -3119,10 +3119,27 @@ class _DeliveryMilestones extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const stages = ['accepted', 'in_transit', 'arrived', 'completed'];
+    if (status == 'cancelled') {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: Color(0xFFB54747), size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Transport was cancelled. Contact the farm to arrange another delivery.',
+                style: TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    const stages = ['open', 'accepted', 'in_transit', 'arrived', 'completed'];
     final current = stages.indexOf(status ?? '');
     if (current < 0) return const SizedBox.shrink();
-    const labels = ['Driver assigned', 'On the way', 'Arrived', 'Delivered'];
+    const labels = ['Finding driver', 'Assigned', 'On the way', 'Arrived', 'Delivered'];
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 8),
       child: Column(
@@ -3145,8 +3162,15 @@ class _DeliveryMilestones extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(labels[index], textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 10, color: done ? _brand : Colors.grey)),
+                    Text(
+                      labels[index],
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: done ? _brand : Colors.grey,
+                        fontWeight: done ? FontWeight.w700 : FontWeight.normal,
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -3414,32 +3438,63 @@ class _DeliveryCard extends StatelessWidget {
               Text(_copy(language, 'contactFarmForHelp'),
                 style: const TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600))
             else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      complete ? 'Delivery completed' : accepted ? 'Your request is progressing' : 'Waiting for farm response',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: _marketInk,
-                        fontWeight: FontWeight.w700,
+              Builder(
+                builder: (context) {
+                  final transportProgress = switch (delivery.transportStatus) {
+                    'open' => .2,
+                    'accepted' => .4,
+                    'in_transit' => .65,
+                    'arrived' => .85,
+                    'completed' => 1.0,
+                    _ => complete ? 1.0 : accepted ? .65 : .2,
+                  };
+                  final progressTitle = delivery.transportStatus == 'completed' ||
+                          complete
+                      ? 'Delivery completed'
+                      : delivery.transportStatus == 'arrived'
+                      ? 'Driver has arrived'
+                      : delivery.transportStatus == 'in_transit'
+                      ? 'Your order is on the way'
+                      : delivery.transportStatus == 'accepted'
+                      ? 'Driver assigned'
+                      : delivery.transportStatus == 'open'
+                      ? 'Finding a driver'
+                      : accepted
+                      ? 'Your request is progressing'
+                      : 'Waiting for farm response';
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              progressTitle,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: _marketInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${(transportProgress * 100).round()}%',
+                            style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  Text(
-                    complete ? '100%' : accepted ? '65%' : '20%',
-                    style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: LinearProgressIndicator(
-                  minHeight: 8,
-                  value: complete ? 1 : accepted ? .65 : .2,
-                  color: _brand,
-                  backgroundColor: const Color(0xFFDCE7DC),
-                ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          minHeight: 8,
+                          value: transportProgress,
+                          color: _brand,
+                          backgroundColor: const Color(0xFFDCE7DC),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 10),
               Text(
