@@ -13,7 +13,7 @@ abstract interface class AuthRepository {
   Future<Session> verifyLoginOtp(String challengeId, String code);
   Future<Session> loginWithGoogle(String idToken);
   Future<Session> loginWithApple(String idToken);
-  Future<Session> register({
+  Future<LoginChallenge> register({
     required String name,
     required String email,
     required String phone,
