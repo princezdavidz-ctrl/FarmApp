@@ -6,8 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../providers/onboarding_provider.dart';
-import '../widgets/onboarding_header.dart';
-import '../widgets/onboarding_scaffold.dart';
 
 class FarmActivitiesPage extends ConsumerStatefulWidget {
   const FarmActivitiesPage({super.key});
