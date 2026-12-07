@@ -124,6 +124,8 @@ class OrganizationController extends Controller
         ]);
 
         $user = User::where('email', $data['email'])->firstOrFail();
+        abort_unless(in_array($user->role, ['farmManager', 'farmWorker'], true), 422,
+            'Only accounts registered as farm managers or farm workers can be added to an organization team.');
         abort_if($user->id === $organization->created_by, 422, 'The organization owner already has owner access.');
         abort_if($organization->users()->whereKey($user->id)->exists(), 409, 'This user is already in the organization.');
 
