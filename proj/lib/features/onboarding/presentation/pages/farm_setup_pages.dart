@@ -963,31 +963,3 @@ class _FarmProducePageState extends ConsumerState<FarmProducePage> {
   }
 }
 
-class _ActivityOption extends StatelessWidget {
-  const _ActivityOption({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      onTap: onTap,
-      leading: CircleAvatar(child: Icon(icon)),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle),
-      trailing: Checkbox(value: selected, onChanged: (_) => onTap()),
-    ),
-  );
-}
