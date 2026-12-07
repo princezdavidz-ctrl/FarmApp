@@ -14,6 +14,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Farm;
 use App\Models\FarmNotification;
 use App\Models\LoginOtp;
+use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\LoginOtpNotification;
 use App\Services\Auth\FirebaseIdTokenVerifier;
@@ -86,11 +87,25 @@ class AuthController extends Controller
                 $user->buyer()->firstOrCreate([]);
             }
 
+            $organization = $role === 'farmOwner' && ($data['account_type'] ?? 'individual') === 'corporate'
+                ? Organization::create([
+                    'name' => $data['organization_name'],
+                    'registration_number' => $data['organization_registration_number'] ?? null,
+                    'organization_type' => $data['organization_type'],
+                    'created_by' => $user->id,
+                ])
+                : null;
+
+            if ($organization !== null) {
+                $organization->users()->attach($user->id, ['role' => 'owner']);
+            }
+
             $farm = $role === 'farmOwner'
                 ? Farm::create([
                     'name' => $data['farm_name'],
                     'location' => $data['farm_location'] ?? null,
                     'created_by' => $user->id,
+                    'organization_id' => $organization?->id,
                     'account_type' => $data['account_type'] ?? 'individual',
                     'organization_name' => $data['organization_name'] ?? null,
                     'organization_registration_number' => $data['organization_registration_number'] ?? null,
