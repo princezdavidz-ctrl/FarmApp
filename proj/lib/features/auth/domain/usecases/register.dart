@@ -1,12 +1,12 @@
 import '../../../../security/authorization/roles.dart';
-import '../entities/session.dart';
+import '../entities/login_challenge.dart';
 import '../repositories/auth_repository.dart';
 
 class Register {
   const Register(this.repository);
   final AuthRepository repository;
 
-  Future<Session> call({
+  Future<LoginChallenge> call({
     required String name,
     required String email,
     required String phone,
