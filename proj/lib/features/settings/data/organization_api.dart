@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import '../../../../core/errors/error_handler.dart';
+import '../../../core/errors/error_handler.dart';
 
 class OrganizationApi {
   OrganizationApi(this._dio);
