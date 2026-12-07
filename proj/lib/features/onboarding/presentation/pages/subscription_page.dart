@@ -443,7 +443,7 @@ class _SecurityNote extends StatelessWidget {
     ),
     child: const Row(
       children: [
-        Icon(Icons.shield_lock_rounded, color: Color(0xFF16833D), size: 34),
+        Icon(Icons.verified_user_rounded, color: Color(0xFF16833D), size: 34),
         SizedBox(width: 12),
         Expanded(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
