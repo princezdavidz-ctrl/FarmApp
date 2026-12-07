@@ -362,6 +362,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 _SettingsAction(
+                  icon: Icons.business_outlined,
+                  title: 'Organization management',
+                  onTap: () => context.push('${AppRoutes.settingsDetails}?tab=organization'),
+                ),
+                const Divider(height: 1),
+                _SettingsAction(
                   icon: Icons.group_outlined,
                   title: 'Farm member management',
                   onTap: () =>
