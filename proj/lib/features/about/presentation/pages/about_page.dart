@@ -4,6 +4,7 @@ import 'package:proj/app/theme/app_colors.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/routes/app_routes.dart';
+import '../../../../shared/widgets/farm_app_mark.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key});
@@ -245,12 +246,7 @@ class _HeaderSection extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: const Icon(
-              Icons.agriculture,
-              size: 96,
-              color: Colors.white,
-              semanticLabel: 'FarmApp',
-            ),
+            child: const FarmAppMark(size: 96),
           ),
           const SizedBox(height: AppDimensions.spacingMedium),
           Text(

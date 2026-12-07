@@ -99,9 +99,11 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
         _submitting ||
         _resending ||
         _expirySeconds == 0) {
-      setState(() => _error = _expirySeconds == 0
-          ? 'This code has expired. Request a new code to continue.'
-          : 'Enter the complete 6-digit verification code.');
+      setState(
+        () => _error = _expirySeconds == 0
+            ? 'This code has expired. Request a new code to continue.'
+            : 'Enter the complete 6-digit verification code.',
+      );
       return;
     }
 
@@ -120,8 +122,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       if (mounted) context.go(widget.successRoute);
     } on Object {
       if (mounted) {
-        setState(() => _error =
-            'That code is invalid or expired. Check it or request a new one.');
+        setState(
+          () => _error =
+              'That code is invalid or expired. Check it or request a new one.',
+        );
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -150,8 +154,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       _otpFocusNode.requestFocus();
     } on Object {
       if (mounted) {
-        setState(() => _error =
-            'We could not resend the code. Please wait a moment and try again.');
+        setState(
+          () => _error =
+              'We could not resend the code. Please wait a moment and try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _resending = false);
@@ -175,7 +181,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
           decoration: BoxDecoration(
             color: const Color(0xDDF4FFE9),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white.withValues(alpha: .8), width: 1.4),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: .8),
+              width: 1.4,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x4400180D),
@@ -299,7 +308,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                   child: IconButton(
                     tooltip: 'Back',
                     onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -314,9 +326,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Image.asset(
-                                  'assets/images/app_icon.png',
+                                  'assets/images/logo.png',
                                   width: 52,
                                   height: 52,
+                                  fit: BoxFit.contain,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.eco_rounded,
                                     size: 48,
@@ -357,9 +370,15 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: Colors.white.withValues(alpha: .96),
-                                border: Border.all(color: const Color(0xFF69D92B), width: 3),
+                                border: Border.all(
+                                  color: const Color(0xFF69D92B),
+                                  width: 3,
+                                ),
                                 boxShadow: const [
-                                  BoxShadow(color: Color(0x2200180D), blurRadius: 12),
+                                  BoxShadow(
+                                    color: Color(0x2200180D),
+                                    blurRadius: 12,
+                                  ),
                                 ],
                               ),
                               child: const Icon(
@@ -392,19 +411,30 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                             const SizedBox(height: 17),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCFF2B8).withValues(alpha: .9),
+                                color: const Color(
+                                  0xFFCFF2B8,
+                                ).withValues(alpha: .9),
                                 borderRadius: BorderRadius.circular(30),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.verified_user_rounded, color: _green, size: 22),
+                                  const Icon(
+                                    Icons.verified_user_rounded,
+                                    color: _green,
+                                    size: 22,
+                                  ),
                                   const SizedBox(width: 9),
                                   Flexible(
                                     child: Text(
-                                      _destination.isEmpty ? 'Your registered contact' : _destination,
+                                      _destination.isEmpty
+                                          ? 'Your registered contact'
+                                          : _destination,
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
                                         color: _deepGreen,
@@ -432,7 +462,11 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.schedule_rounded, color: _green, size: 24),
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  color: _green,
+                                  size: 24,
+                                ),
                                 const SizedBox(width: 8),
                                 Text(
                                   _expirySeconds == 0
@@ -479,7 +513,9 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               width: double.infinity,
                               height: 58,
                               child: FilledButton.icon(
-                                onPressed: _submitting || _resending ? null : _verify,
+                                onPressed: _submitting || _resending
+                                    ? null
+                                    : _verify,
                                 icon: _submitting
                                     ? const SizedBox(
                                         width: 20,
@@ -491,7 +527,9 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                                       )
                                     : const Icon(Icons.check_rounded, size: 25),
                                 label: Text(
-                                  _submitting ? 'Verifying...' : 'Verify Account',
+                                  _submitting
+                                      ? 'Verifying...'
+                                      : 'Verify Account',
                                   style: const TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -512,16 +550,24 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               width: double.infinity,
                               height: 56,
                               child: OutlinedButton.icon(
-                                onPressed: _submitting || _resending || _resendSeconds > 0
+                                onPressed:
+                                    _submitting ||
+                                        _resending ||
+                                        _resendSeconds > 0
                                     ? null
                                     : _resend,
                                 icon: _resending
                                     ? const SizedBox(
                                         width: 18,
                                         height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       )
-                                    : const Icon(Icons.refresh_rounded, size: 24),
+                                    : const Icon(
+                                        Icons.refresh_rounded,
+                                        size: 24,
+                                      ),
                                 label: Text(
                                   _resending
                                       ? 'Sending code...'
@@ -535,7 +581,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                                 ),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: _deepGreen,
-                                  side: const BorderSide(color: _green, width: 1.7),
+                                  side: const BorderSide(
+                                    color: _green,
+                                    width: 1.7,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(30),
                                   ),
@@ -552,11 +601,16 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                               ),
                               child: const Row(
                                 children: [
-                                  Icon(Icons.support_agent_rounded, color: _green, size: 36),
+                                  Icon(
+                                    Icons.support_agent_rounded,
+                                    color: _green,
+                                    size: 36,
+                                  ),
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Having trouble?',
@@ -591,7 +645,9 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
                                 label: const Text('Back'),
                                 style: TextButton.styleFrom(
                                   foregroundColor: _deepGreen,
-                                  backgroundColor: Colors.white.withValues(alpha: .48),
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: .48,
+                                  ),
                                   shape: const StadiumBorder(),
                                   textStyle: const TextStyle(
                                     fontSize: 16,

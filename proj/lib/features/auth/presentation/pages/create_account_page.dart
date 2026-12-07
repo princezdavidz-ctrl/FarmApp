@@ -70,7 +70,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_acceptedTerms) {
-      setState(() => _error = 'Please accept the Terms and Privacy Policy to continue.');
+      setState(
+        () =>
+            _error = 'Please accept the Terms and Privacy Policy to continue.',
+      );
       return;
     }
 
@@ -114,8 +117,9 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
         inviteCode: isJoin ? _inviteCode.text.trim() : null,
         accountType: isCorporate ? 'corporate' : 'individual',
         organizationName: isCorporate ? _organizationName.text.trim() : null,
-        organizationRegistrationNumber:
-            isCorporate ? _registrationNumber.text.trim() : null,
+        organizationRegistrationNumber: isCorporate
+            ? _registrationNumber.text.trim()
+            : null,
         organizationType: isCorporate ? _organizationType : null,
         farmingType: farmingType,
         productionTypes: productionTypes,
@@ -123,16 +127,18 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
       await ref.read(onboardingStorageProvider).markCompleted();
 
       if (mounted) {
-        context.go(Uri(
-          path: AppRoutes.otpVerification,
-          queryParameters: {
-            'challengeId': challenge.id,
-            'destination': challenge.destination,
-            'rememberMe': 'true',
-            'next': isJoin ? AppRoutes.home : AppRoutes.subscription,
-            'registration': 'true',
-          },
-        ).toString());
+        context.go(
+          Uri(
+            path: AppRoutes.otpVerification,
+            queryParameters: {
+              'challengeId': challenge.id,
+              'destination': challenge.destination,
+              'rememberMe': 'true',
+              'next': isJoin ? AppRoutes.home : AppRoutes.subscription,
+              'registration': 'true',
+            },
+          ).toString(),
+        );
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -216,7 +222,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
           decoration: BoxDecoration(
             color: const Color(0xDDF4FFE9),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.78), width: 1.3),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.78),
+              width: 1.3,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x3300180D),
@@ -281,7 +290,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                   child: IconButton(
                     tooltip: 'Server address',
                     onPressed: () => showServerSettingsDialog(context, ref),
-                    icon: const Icon(Icons.settings_ethernet, color: Colors.white),
+                    icon: const Icon(
+                      Icons.settings_ethernet,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -295,9 +307,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Image.asset(
-                              'assets/images/app_icon.png',
+                              'assets/images/logo.png',
                               width: 62,
                               height: 62,
+                              fit: BoxFit.contain,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.eco_rounded,
                                 size: 58,
@@ -341,9 +354,15 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: const Color(0xFFE0F8D9),
-                                  border: Border.all(color: Colors.white, width: 4),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 4,
+                                  ),
                                   boxShadow: const [
-                                    BoxShadow(color: Color(0x3300180D), blurRadius: 12),
+                                    BoxShadow(
+                                      color: Color(0x3300180D),
+                                      blurRadius: 12,
+                                    ),
                                   ],
                                 ),
                                 child: Icon(
@@ -384,19 +403,29 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   label: 'Registered organisation name',
                                   icon: Icons.business_outlined,
                                   textCapitalization: TextCapitalization.words,
-                                  validator: (value) => value == null || value.trim().isEmpty
+                                  validator: (value) =>
+                                      value == null || value.trim().isEmpty
                                       ? 'Enter the registered organisation name.'
                                       : null,
                                 ),
                                 const SizedBox(height: 13),
                                 DropdownButtonFormField<String>(
                                   value: _organizationType,
-                                  decoration: _decoration('Organisation type', Icons.account_balance_outlined),
+                                  decoration: _decoration(
+                                    'Organisation type',
+                                    Icons.account_balance_outlined,
+                                  ),
                                   items: _organizationTypes
-                                      .map((type) => DropdownMenuItem(value: type, child: Text(type)))
+                                      .map(
+                                        (type) => DropdownMenuItem(
+                                          value: type,
+                                          child: Text(type),
+                                        ),
+                                      )
                                       .toList(),
                                   onChanged: (value) {
-                                    if (value != null) setState(() => _organizationType = value);
+                                    if (value != null)
+                                      setState(() => _organizationType = value);
                                   },
                                 ),
                                 const SizedBox(height: 13),
@@ -404,7 +433,8 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   controller: _registrationNumber,
                                   label: 'Registration number (optional)',
                                   icon: Icons.verified_outlined,
-                                  textCapitalization: TextCapitalization.characters,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
                                 ),
                                 const SizedBox(height: 13),
                               ],
@@ -413,7 +443,8 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 label: 'Full Name',
                                 icon: Icons.person_rounded,
                                 textCapitalization: TextCapitalization.words,
-                                validator: (value) => value == null || value.trim().isEmpty
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
                                     ? 'Enter your full name.'
                                     : null,
                               ),
@@ -423,8 +454,11 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 label: 'Email Address',
                                 icon: Icons.mail_rounded,
                                 keyboardType: TextInputType.emailAddress,
-                                validator: (value) => value == null ||
-                                        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
+                                validator: (value) =>
+                                    value == null ||
+                                        !RegExp(
+                                          r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                                        ).hasMatch(value.trim())
                                     ? 'Enter a valid email address.'
                                     : null,
                               ),
@@ -434,18 +468,34 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 children: [
                                   Container(
                                     height: 58,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.94),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.94,
+                                      ),
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                     child: const Row(
                                       children: [
-                                        Text('🇰🇪', style: TextStyle(fontSize: 22)),
+                                        Text(
+                                          '🇰🇪',
+                                          style: TextStyle(fontSize: 22),
+                                        ),
                                         SizedBox(width: 7),
-                                        Text('+254', style: TextStyle(color: Color(0xFF173C26), fontWeight: FontWeight.w800)),
+                                        Text(
+                                          '+254',
+                                          style: TextStyle(
+                                            color: Color(0xFF173C26),
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
                                         SizedBox(width: 3),
-                                        Icon(Icons.keyboard_arrow_down_rounded, color: _deepGreen),
+                                        Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          color: _deepGreen,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -456,8 +506,15 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                       label: 'Phone Number',
                                       icon: Icons.phone_rounded,
                                       keyboardType: TextInputType.phone,
-                                      validator: (value) => value == null ||
-                                              value.replaceAll(RegExp(r'\D'), '').length < 9
+                                      validator: (value) =>
+                                          value == null ||
+                                              value
+                                                      .replaceAll(
+                                                        RegExp(r'\D'),
+                                                        '',
+                                                      )
+                                                      .length <
+                                                  9
                                           ? 'Enter a valid phone number.'
                                           : null,
                                     ),
@@ -471,11 +528,21 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 icon: Icons.lock_rounded,
                                 obscureText: !_showPassword,
                                 suffix: IconButton(
-                                  tooltip: _showPassword ? 'Hide password' : 'Show password',
-                                  onPressed: () => setState(() => _showPassword = !_showPassword),
-                                  icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility, color: Colors.blueGrey),
+                                  tooltip: _showPassword
+                                      ? 'Hide password'
+                                      : 'Show password',
+                                  onPressed: () => setState(
+                                    () => _showPassword = !_showPassword,
+                                  ),
+                                  icon: Icon(
+                                    _showPassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: Colors.blueGrey,
+                                  ),
                                 ),
-                                validator: (value) => value == null || value.length < 8
+                                validator: (value) =>
+                                    value == null || value.length < 8
                                     ? 'Use at least 8 characters.'
                                     : null,
                               ),
@@ -486,9 +553,19 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 icon: Icons.lock_rounded,
                                 obscureText: !_showConfirmPassword,
                                 suffix: IconButton(
-                                  tooltip: _showConfirmPassword ? 'Hide password' : 'Show password',
-                                  onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
-                                  icon: Icon(_showConfirmPassword ? Icons.visibility_off : Icons.visibility, color: Colors.blueGrey),
+                                  tooltip: _showConfirmPassword
+                                      ? 'Hide password'
+                                      : 'Show password',
+                                  onPressed: () => setState(
+                                    () => _showConfirmPassword =
+                                        !_showConfirmPassword,
+                                  ),
+                                  icon: Icon(
+                                    _showConfirmPassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: Colors.blueGrey,
+                                  ),
                                 ),
                                 validator: (value) => value != _password.text
                                     ? 'Passwords do not match.'
@@ -500,8 +577,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   controller: _inviteCode,
                                   label: 'Farm Invitation Code',
                                   icon: Icons.link_rounded,
-                                  textCapitalization: TextCapitalization.characters,
-                                  validator: (value) => value == null || value.trim().isEmpty
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  validator: (value) =>
+                                      value == null || value.trim().isEmpty
                                       ? 'Enter the farm invitation code.'
                                       : null,
                                 ),
@@ -509,10 +588,13 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 const SizedBox(height: 13),
                                 _field(
                                   controller: _farmName,
-                                  label: isCorporate ? 'Primary Farm / Site Name' : 'Farm Name',
+                                  label: isCorporate
+                                      ? 'Primary Farm / Site Name'
+                                      : 'Farm Name',
                                   icon: Icons.agriculture_rounded,
                                   textCapitalization: TextCapitalization.words,
-                                  validator: (value) => value == null || value.trim().isEmpty
+                                  validator: (value) =>
+                                      value == null || value.trim().isEmpty
                                       ? 'Enter a farm name.'
                                       : null,
                                 ),
@@ -525,7 +607,8 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   if (_acceptedTerms) _error = null;
                                 }),
                                 contentPadding: EdgeInsets.zero,
-                                controlAffinity: ListTileControlAffinity.leading,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
                                 activeColor: _green,
                                 title: const Text(
                                   'I agree to the Terms and Conditions and Privacy Policy',
@@ -547,7 +630,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   ),
                                   child: Text(
                                     _error!,
-                                    style: const TextStyle(color: Color(0xFF9D2118), fontSize: 13),
+                                    style: const TextStyle(
+                                      color: Color(0xFF9D2118),
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -561,21 +647,31 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                       ? const SizedBox(
                                           width: 19,
                                           height: 19,
-                                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
                                         )
-                                      : const Icon(Icons.person_add_alt_1_rounded),
+                                      : const Icon(
+                                          Icons.person_add_alt_1_rounded,
+                                        ),
                                   label: Text(
                                     _submitting
                                         ? 'Creating Account...'
                                         : isJoin
                                         ? 'Join Farm'
                                         : 'Create Account',
-                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: const Color(0xFF08A83B),
                                     foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                    ),
                                     elevation: 5,
                                   ),
                                 ),
@@ -583,7 +679,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                               const SizedBox(height: 18),
                               const Text(
                                 'Already have an account?',
-                                style: TextStyle(color: Color(0xFF173C26), fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  color: Color(0xFF173C26),
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               SizedBox(
@@ -592,11 +691,21 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                 child: OutlinedButton.icon(
                                   onPressed: () => context.go(AppRoutes.login),
                                   icon: const Icon(Icons.login_rounded),
-                                  label: const Text('Login Here', style: TextStyle(fontWeight: FontWeight.w800)),
+                                  label: const Text(
+                                    'Login Here',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: _deepGreen,
-                                    side: const BorderSide(color: _green, width: 1.6),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                                    side: const BorderSide(
+                                      color: _green,
+                                      width: 1.6,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -607,7 +716,10 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                         if (isJoin)
                           TextButton(
                             onPressed: () => context.go(AppRoutes.login),
-                            child: const Text('Back to sign in', style: TextStyle(color: Colors.white)),
+                            child: const Text(
+                              'Back to sign in',
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                       ],
                     ),
