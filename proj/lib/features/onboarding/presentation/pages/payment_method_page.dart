@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../auth/domain/entities/farm.dart';
-import '../../../auth/domain/entities/session.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
@@ -387,66 +386,3 @@ class _PaymentMethodPageState extends ConsumerState<PaymentMethodPage> {
 
 }
 
-class _PaymentOption extends StatelessWidget {
-  const _PaymentOption({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String title;
-  final String subtitle;
-  final String value;
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final isSelected = selected == value;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => onSelected(value),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryContainer : AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.primaryGreen : AppColors.outline,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              value == 'M-Pesa'
-                  ? Icons.phone_android_outlined
-                  : value == 'Airtel Money'
-                  ? Icons.account_balance_wallet_outlined
-                  : Icons.account_balance_outlined,
-              color: isSelected ? AppColors.primaryGreen : AppColors.text,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
-            RadioGroup<String>(
-              groupValue: selected,
-              onChanged: (choice) => onSelected(choice ?? value),
-              child: Radio<String>(value: value),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
