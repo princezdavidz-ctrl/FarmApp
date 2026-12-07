@@ -29,6 +29,14 @@ class User extends Authenticatable
         return $this->belongsToMany(Farm::class)->withPivot(['permissions', 'role'])->withTimestamps();
     }
 
+    /** @return BelongsToMany<Organization, User> */
+    public function organizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class)
+            ->withPivot(['role', 'permissions'])
+            ->withTimestamps();
+    }
+
     public function buyer(): HasOne
     {
         return $this->hasOne(Buyer::class);
