@@ -174,6 +174,10 @@ class AuthController extends Controller
             'challenge_id' => $challengeId,
             'destination' => $this->maskedEmail($user->email),
             'expires_in' => 600,
+            // Return account context for clients that need to display the pending
+            // registration while withholding all session credentials until OTP.
+            'user' => new UserResource($user),
+            'farms' => FarmResource::collection($user->farms),
         ]);
     }
 
@@ -184,7 +188,7 @@ class AuthController extends Controller
             ->orWhere('phone', $identifier)
             ->first();
 
-        if ($user === null || $user->crm_closed_at !== null || $user->email_verified_at === null || ! Hash::check($request->string('password'), $user->password)) {
+        if ($user === null || $user->crm_closed_at !== null || ! Hash::check($request->string('password'), $user->password)) {
             // Same message whether the identifier exists or not, so we don't leak account existence.
             throw ValidationException::withMessages(['identifier' => ['These credentials do not match our records.']]);
         }
