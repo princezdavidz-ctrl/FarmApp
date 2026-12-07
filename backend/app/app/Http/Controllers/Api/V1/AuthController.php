@@ -253,7 +253,11 @@ class AuthController extends Controller
             ]);
         }
 
-        if ($user->email_verified_at === null) {\n            $user->forceFill(['email_verified_at' => now()])->save();\n        }\n\n        return $this->authResponse($user, $rememberMe);
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return $this->authResponse($user, $rememberMe);
     }
 
     public function resendLoginOtp(ResendLoginOtpRequest $request): JsonResponse
