@@ -12,6 +12,7 @@ class FarmResource extends JsonResource
     {
         return [
             'id' => (string) $this->id,
+            'organization_id' => $this->organization_id === null ? null : (string) $this->organization_id,
             'name' => $this->name,
             'location' => $this->location,
             'account_type' => $this->account_type ?? 'individual',
