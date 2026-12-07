@@ -59,9 +59,26 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final response = await _dio.post<Map<String, dynamic>>(
         '/auth/register',
         data: request.toJson(),
+        options: Options(
+          sendTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 120),
+        ),
       );
       return LoginChallengeResponse.fromJson(response.data!);
     } on DioException catch (error) {
+      // A timeout can happen after the server has created the account and
+      // issued the OTP. Never automatically replay this POST: doing so can
+      // create duplicate side effects or make a successful registration
+      // appear to have failed.
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const ApiException(
+          'We could not confirm the registration response. Your account may '
+          'already have been created. Please try signing in with the same '
+          'email address to request a verification code before registering again.',
+        );
+      }
       throw ErrorHandler.from(error);
     }
   }
