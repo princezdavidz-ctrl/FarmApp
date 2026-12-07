@@ -10,6 +10,10 @@ class RegisterRequest {
     this.farmName,
     this.farmLocation,
     this.inviteCode,
+    this.accountType = 'individual',
+    this.organizationName,
+    this.organizationRegistrationNumber,
+    this.organizationType,
     this.motherPigCount = 0,
     this.pigletGroups = const [],
     this.pregnantPigCount,
@@ -25,6 +29,10 @@ class RegisterRequest {
   final String? farmName;
   final String? farmLocation;
   final String? inviteCode;
+  final String accountType;
+  final String? organizationName;
+  final String? organizationRegistrationNumber;
+  final String? organizationType;
   final int motherPigCount;
   final List<Map<String, dynamic>> pigletGroups;
   final int? pregnantPigCount;
@@ -42,6 +50,11 @@ class RegisterRequest {
     if (farmLocation != null) 'farm_location': farmLocation,
     if (inviteCode != null) 'invite_code': inviteCode,
     if (role == UserRole.farmOwner) ...{
+      'account_type': accountType,
+      if (organizationName != null) 'organization_name': organizationName,
+      if (organizationRegistrationNumber != null)
+        'organization_registration_number': organizationRegistrationNumber,
+      if (organizationType != null) 'organization_type': organizationType,
       'mother_pig_count': motherPigCount,
       'piglet_groups': pigletGroups,
       if (pregnantPigCount != null) 'pregnant_pig_count': pregnantPigCount,

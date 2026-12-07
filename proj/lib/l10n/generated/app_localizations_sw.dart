@@ -9,7 +9,7 @@ class AppLocalizationsSw extends AppLocalizations {
   AppLocalizationsSw([String locale = 'sw']) : super(locale);
 
   @override
-  String get appTitle => 'Programu ya FarmApp';
+  String get appTitle => 'Agricore';
 
   @override
   String get home => 'Nyumbani';

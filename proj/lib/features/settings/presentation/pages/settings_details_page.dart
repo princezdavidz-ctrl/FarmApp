@@ -6,6 +6,7 @@ import 'package:proj/features/settings/presentation/pages/sections/profile_secti
 import 'package:proj/features/settings/presentation/pages/sections/security_section.dart';
 import 'package:proj/features/settings/presentation/pages/sections/support_section.dart';
 import 'package:proj/features/settings/presentation/pages/sections/notification_section.dart';
+import 'package:proj/features/settings/presentation/pages/sections/organization_section.dart';
 
 class SettingsDetailsPage extends StatelessWidget {
   const SettingsDetailsPage({required this.initialTab, super.key});
@@ -20,6 +21,7 @@ class SettingsDetailsPage extends StatelessWidget {
     'devices': 4,
     'support': 5,
     'notifications': 6,
+    'organization': 7,
   };
 
   @override
@@ -39,6 +41,7 @@ class SettingsDetailsPage extends StatelessWidget {
             Tab(text: 'Devices'),
             Tab(text: 'Support'),
             Tab(text: 'Notifications'),
+            Tab(text: 'Organization'),
           ],
         ),
       ),
@@ -51,6 +54,7 @@ class SettingsDetailsPage extends StatelessWidget {
           ConnectedDevicesSection(),
           SupportSection(),
           NotificationSection(),
+          OrganizationSection(),
         ],
       ),
     ),
