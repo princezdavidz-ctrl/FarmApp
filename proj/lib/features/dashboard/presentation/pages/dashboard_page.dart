@@ -570,6 +570,91 @@ class _DashboardActivityRow extends StatelessWidget {
   }
 }
 
+class _HerdStatusCard extends StatelessWidget {
+  const _HerdStatusCard({required this.pregnant, required this.vaccinated});
+
+  final int pregnant;
+  final int vaccinated;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = [
+      _HerdStatusMetric(
+        label: AppLocalizations.of(context).pregnant,
+        value: '$pregnant',
+        color: AppColors.pigPink,
+      ),
+      _HerdStatusMetric(
+        label: AppLocalizations.of(context).vaccinated,
+        value: '$vaccinated',
+        color: AppColors.info,
+      ),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppDimensions.spacingLarge),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Pregnancy & vaccination',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppDimensions.spacingMedium),
+            Row(
+              children: metrics
+                  .map(
+                    (metric) => Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: metric.color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              metric.label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              metric.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HerdStatusMetric {
+  const _HerdStatusMetric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+}
+
 class _OverviewPill extends StatelessWidget {
   const _OverviewPill({required this.label, required this.value});
   final String label, value;
