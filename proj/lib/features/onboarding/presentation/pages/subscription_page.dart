@@ -398,8 +398,8 @@ class _PlanCard extends StatelessWidget {
                 color: const Color(0xFF087A32), fontWeight: FontWeight.w900,
               )),
               const SizedBox(height: 8),
-              Expanded(child: Text(description, maxLines: 4, overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.text, height: 1.35))),
+              Text(description, maxLines: 4, overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.text, height: 1.35)),
               if (pigLimit != null) ...[
                 const SizedBox(height: 8),
                 Row(children: [
