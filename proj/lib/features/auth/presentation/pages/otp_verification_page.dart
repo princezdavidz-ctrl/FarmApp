@@ -16,11 +16,13 @@ class OtpVerificationPage extends ConsumerStatefulWidget {
     required this.challengeId,
     required this.destination,
     required this.rememberMe,
+    this.successRoute = AppRoutes.home,
   });
 
   final String challengeId;
   final String destination;
   final bool rememberMe;
+  final String successRoute;
 
   @override
   ConsumerState<OtpVerificationPage> createState() =>
@@ -115,7 +117,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       await ref.read(authServiceProvider).setRememberMe(widget.rememberMe);
       await ref.read(sessionManagerProvider).markActive();
       ref.read(authProvider.notifier).setSession(session);
-      if (mounted) context.go(AppRoutes.home);
+      if (mounted) context.go(successRoute);
     } on Object {
       if (mounted) {
         setState(() => _error =
