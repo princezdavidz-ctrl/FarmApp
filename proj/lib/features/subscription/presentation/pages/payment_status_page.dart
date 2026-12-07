@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -143,170 +144,193 @@ class _PaymentStatusPageState extends ConsumerState<PaymentStatusPage> {
       'Bank transfer' => 'Bank transfer',
       _ => _status == 'pending' ? 'M-Pesa payment requested' : 'M-Pesa payment',
     };
-    final message = _description ??
-        'Check your phone and enter your PIN to confirm the payment.';
+    final message = _description ?? 'Check your phone and enter your PIN to confirm the payment.';
     final statusColor = _statusColor;
+    final amountText = '${widget.currency} ${widget.amount.toStringAsFixed(widget.amount.truncateToDouble() == widget.amount ? 0 : 2)}';
+    final statusIcon = _status == 'paid'
+        ? Icons.check_circle_rounded
+        : _status == 'failed' ? Icons.error_rounded : Icons.hourglass_top_rounded;
+    final statusTitle = _status == 'paid'
+        ? 'Payment successful!'
+        : _status == 'failed' ? 'Payment not completed' : 'Waiting for confirmation';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Payment status')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            normalizedMethod == 'Bank transfer'
-                                ? Icons.account_balance_outlined
-                                : Icons.phone_android_outlined,
-                            size: 32,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              heading,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_isRefreshing && _status == 'pending') ...[
-                              const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                              const SizedBox(width: 8),
-                            ] else ...[
-                              Icon(
-                                _status == 'paid'
-                                    ? Icons.check_circle_outline
-                                    : _status == 'failed'
-                                        ? Icons.error_outline
-                                        : Icons.hourglass_top,
-                                size: 16,
-                                color: statusColor,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Text(
-                              _statusLabel,
-                              style: TextStyle(fontWeight: FontWeight.w600, color: statusColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Amount: ${widget.amount.toStringAsFixed(widget.amount.truncateToDouble() == widget.amount ? 0 : 2)} ${widget.currency}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(_status == 'paid'
-                          ? 'Your payment has been verified. Your subscription is active.'
-                          : _status == 'failed'
-                              ? (message.isEmpty ? 'The payment was not completed. You can try again.' : message)
-                              : message),
-                      if (_status == 'pending') ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          switch (normalizedMethod) {
-                            'Airtel Money' => 'Open your Airtel Money wallet and approve the payment request to complete the transaction.',
-                            'Bank transfer' => 'Use your banking app or branch transfer to complete the payment for this subscription.',
-                            _ => 'Check your phone for the M-Pesa prompt and enter your PIN to complete the transaction.',
-                          },
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Keep this screen open while FarmApp checks the payment confirmation. Do not pay again while this request is pending.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                      if (_pollingExpired && _status == 'pending') ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          'Confirmation is taking longer than expected. You can check again; do not start a second payment unless this one is confirmed as failed.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                      if (_status == 'paid' && (_receipt?.isNotEmpty ?? false)) ...[
-                        const SizedBox(height: 12),
-                        Text('M-Pesa receipt: ${_receipt!}'),
-                      ],
-                      if (widget.merchantRequestId.isNotEmpty ||
-                          widget.checkoutRequestId.isNotEmpty) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          widget.merchantRequestId.isNotEmpty
-                              ? 'Merchant request: ${widget.merchantRequestId}'
-                              : 'Checkout request: ${widget.checkoutRequestId}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                      const SizedBox(height: 24),
-                      if (_status == 'pending')
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: _isRefreshing ? null : _refreshStatus,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Check payment status'),
-                          ),
-                        ),
-                      if (_status == 'failed')
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: () => context.go('/subscription'),
-                            child: const Text('Try payment again'),
-                          ),
-                        ),
-                      if (_status == 'paid')
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: () => context.go('/'),
-                            icon: const Icon(Icons.home_outlined),
-                            label: const Text('Continue to FarmApp'),
-                          ),
-                        )
-                      else
-                        TextButton(
-                          onPressed: () => context.go('/'),
-                          child: const Text('Back to home'),
-                        ),
-                    ],
-                  ),
+      backgroundColor: const Color(0xFF075526),
+      body: Stack(fit: StackFit.expand, children: [
+        ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+          child: Image.asset('assets/images/home_farm_background.png', fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [Color(0xFFB9D9A6), Color(0xFF39794B), Color(0xFF17452F)],
+                begin: Alignment.topCenter, end: Alignment.bottomCenter)))),
+        ),
+        ColoredBox(color: const Color(0xFF0B3B22).withValues(alpha: 0.24)),
+        SafeArea(child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 7, 20, 12),
+            child: Row(children: [
+              IconButton(
+                onPressed: () => context.go('/subscription'),
+                style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.35),
+                  foregroundColor: const Color(0xFF075526)),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+              const Spacer(),
+              const Column(children: [
+                Text('Agricore', style: TextStyle(color: Color(0xFF075526), fontSize: 28, fontWeight: FontWeight.w900)),
+                Text('Grow • Farm • Prosper', style: TextStyle(color: Colors.black87, fontSize: 12, fontWeight: FontWeight.w600)),
+              ]),
+              const Spacer(),
+              const SizedBox(width: 48),
+            ]),
+          ),
+          Expanded(child: Center(child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 5, 16, 24),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 470),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xEAF7FBEF),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
+                  boxShadow: const [BoxShadow(color: Color(0x30052D17), blurRadius: 22, offset: Offset(0, 8))],
                 ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Container(width: 92, height: 92,
+                    decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.13), shape: BoxShape.circle),
+                    child: _status == 'pending' && _isRefreshing
+                      ? Padding(padding: const EdgeInsets.all(25), child: CircularProgressIndicator(color: statusColor, strokeWidth: 3))
+                      : Icon(statusIcon, color: statusColor, size: 58)),
+                  const SizedBox(height: 16),
+                  Text(statusTitle, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xFF075526), fontSize: 24, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 7),
+                  Text(heading, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 15),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                    decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(30)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(statusIcon, color: statusColor, size: 18),
+                      const SizedBox(width: 8),
+                      Text(_statusLabel, style: TextStyle(color: statusColor, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    width: double.infinity, padding: const EdgeInsets.all(17),
+                    decoration: BoxDecoration(color: const Color(0xFFEAF7D9), borderRadius: BorderRadius.circular(19),
+                      border: Border.all(color: const Color(0xFF9BD66E))),
+                    child: Column(children: [
+                      const Text('PAYMENT AMOUNT', style: TextStyle(color: Color(0xFF39714A), fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 5),
+                      Text(amountText, style: const TextStyle(color: Color(0xFF102D1A), fontSize: 30, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 3),
+                      Text(normalizedMethod, style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                  const SizedBox(height: 18),
+                  Align(alignment: Alignment.centerLeft, child: Text(
+                    _status == 'paid'
+                      ? 'Your payment has been verified. Your subscription is active.'
+                      : _status == 'failed'
+                        ? (message.isEmpty ? 'The payment was not completed. You can try again.' : message)
+                        : message,
+                    textAlign: TextAlign.left,
+                    style: const TextStyle(color: Color(0xFF26352A), fontSize: 14, height: 1.45),
+                  )),
+                  if (_status == 'pending') ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity, padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.82), borderRadius: BorderRadius.circular(16)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('What happens next?', style: TextStyle(color: Color(0xFF075526), fontWeight: FontWeight.w900, fontSize: 15)),
+                        const SizedBox(height: 8),
+                        _instruction(Icons.phone_android_rounded, 'Check your phone for the M-Pesa prompt'),
+                        _instruction(Icons.lock_outline_rounded, 'Enter your M-Pesa PIN to approve'),
+                        _instruction(Icons.verified_outlined, 'Wait for Agricore to confirm your payment'),
+                        const SizedBox(height: 7),
+                        const Text('Keep this screen open. Do not initiate another payment while this request is pending.',
+                          style: TextStyle(color: Colors.black54, fontSize: 11, height: 1.4)),
+                      ]),
+                    ),
+                  ],
+                  if (_pollingExpired && _status == 'pending') ...[
+                    const SizedBox(height: 12),
+                    const Text('Confirmation is taking longer than expected. Check again; do not start a second payment unless this one is confirmed as failed.',
+                      style: TextStyle(color: Color(0xFF8A5A00), fontSize: 12, height: 1.4)),
+                  ],
+                  if (_status == 'paid' && (_receipt?.isNotEmpty ?? false)) ...[
+                    const SizedBox(height: 14),
+                    Container(width: double.infinity, padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+                      child: Row(children: [
+                        const Icon(Icons.receipt_long_rounded, color: Color(0xFF07852F)),
+                        const SizedBox(width: 9),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('M-Pesa receipt', style: TextStyle(color: Colors.black54, fontSize: 11)),
+                          Text(_receipt!, style: const TextStyle(color: Color(0xFF102D1A), fontWeight: FontWeight.w900)),
+                        ])),
+                      ]),
+                    ),
+                  ],
+                  if (widget.merchantRequestId.isNotEmpty || widget.checkoutRequestId.isNotEmpty) ...[
+                    const SizedBox(height: 13),
+                    Text(
+                      widget.merchantRequestId.isNotEmpty
+                        ? 'Merchant request: ${widget.merchantRequestId}'
+                        : 'Checkout request: ${widget.checkoutRequestId}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.black45, fontSize: 10),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  if (_status == 'pending')
+                    SizedBox(width: double.infinity, child: FilledButton.icon(
+                      onPressed: _isRefreshing ? null : _refreshStatus,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Check Payment Status'),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF07852F), foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                    )),
+                  if (_status == 'failed')
+                    SizedBox(width: double.infinity, child: FilledButton(
+                      onPressed: () => context.go('/subscription'),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF07852F), foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                      child: const Text('Try Payment Again', style: TextStyle(fontWeight: FontWeight.w800)),
+                    )),
+                  if (_status == 'paid')
+                    SizedBox(width: double.infinity, child: FilledButton.icon(
+                      onPressed: () => context.go('/'),
+                      icon: const Icon(Icons.home_rounded),
+                      label: const Text('Continue to Agricore'),
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF07852F), foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                    )),
+                  if (_status != 'paid') ...[
+                    const SizedBox(height: 8),
+                    TextButton(onPressed: () => context.go('/'), child: const Text('Back to home', style: TextStyle(color: Color(0xFF075526)))),
+                  ],
+                ]),
               ),
             ),
-          ),
-        ),
-      ),
+          ))),
+        ])),
+      ]),
     );
   }
+
+  Widget _instruction(IconData icon, String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(children: [
+      Icon(icon, color: const Color(0xFF07852F), size: 19),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text, style: const TextStyle(color: Colors.black87, fontSize: 12))),
+    ]),
+  );
 
 }
