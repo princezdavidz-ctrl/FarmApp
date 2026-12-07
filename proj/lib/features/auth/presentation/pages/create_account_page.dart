@@ -104,7 +104,7 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
         ],
       ];
 
-      final session = await ref.read(registerUseCaseProvider)(
+      final challenge = await ref.read(registerUseCaseProvider)(
         name: _name.text.trim(),
         email: _email.text.trim(),
         phone: _kenyanPhoneNumber(_phone.text.trim()),
@@ -121,13 +121,17 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
         farmingType: farmingType,
         productionTypes: productionTypes,
       );
-      await ref.read(authServiceProvider).setRememberMe(true);
-      await ref.read(sessionManagerProvider).markActive();
-      await ref.read(onboardingStorageProvider).markCompleted();
-      ref.read(authProvider.notifier).setSession(session);
-
       if (mounted) {
-        context.go(isJoin ? AppRoutes.home : AppRoutes.subscription);
+        context.go(Uri(
+          path: AppRoutes.otpVerification,
+          queryParameters: {
+            'challengeId': challenge.id,
+            'destination': challenge.destination,
+            'rememberMe': 'true',
+            'next': isJoin ? AppRoutes.home : AppRoutes.subscription,
+            'registration': 'true',
+          },
+        ).toString());
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
