@@ -180,10 +180,10 @@ class _OrganizationCardState extends State<_OrganizationCard> {
                 if (members.isEmpty) const Text('No other team members yet.')
                 else for (final raw in members)
                   _MemberTile(
-                    member: Map<String, dynamic>.from(raw as Map),
+                    member: Map<String, dynamic>.from(raw),
                     canEdit: _isOwner && '${raw['role']}' != 'owner',
-                    onRoleChanged: (role) => _changeRole(Map<String, dynamic>.from(raw as Map), role),
-                    onRemove: () => _removeMember(Map<String, dynamic>.from(raw as Map)),
+                    onRoleChanged: (role) => _changeRole(Map<String, dynamic>.from(raw), role),
+                    onRemove: () => _removeMember(Map<String, dynamic>.from(raw)),
                   ),
                 if (!_canManage) const Padding(padding: EdgeInsets.only(top: 8),
                   child: Text('You have organization member access. Contact an administrator to change settings.')),
