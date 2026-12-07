@@ -145,7 +145,36 @@ class AuthController extends Controller
             return [$user];
         });
 
-        return $this->authResponse($user->fresh());
+        $user = $user->fresh();
+        $code = (string) random_int(100000, 999999);
+        $challengeId = (string) Str::uuid();
+
+        LoginOtp::query()->where('user_id', $user->id)->delete();
+        LoginOtp::create([
+            'challenge_id' => $challengeId,
+            'user_id' => $user->id,
+            'code_hash' => Hash::make($code),
+            'remember_me' => true,
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        try {
+            Notification::send($user, new LoginOtpNotification($code));
+        } catch (Throwable $exception) {
+            LoginOtp::where('challenge_id', $challengeId)->delete();
+            report($exception);
+            throw ValidationException::withMessages([
+                'email' => ['Unable to send your verification code right now. Please try again.'],
+            ]);
+        }
+
+        return response()->json([
+            'otp_required' => true,
+            'challenge_id' => $challengeId,
+            'destination' => $this->maskedEmail($user->email),
+            'expires_in' => 600,
+        ]);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -155,7 +184,7 @@ class AuthController extends Controller
             ->orWhere('phone', $identifier)
             ->first();
 
-        if ($user === null || $user->crm_closed_at !== null || ! Hash::check($request->string('password'), $user->password)) {
+        if ($user === null || $user->crm_closed_at !== null || $user->email_verified_at === null || ! Hash::check($request->string('password'), $user->password)) {
             // Same message whether the identifier exists or not, so we don't leak account existence.
             throw ValidationException::withMessages(['identifier' => ['These credentials do not match our records.']]);
         }
@@ -224,7 +253,7 @@ class AuthController extends Controller
             ]);
         }
 
-        return $this->authResponse($user, $rememberMe);
+        if ($user->email_verified_at === null) {\n            $user->forceFill(['email_verified_at' => now()])->save();\n        }\n\n        return $this->authResponse($user, $rememberMe);
     }
 
     public function resendLoginOtp(ResendLoginOtpRequest $request): JsonResponse
