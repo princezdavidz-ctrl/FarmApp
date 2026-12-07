@@ -105,10 +105,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final hasPigOperations = productionTypes.any(
       (type) => type.toLowerCase() == 'animal:pigs',
     );
-    final animalTypes = productionTypes
-        .where((type) => type.startsWith('animal:'))
-        .map((type) => type.substring('animal:'.length))
-        .toList();
     final registeredHerdCount = session?.selectedFarm?.registeredHerdCount ?? 0;
     final liveHerdCount = overview.valueOrNull?['herd_count'] as num?;
     final herdCount = liveHerdCount == null
@@ -131,44 +127,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         break;
       }
     }
-    final statCards = <Widget>[
-      if (allows(AppPermission.manageHerd) && hasAnimalOperations)
-        _StatCard(
-          icon: Icons.pets_outlined,
-          label: hasPigOperations ? 'Animals' : 'Animal types',
-          value: hasPigOperations ? '$herdCount' : '${animalTypes.length}',
-          color: AppColors.primaryGreen,
-        ),
-      if (allows(AppPermission.manageCrops) && hasCropOperations)
-        _StatCard(
-          icon: Icons.agriculture_outlined,
-          label: 'Active crop cycles',
-          value: overview.valueOrNull?['active_crop_cycles']?.toString() ?? '—',
-          color: AppColors.leaf,
-        ),
-      if (allows(AppPermission.manageFeed) && hasAnimalOperations)
-        _StatCard(
-          icon: Icons.grass_outlined,
-          label: l10n.feedStock,
-          value: overview.valueOrNull?['feed_stock']?.toString() ?? '—',
-          color: AppColors.warning,
-        ),
-      if (allows(AppPermission.viewTasks))
-        _StatCard(
-          icon: Icons.checklist_outlined,
-          label: l10n.tasksDue,
-          value: overview.valueOrNull?['tasks_due']?.toString() ?? '—',
-          color: AppColors.danger,
-        ),
-      if (allows(AppPermission.viewSales))
-        _StatCard(
-          icon: Icons.point_of_sale_outlined,
-          label: l10n.salesThisWeek,
-          value: overview.valueOrNull?['sales_this_week']?.toString() ?? '—',
-          color: AppColors.deepGreen,
-        ),
-    ];
-
     final activityItems = notifications.take(3).toList();
     final overviewData = overview.valueOrNull ?? const <String, dynamic>{};
     final overviewMetrics = <({String label, String value, IconData icon, Color color})>[
