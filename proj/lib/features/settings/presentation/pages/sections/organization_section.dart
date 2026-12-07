@@ -67,8 +67,8 @@ class _OrganizationCard extends StatefulWidget {
 class _OrganizationCardState extends State<_OrganizationCard> {
   Future<Map<String, dynamic>>? _details;
   bool _busy = false;
-  String get _id => '\${widget.organization['id']}';
-  String get _role => '\${widget.organization['role'] ?? 'member'}';
+  String get _id => '${widget.organization['id']}';
+  String get _role => '${widget.organization['role'] ?? 'member'}';
   bool get _canManage => ['owner', 'admin', 'manager'].contains(_role);
   bool get _isOwner => _role == 'owner';
 
@@ -106,7 +106,7 @@ class _OrganizationCardState extends State<_OrganizationCard> {
   Future<void> _changeRole(Map<String, dynamic> member, String role) async {
     setState(() => _busy = true);
     try {
-      await widget.api.updateMember(organizationId: _id, userId: '\${member['id']}', role: role);
+      await widget.api.updateMember(organizationId: _id, userId: '${member['id']}', role: role);
       await _refresh();
       if (mounted) _message('Member role updated.');
     } catch (error) { if (mounted) _message(error.toString(), isError: true); }
@@ -116,7 +116,7 @@ class _OrganizationCardState extends State<_OrganizationCard> {
   Future<void> _removeMember(Map<String, dynamic> member) async {
     final yes = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: const Text('Remove organization member?'),
-      content: Text('This removes \${member['name']} from the organization and its farm locations.'),
+      content: Text('This removes ${member['name']} from the organization and its farm locations.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
@@ -125,7 +125,7 @@ class _OrganizationCardState extends State<_OrganizationCard> {
     if (yes != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await widget.api.removeMember(organizationId: _id, userId: '\${member['id']}');
+      await widget.api.removeMember(organizationId: _id, userId: '${member['id']}');
       await _refresh();
       if (mounted) _message('Member removed.');
     } catch (error) { if (mounted) _message(error.toString(), isError: true); }
@@ -145,8 +145,8 @@ class _OrganizationCardState extends State<_OrganizationCard> {
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         leading: const CircleAvatar(child: Icon(Icons.business_outlined)),
-        title: Text('\${widget.organization['name'] ?? 'Organization'}', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('\${widget.organization['organization_type'] ?? 'Organization'} · \${widget.organization['farms_count'] ?? 0} farm locations · \${_role.toUpperCase()}'),
+        title: Text('${widget.organization['name'] ?? 'Organization'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${widget.organization['organization_type'] ?? 'Organization'} · ${widget.organization['farms_count'] ?? 0} farm locations · ${_role.toUpperCase()}'),
         children: [
           if (_busy) const LinearProgressIndicator(),
           FutureBuilder<Map<String, dynamic>>(future: _details, builder: (context, snapshot) {
@@ -171,7 +171,7 @@ class _OrganizationCardState extends State<_OrganizationCard> {
                 if (farms.isEmpty) const Text('No farm locations have been added.')
                 else for (final farm in farms)
                   ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.agriculture_outlined),
-                    title: Text('\${farm['name']}'), subtitle: Text('\${farm['location'] ?? 'Location not set'}'), dense: true),
+                    title: Text('${farm['name']}'), subtitle: Text('${farm['location'] ?? 'Location not set'}'), dense: true),
                 const Divider(),
                 Row(children: [
                   Expanded(child: Text('Organization team', style: Theme.of(context).textTheme.titleMedium)),
@@ -181,7 +181,7 @@ class _OrganizationCardState extends State<_OrganizationCard> {
                 else for (final raw in members)
                   _MemberTile(
                     member: Map<String, dynamic>.from(raw as Map),
-                    canEdit: _isOwner && '\${raw['role']}' != 'owner',
+                    canEdit: _isOwner && '${raw['role']}' != 'owner',
                     onRoleChanged: (role) => _changeRole(Map<String, dynamic>.from(raw as Map), role),
                     onRemove: () => _removeMember(Map<String, dynamic>.from(raw as Map)),
                   ),
@@ -205,12 +205,12 @@ class _MemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final role = '\${member['role'] ?? 'member'}';
+    final role = '${member['role'] ?? 'member'}';
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(child: Text('\${member['name'] ?? '?'}'.trim().isEmpty ? '?' : '\${member['name']}'.trim()[0].toUpperCase())),
-      title: Text('\${member['name'] ?? 'Member'}'),
-      subtitle: Text('\${member['email'] ?? ''}'),
+      leading: CircleAvatar(child: Text('${member['name'] ?? '?'}'.trim().isEmpty ? '?' : '${member['name']}'.trim()[0].toUpperCase())),
+      title: Text('${member['name'] ?? 'Member'}'),
+      subtitle: Text('${member['email'] ?? ''}'),
       trailing: canEdit ? SizedBox(width: 128, child: Row(children: [
         Expanded(child: DropdownButton<String>(isExpanded: true, value: role,
           items: const [
