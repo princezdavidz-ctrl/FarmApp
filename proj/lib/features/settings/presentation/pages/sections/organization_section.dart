@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../data/organization_api.dart';
+import '../../../../auth/presentation/providers/auth_providers.dart';
+import '../../../data/organization_api.dart';
 
 class OrganizationSection extends ConsumerStatefulWidget {
   const OrganizationSection({super.key});
