@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\V1\VeterinarianController;
 use App\Http\Controllers\Api\V1\TransportRequestController;
 use App\Http\Controllers\Api\V1\VeterinaryRequestController;
 use App\Http\Controllers\Api\V1\FarmJobController;
+use App\Http\Controllers\Api\V1\OrganizationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -127,6 +128,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/profile/avatar', [AuthController::class, 'updateProfileAvatar']);
         Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
         Route::get('/auth/join-requests', [FarmJoinRequestController::class, 'mine']);
+        Route::get('organizations', [OrganizationController::class, 'index']);
+        Route::get('organizations/{organization}', [OrganizationController::class, 'show']);
+        Route::post('organizations/{organization}/farms', [OrganizationController::class, 'storeFarm']);
+        Route::patch('organizations/{organization}/farms/{farm}', [OrganizationController::class, 'updateFarm']);
+        Route::post('organizations/{organization}/members', [OrganizationController::class, 'addMember']);
+        Route::patch('organizations/{organization}/members/{user}', [OrganizationController::class, 'updateMember']);
+        Route::delete('organizations/{organization}/members/{user}', [OrganizationController::class, 'removeMember']);
         Route::post('farms', [FarmController::class, 'store']);
         Route::patch('farms/{farm}', [FarmController::class, 'update']);
         Route::get('farms/{farm}/name-change-requests', [FarmNameChangeRequestController::class, 'mine']);
