@@ -17,6 +17,8 @@ abstract final class ApiConfig {
         : 'http://localhost:8000/api/v1';
   }
 
-  static const connectTimeout = Duration(seconds: 15);
-  static const receiveTimeout = Duration(seconds: 15);
+  // Render Free services may need additional time to wake after inactivity.
+  // Keep a bounded timeout so the app does not fail before the API responds.
+  static const connectTimeout = Duration(seconds: 45);
+  static const receiveTimeout = Duration(seconds: 60);
 }
