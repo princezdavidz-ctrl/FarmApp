@@ -18,6 +18,7 @@ class Farm extends Model
         'latitude',
         'longitude',
         'created_by',
+        'organization_id',
         'invite_code',
         'mother_pig_count',
         'piglet_groups',
@@ -63,6 +64,11 @@ class Farm extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot(['permissions', 'role'])->withTimestamps();
+    }
+
+    public function organization(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 
     public function createdBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
