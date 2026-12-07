@@ -172,6 +172,9 @@ abstract final class AppRouter {
             challengeId: challengeId,
             destination: destination,
             rememberMe: rememberMe,
+            successRoute: state.uri.queryParameters['next'] == AppRoutes.subscription
+                ? AppRoutes.subscription
+                : AppRoutes.home,
           );
         },
       ),

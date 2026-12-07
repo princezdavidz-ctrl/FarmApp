@@ -70,7 +70,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Session> register({
+  Future<LoginChallenge> register({
     required String name,
     required String email,
     required String phone,
@@ -110,12 +110,10 @@ class AuthRepositoryImpl implements AuthRepository {
         productionTypes: productionTypes,
       ),
     );
-    final session = await _withPreferredFarm(
-      response.toEntity(),
-      preferredFarmName: farmName,
+    return LoginChallenge(
+      id: response.challengeId,
+      destination: response.destination,
     );
-    await local.saveSession(session);
-    return session;
   }
 
   @override

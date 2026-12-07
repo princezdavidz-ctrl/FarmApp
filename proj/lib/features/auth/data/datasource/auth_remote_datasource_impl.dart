@@ -54,8 +54,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       _postForSession('/auth/firebase', {'id_token': idToken});
 
   @override
-  Future<LoginResponse> register(RegisterRequest request) =>
-      _postForSession('/auth/register', request.toJson());
+  Future<LoginChallengeResponse> register(RegisterRequest request) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/auth/register',
+        data: request.toJson(),
+      );
+      return LoginChallengeResponse.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw ErrorHandler.from(error);
+    }
+  }
 
   @override
   Future<LoginResponse> refresh(String refreshToken) =>

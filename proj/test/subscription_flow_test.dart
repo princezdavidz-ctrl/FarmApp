@@ -52,6 +52,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('renders selectable subscription plans from the API', (tester) async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.com'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'data': [
+                  {
+                    'code': 'basic',
+                    'name': 'Basic',
+                    'description': 'For individual farms.',
+                    'amount': '99.00',
+                    'currency': 'KES',
+                    'pig_limit': 10,
+                  },
+                  {
+                    'code': 'pro',
+                    'name': 'Pro',
+                    'description': 'For growing farms.',
+                    'amount': '299.00',
+                    'currency': 'KES',
+                    'pig_limit': 50,
+                  },
+                  {
+                    'code': 'enterprise',
+                    'name': 'Enterprise',
+                    'description': 'For large operations.',
+                    'amount': '799.00',
+                    'currency': 'KES',
+                    'pig_limit': null,
+                  },
+                ],
+              },
+            ),
+          );
+        },
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(dio)],
+        child: const MaterialApp(home: SubscriptionPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Basic'), findsOneWidget);
+    expect(find.text('Pro'), findsOneWidget);
+    expect(find.text('Enterprise'), findsOneWidget);
+    expect(find.text('KES 99'), findsOneWidget);
+    expect(find.text('KES 299'), findsOneWidget);
+    expect(find.text('KES 799'), findsOneWidget);
+    expect(find.text('Continue with Selected Plan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows payment method options for the recommended plan', (
     tester,
   ) async {
