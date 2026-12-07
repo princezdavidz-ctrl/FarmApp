@@ -117,7 +117,7 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       await ref.read(authServiceProvider).setRememberMe(widget.rememberMe);
       await ref.read(sessionManagerProvider).markActive();
       ref.read(authProvider.notifier).setSession(session);
-      if (mounted) context.go(successRoute);
+      if (mounted) context.go(widget.successRoute);
     } on Object {
       if (mounted) {
         setState(() => _error =
