@@ -121,6 +121,8 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
         farmingType: farmingType,
         productionTypes: productionTypes,
       );
+      await ref.read(onboardingStorageProvider).markCompleted();
+
       if (mounted) {
         context.go(Uri(
           path: AppRoutes.otpVerification,
