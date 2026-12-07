@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../security/authorization/roles.dart';
 import '../../../onboarding/presentation/providers/onboarding_provider.dart';
-import '../providers/auth_provider.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/server_settings_dialog.dart';
 
