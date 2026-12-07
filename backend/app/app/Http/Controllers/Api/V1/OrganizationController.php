@@ -45,8 +45,10 @@ class OrganizationController extends Controller
     public function show(Request $request, Organization $organization): JsonResponse
     {
         $this->authorizeMember($request, $organization);
-        $organization->load(['farms' => fn ($query) => $query->orderBy('name')])
-            ->loadCount(['farms', 'users']);
+        $organization->load([
+            'farms' => fn ($query) => $query->orderBy('name'),
+            'users' => fn ($query) => $query->orderBy('name'),
+        ])->loadCount(['farms', 'users']);
 
         return response()->json([
             'data' => [
@@ -55,6 +57,7 @@ class OrganizationController extends Controller
                 'organization_type' => $organization->organization_type,
                 'farms' => FarmResource::collection($organization->farms),
                 'members_count' => $organization->users_count,
+                'members' => $organization->users->map(fn (User $user) => $this->memberData($user))->values(),
             ],
         ]);
     }
