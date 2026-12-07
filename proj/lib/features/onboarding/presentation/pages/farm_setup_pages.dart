@@ -294,9 +294,7 @@ class _FarmActivitiesPageState extends ConsumerState<FarmActivitiesPage>
                                             onPressed: selected.isEmpty
                                                 ? null
                                                 : () => context.go(
-                                                    selected.contains('crops')
-                                                        ? AppRoutes.cropProduction
-                                                        : AppRoutes.animalProduction,
+                                                    AppRoutes.cropProduction,
                                                   ),
                                             style: FilledButton.styleFrom(
                                               backgroundColor:
@@ -456,64 +454,243 @@ class CropProductionPage extends ConsumerWidget {
   const CropProductionPage({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      const ProductionTypesPage();
+}
+
+class AnimalProductionPage extends ConsumerWidget {
+  const AnimalProductionPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      const ProductionTypesPage();
+}
+
+class ProductionTypesPage extends ConsumerWidget {
+  const ProductionTypesPage({super.key});
+
+  static const _animalOptions = [
+    ('livestock', 'Livestock Production', 'Cattle, goats, sheep, pigs and other farm animals', Icons.pets_rounded),
+    ('poultry', 'Poultry Production', 'Chickens, ducks, turkeys and other birds', Icons.egg_alt_rounded),
+    ('aquaculture', 'Aquaculture', 'Fish farming and other aquatic production', Icons.water_rounded),
+  ];
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(onboardingProvider).cropProductionTypes;
+    final state = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
-    void toggle(String value) {
-      final next = Set<String>.of(selected);
-      if (!next.add(value)) next.remove(value);
-      notifier.setCropProductionTypes(next);
+    final hasCrops = state.farmActivities.contains('crops');
+    final hasAnimals = state.farmActivities.contains('animals');
+    final selectedCrop = state.cropProductionTypes.contains('crop_production');
+
+    void toggleCrop() {
+      notifier.setCropProductionTypes(
+        selectedCrop ? <String>{} : <String>{'crop_production'},
+      );
     }
 
-    return OnboardingScaffold(
-      progress: 0.5,
-      body: OnboardingEntry(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          children: [
-            const OnboardingHeader(
-              eyebrow: 'Farm setup · 2 of 4',
-              title: 'What kind of crops?',
-              subtitle: 'Choose all that apply to your farm.',
-            ),
-            const SizedBox(height: 24),
-            _ActivityOption(
-              title: 'Cash crops',
-              subtitle: 'Crops mainly grown for sale',
-              icon: Icons.sell_outlined,
-              selected: selected.contains('cash_crops'),
-              onTap: () => toggle('cash_crops'),
-            ),
-            const SizedBox(height: 12),
-            _ActivityOption(
-              title: 'Food crops',
-              subtitle: 'Crops grown for household use or local food supply',
-              icon: Icons.restaurant_outlined,
-              selected: selected.contains('food_crops'),
-              onTap: () => toggle('food_crops'),
-            ),
-          ],
-        ),
-      ),
-      actions: Row(
+    void toggleAnimal(String value) {
+      final next = Set<String>.of(state.animalProductionTypes);
+      if (!next.add(value)) next.remove(value);
+      notifier.setAnimalProductionTypes(next);
+    }
+
+    final canContinue =
+        (!hasCrops || selectedCrop) &&
+        (!hasAnimals || state.animalProductionTypes.isNotEmpty);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF174B2B),
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          TextButton(
-            onPressed: () => context.go(AppRoutes.farmActivities),
-            child: const Text('Back'),
+          ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 11, sigmaY: 11),
+            child: Image.asset(
+              'assets/images/home_farm_background.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const ColoredBox(color: Color(0xFF174B2B)),
+            ),
           ),
-          const Spacer(),
-          FilledButton(
-            onPressed: selected.isEmpty
-                ? null
-                : () => context.go(
-                    ref
-                            .read(onboardingProvider)
-                            .farmActivities
-                            .contains('animals')
-                        ? AppRoutes.animalProduction
-                        : AppRoutes.farmProduce,
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x55102C1B),
+                  Color(0x33102C1B),
+                  Color(0x99102C1B),
+                ],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight - 32),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => context.go(AppRoutes.farmActivities),
+                              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                              tooltip: 'Back',
+                            ),
+                            const Spacer(),
+                            Text(
+                              'STEP 3 OF 5',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: Colors.white,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const Spacer(),
+                            const SizedBox(width: 48),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: List.generate(5, (index) => Expanded(
+                            child: Container(
+                              height: 5,
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              decoration: BoxDecoration(
+                                color: index < 3
+                                    ? const Color(0xFF42D477)
+                                    : Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          )),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Choose your production\ntypes',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            height: 1.12,
+                            letterSpacing: -0.5,
+                            shadows: const [
+                              Shadow(color: Color(0x99000000), blurRadius: 16, offset: Offset(0, 3)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          'Select every type of production on your farm.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.94),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(28),
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(14, 17, 14, 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.19),
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.42)),
+                                boxShadow: const [
+                                  BoxShadow(color: Color(0x3300180D), blurRadius: 28, offset: Offset(0, 12)),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  if (hasCrops) ...[
+                                    _ProductionTypeChoice(
+                                      title: 'Crop Production',
+                                      subtitle: 'Cereals, vegetables, fruits and cash crops',
+                                      icon: Icons.grass_rounded,
+                                      selected: selectedCrop,
+                                      onTap: toggleCrop,
+                                    ),
+                                    if (hasAnimals) const SizedBox(height: 13),
+                                  ],
+                                  if (hasAnimals)
+                                    for (var i = 0; i < _animalOptions.length; i++) ...[
+                                      _ProductionTypeChoice(
+                                        title: _animalOptions[i].$2,
+                                        subtitle: _animalOptions[i].$3,
+                                        icon: _animalOptions[i].$4,
+                                        selected: state.animalProductionTypes.contains(_animalOptions[i].$1),
+                                        onTap: () => toggleAnimal(_animalOptions[i].$1),
+                                      ),
+                                      if (i != _animalOptions.length - 1) const SizedBox(height: 13),
+                                    ],
+                                  const SizedBox(height: 18),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(13),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.13),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(Icons.tips_and_updates_outlined, color: Color(0xFFFFD66B)),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'You can select more than one. Agricore will use these choices to set up the right tools for your farm.',
+                                            style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontSize: 12.5, height: 1.4),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 56,
+                                    child: FilledButton(
+                                      onPressed: canContinue ? () => context.go(AppRoutes.farmProduce) : null,
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(0xFF18B94F),
+                                        disabledBackgroundColor: Colors.white24,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+                                      ),
+                                      child: const Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text('Continue', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                                          SizedBox(width: 10),
+                                          Icon(Icons.arrow_forward_rounded),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => context.go(AppRoutes.farmActivities),
+                          child: const Text('Back', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
+                    ),
                   ),
-            child: const Text('Continue'),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -521,69 +698,72 @@ class CropProductionPage extends ConsumerWidget {
   }
 }
 
-class AnimalProductionPage extends ConsumerWidget {
-  const AnimalProductionPage({super.key});
+class _ProductionTypeChoice extends StatelessWidget {
+  const _ProductionTypeChoice({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
-  static const _options = [
-    ('meat', 'Meat', Icons.restaurant_outlined),
-    ('eggs', 'Eggs', Icons.egg_outlined),
-    ('milk', 'Milk', Icons.local_drink_outlined),
-    ('breeding', 'Breeding', Icons.favorite_outline),
-  ];
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(onboardingProvider).animalProductionTypes;
-    final notifier = ref.read(onboardingProvider.notifier);
-    void toggle(String value) {
-      final next = Set<String>.of(selected);
-      if (!next.add(value)) next.remove(value);
-      notifier.setAnimalProductionTypes(next);
-    }
-
-    return OnboardingScaffold(
-      progress: 0.75,
-      body: OnboardingEntry(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          children: [
-            const OnboardingHeader(
-              eyebrow: 'Farm setup · 3 of 4',
-              title: 'What do you produce from animals?',
-              subtitle: 'Choose all that apply. You can change this later.',
+  Widget build(BuildContext context) {
+    const accent = Color(0xFF42D477);
+    return Material(
+      color: selected
+          ? const Color(0xFF145B32).withValues(alpha: 0.91)
+          : Colors.white.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(21),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(21),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          constraints: const BoxConstraints(minHeight: 88),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(
+              color: selected ? accent : Colors.white.withValues(alpha: 0.38),
+              width: selected ? 2.1 : 1,
             ),
-            const SizedBox(height: 24),
-            for (final option in _options) ...[
-              _ActivityOption(
-                title: option.$2,
-                subtitle: '',
-                icon: option.$3,
-                selected: selected.contains(option.$1),
-                onTap: () => toggle(option.$1),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: const BoxDecoration(color: accent, shape: BoxShape.circle),
+                child: Icon(icon, color: Colors.white, size: 27),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.5)),
+                    const SizedBox(height: 4),
+                    Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 11.8, height: 1.3)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 7),
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? accent : Colors.white,
+                size: 24,
+              ),
             ],
-          ],
+          ),
         ),
-      ),
-      actions: Row(
-        children: [
-          TextButton(
-            onPressed: () => context.go(
-              ref.read(onboardingProvider).farmActivities.contains('crops')
-                  ? AppRoutes.cropProduction
-                  : AppRoutes.farmActivities,
-            ),
-            child: const Text('Back'),
-          ),
-          const Spacer(),
-          FilledButton(
-            onPressed: selected.isEmpty
-                ? null
-                : () => context.go(AppRoutes.farmProduce),
-            child: const Text('Continue'),
-          ),
-        ],
       ),
     );
   }
