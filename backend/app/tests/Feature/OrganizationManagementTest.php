@@ -116,6 +116,32 @@ class OrganizationManagementTest extends TestCase
         ]);
     }
 
+
+    public function test_buyer_accounts_cannot_be_added_as_corporate_farm_staff(): void
+    {
+        [$owner, $organization] = $this->createOrganization();
+        $buyer = User::factory()->create([
+            'email' => 'market-buyer@example.com',
+            'role' => 'buyer',
+        ]);
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/v1/organizations/{$organization->id}/members", [
+                'email' => $buyer->email,
+                'role' => 'manager',
+            ])
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('organization_user', [
+            'organization_id' => $organization->id,
+            'user_id' => $buyer->id,
+        ]);
+        $this->assertDatabaseMissing('farm_user', [
+            'farm_id' => $organization->farms()->firstOrFail()->id,
+            'user_id' => $buyer->id,
+        ]);
+    }
+
     public function test_non_members_cannot_access_an_organization(): void
     {
         [, $organization] = $this->createOrganization();
