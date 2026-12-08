@@ -216,6 +216,8 @@ Route::prefix('v1')->group(function () {
         Route::get('crm/broadcasts', [CrmNotificationController::class, 'broadcasts']);
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
         Route::get('crm/admin/subscriptions', [CrmAdminController::class, 'subscriptions']);
+        Route::get('crm/admin/payment-reconciliation', [CrmAdminController::class, 'paymentReconciliationQueue']);
+        Route::post('crm/admin/payments/{payment}/reconcile', [CrmAdminController::class, 'resolvePendingPayment']);
         Route::get('crm/admin/farms', [CrmAdminController::class, 'farms']);
         Route::get('crm/admin/farm-directory', [CrmAdminController::class, 'farmDirectory']);
         Route::patch('crm/admin/farms/{farm}/verification', [CrmAdminController::class, 'updateFarmVerification']);
