@@ -227,6 +227,26 @@ class _SupportPageState extends State<SupportPage> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: AppDimensions.spacingMedium),
+              Card(
+                color: AppColors.primaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppDimensions.spacingMedium),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.lock_outline, color: AppColors.primaryGreen),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'For your security, do not include passwords, one-time codes, PINs or full card details in a support request.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.spacingMedium),
               _TicketSubmissionForm(
                 subjectController: subjectController,
                 descriptionController: descriptionController,
@@ -762,10 +782,34 @@ class _FAQSectionState extends State<_FAQSection> {
           'Use the "Forgot Password" option on the login page. You\'ll receive an email with a reset link. If you don\'t receive it, check your spam folder.',
     },
     {
-      'category': 'Account',
-      'question': 'How do I change my server address?',
+      'category': 'Getting started',
+      'question': 'What should I do after creating my account?',
       'answer':
-          'Open Settings from your profile menu and select "Server Settings". Enter the new server address and save.',
+          'Create or select your farm, complete its profile, then add your livestock, crop plots or other production activities. Start recording daily events so reports and reminders have useful information.',
+    },
+    {
+      'category': 'Farm management',
+      'question': 'How do I add animals or crops?',
+      'answer':
+          'Open the relevant Livestock or Crops area from your farm workspace. Add each animal or plot with the available identifying details, then update its records as work happens.',
+    },
+    {
+      'category': 'Team access',
+      'question': 'How can I work with other people on my farm?',
+      'answer':
+          'Use your farm management or member settings to review available invitations and access options. Only share access with people who need it, and assign the least access they require.',
+    },
+    {
+      'category': 'Data and reports',
+      'question': 'Why are my reports incomplete?',
+      'answer':
+          'Reports depend on the records entered in your farm. Add dated animal, health, breeding, feed, crop and financial records where relevant, then refresh the report.',
+    },
+    {
+      'category': 'Subscription',
+      'question': 'Where can I see my subscription?',
+      'answer':
+          'Open the subscription area from your account or farm settings to review the plan and its current status. If a payment or plan status looks incorrect, send Customer Care the transaction reference, not your PIN or password.',
     },
   ];
 
@@ -900,33 +944,62 @@ class _TicketSubmissionForm extends StatelessWidget {
 // User Guide Section
 class _UserGuideSection extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      _GuideTile(
-        icon: Icons.play_circle_outline,
-        title: 'Getting Started',
-        description: 'Learn the basics of using Farm App',
-        onTap: () => _showMessage(context, 'Video tutorial loading...'),
-      ),
-      _GuideTile(
-        icon: Icons.show_chart_outlined,
-        title: 'Understanding Reports',
-        description: 'Make sense of your farm data and analytics',
-        onTap: () => _showMessage(context, 'Video tutorial loading...'),
-      ),
-      _GuideTile(
-        icon: Icons.agriculture_outlined,
-        title: 'Managing farm activities',
-        description: 'Organize crop and animal records for your farm',
-        onTap: () => _showMessage(context, 'Video tutorial loading...'),
-      ),
-      _GuideTile(
-        icon: Icons.mediation_outlined,
-        title: 'Best Practices',
-        description: 'Tips for optimal farm management',
-        onTap: () => _showMessage(context, 'Video tutorial loading...'),
-      ),
-    ],
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: const [
+        _GuideStep(
+          icon: Icons.account_circle_outlined,
+          title: '1. Set up your farm',
+          body: 'Choose the correct farm type, add your farm details and select the activities you manage.',
+        ),
+        Divider(height: 1),
+        _GuideStep(
+          icon: Icons.pets_outlined,
+          title: '2. Add your records',
+          body: 'Register animals, crop plots and other production records before entering day-to-day updates.',
+        ),
+        Divider(height: 1),
+        _GuideStep(
+          icon: Icons.event_note_outlined,
+          title: '3. Record activities regularly',
+          body: 'Keep health, breeding, feeding, growth, harvest and expense records up to date where those features apply.',
+        ),
+        Divider(height: 1),
+        _GuideStep(
+          icon: Icons.notifications_active_outlined,
+          title: '4. Review reminders',
+          body: 'Check upcoming tasks and notifications so important farm activities are not missed.',
+        ),
+        Divider(height: 1),
+        _GuideStep(
+          icon: Icons.insights_outlined,
+          title: '5. Use reports to make decisions',
+          body: 'Review trends and summaries. Reports are only as complete as the information entered.',
+        ),
+        Divider(height: 1),
+        _GuideStep(
+          icon: Icons.support_agent_outlined,
+          title: '6. Ask for help safely',
+          body: 'Send Customer Care the screen or feature involved and a short description. Never send your password, OTP, PIN or full payment credentials.',
+        ),
+      ],
+    ),
+  );
+}
+
+class _GuideStep extends StatelessWidget {
+  const _GuideStep({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    leading: Icon(icon, color: AppColors.primaryGreen),
+    title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+    childrenPadding: const EdgeInsets.fromLTRB(72, 0, 16, 16),
+    children: [Align(alignment: Alignment.centerLeft, child: Text(body))],
   );
 }
 
