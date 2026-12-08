@@ -183,8 +183,9 @@ descriptions. Receipt references and checkout identifiers are retained to suppor
 investigation and must remain restricted to global CRM administrators.
 
 Callback-event persistence is best-effort: if the ledger write fails, the payment callback
-processing path continues and an application error is logged. This avoids making settlement
-availability depend on the monitoring table. Consequently, the application log remains a
+processing path continues and an application error is logged. Settlement-related ledger events
+are written after the payment transaction commits, so a monitoring-table failure cannot abort
+a verified payment settlement. Consequently, the application log remains a
 secondary diagnostic source until operational monitoring confirms ledger health.
 
 ### Final QA additions
@@ -196,8 +197,8 @@ secondary diagnostic source until operational monitoring confirms ledger health.
 - A callback that does not match provider verification is rejected and recorded.
 - Duplicate callbacks for already-paid payments are recorded without changing settlement.
 - Receipt collisions and unique-registry conflicts create manual-review events.
-- Successful verified settlement creates a paid event in the same database transaction as
-  payment settlement.
+- Successful verified settlement creates a paid event after the settlement transaction commits;
+  ledger failure must not roll back or interrupt payment settlement.
 - CRM callback-event endpoint is restricted to global CRM administrators.
 - Search and pagination cover event type, outcome, checkout reference, receipt reference,
   and payment ID.
