@@ -120,6 +120,14 @@ class AuthController extends Controller
                     ? Farm::where('invite_code', $data['invite_code'])->firstOrFail()
                     : null);
 
+            if ($farm !== null
+                && $role !== 'farmOwner'
+                && in_array($farm->account_status ?? 'active', ['restricted', 'suspended'], true)) {
+                throw ValidationException::withMessages([
+                    'invite_code' => ['This farm is not accepting new members while its account access is restricted.'],
+                ]);
+            }
+
             if ($farm === null && $role !== 'farmOwner') {
                 $farm = $user->farms()->oldest('farms.id')->first();
             }
