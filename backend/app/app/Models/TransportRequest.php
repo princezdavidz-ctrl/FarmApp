@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TransportRequest extends Model
 {
     protected $fillable = [
-        'requester_user_id', 'farm_id', 'supplier_profile_id', 'driver_profile_id', 'pig_inquiry_id',
+        'requester_user_id', 'farm_id', 'supplier_profile_id', 'driver_profile_id', 'pig_inquiry_id', 'supplier_product_order_id',
         'service_type', 'vehicle_type', 'pickup_latitude', 'pickup_longitude',
         'arrived_at', 'completed_at', 'delivery_confirmation',
         'pickup_address', 'destination_latitude', 'destination_longitude',
@@ -38,6 +38,12 @@ class TransportRequest extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(DriverProfile::class, 'driver_profile_id');
+    }
+
+    /** @return BelongsTo<SupplierProductOrder, TransportRequest> */
+    public function supplierProductOrder(): BelongsTo
+    {
+        return $this->belongsTo(SupplierProductOrder::class);
     }
 
     /** @return BelongsTo<PigInquiry, TransportRequest> */
