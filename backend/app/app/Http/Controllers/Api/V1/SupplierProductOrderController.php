@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Buyer;
+use App\Models\BuyerNotification;
 use App\Models\SupplierProduct;
 use App\Models\SupplierProductOrder;
 use App\Models\SupplierProfile;
@@ -83,6 +84,26 @@ class SupplierProductOrderController extends Controller
             return $locked->fresh();
         });
 
+        if ($previousStatus !== $updated->status) {
+            $buyerUserId = $updated->buyer()->value('user_id');
+            if ($buyerUserId !== null) {
+                [$type, $title, $body] = match ($updated->status) {
+                    'accepted' => ['supplier_order_accepted', 'Supplier accepted your request', 'Your requested quantity has been reserved by the supplier. Delivery arrangements can now begin.'],
+                    'rejected' => ['supplier_order_rejected', 'Supplier declined your request', 'The supplier could not fulfil this purchase request. No stock was reserved.'],
+                    'cancelled' => ['supplier_order_cancelled', 'Supplier order cancelled', 'The supplier cancelled this order and released its reserved stock.'],
+                    'completed' => ['supplier_order_completed', 'Supplier order completed', 'Your supplier order and its linked delivery have been completed.'],
+                    default => ['supplier_order_update', 'Supplier order updated', 'Your supplier order status has changed.'],
+                };
+                BuyerNotification::create([
+                    'buyer_user_id' => $buyerUserId,
+                    'type' => $type,
+                    'title' => $title,
+                    'body' => $body,
+                    'action_route' => '/buyer/orders',
+                ]);
+            }
+        }
+
         return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
     }
 
@@ -107,6 +128,7 @@ class SupplierProductOrderController extends Controller
             'status' => ['required', Rule::in(['accepted', 'rejected', 'completed', 'cancelled'])],
         ]);
 
+        $previousStatus = $order->status;
         $updated = DB::transaction(function () use ($order, $profile, $data): SupplierProductOrder {
             $lockedOrder = SupplierProductOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             abort_unless((int) $lockedOrder->supplier_profile_id === (int) $profile->id, 404);
@@ -115,8 +137,8 @@ class SupplierProductOrderController extends Controller
             $next = $data['status'];
             $linkedTransport = $lockedOrder->transportRequest()->first();
 
-            if ($next === 'completed' && $linkedTransport !== null) {
-                abort_unless($linkedTransport->status === 'completed', 409, 'The linked driver delivery must be completed before closing this supplier order.');
+            if ($next === 'completed') {
+                abort_unless($linkedTransport !== null && $linkedTransport->status === 'completed', 409, 'The linked driver delivery must be completed before closing this supplier order.');
             }
             if ($next === 'cancelled' && $linkedTransport !== null) {
                 abort_unless($linkedTransport->status === 'cancelled', 409, 'Cancel the linked transport request before cancelling this accepted order.');
