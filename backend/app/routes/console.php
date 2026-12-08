@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('feed:send-reminders')->everyMinute()->withoutOverlapping();
+Schedule::command('subscriptions:send-renewal-reminders')->dailyAt('08:00')->timezone(config('app.timezone'))->withoutOverlapping();
