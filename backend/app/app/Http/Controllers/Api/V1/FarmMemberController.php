@@ -38,18 +38,22 @@ class FarmMemberController extends Controller
             abort(403, 'Only the farm owner can change another farm manager or member administrator.');
         }
 
-        $permissions = $request->validated('permissions');
-        if (! $actorIsOwner) {
+        $validated = $request->validated();
+        $permissionsProvided = array_key_exists('permissions', $validated);
+        $permissions = $validated['permissions'] ?? null;
+        if (! $actorIsOwner && $permissionsProvided) {
             $requestedPermissions = $permissions ?? $this->defaultPermissions($targetMembership->role);
             $notDelegable = array_values(array_diff($requestedPermissions, $actorPermissions));
             abort_if($notDelegable !== [], 403,
                 'You can only assign permissions that you already hold.');
         }
 
-        $farm->users()->updateExistingPivot($user->id, [
-            // SQL NULL intentionally restores role defaults; JSON "null" would not.
-            'permissions' => $permissions === null ? null : json_encode(array_values(array_unique($permissions))),
-        ]);
+        if ($permissionsProvided) {
+            $farm->users()->updateExistingPivot($user->id, [
+                // SQL NULL intentionally restores role defaults; JSON "null" would not.
+                'permissions' => $permissions === null ? null : json_encode(array_values(array_unique($permissions))),
+            ]);
+        }
 
         return response()->json(['data' => new FarmMemberResource($farm->users()->findOrFail($user->id))]);
     }
