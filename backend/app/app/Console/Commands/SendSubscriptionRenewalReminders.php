@@ -22,7 +22,7 @@ class SendSubscriptionRenewalReminders extends Command
             ->whereNotNull('subscription_expires_at')
             ->whereNotNull('subscription_grace_ends_at')
             ->where('account_status', 'active')
-            ->whereDate('subscription_expires_at', '>=', $today->toDateString())
+            ->whereDate('subscription_grace_ends_at', '>=', $today->toDateString())
             ->chunkById(100, function ($farms) use ($today): void {
                 foreach ($farms as $farm) {
                     $expiryDate = $farm->subscription_expires_at->toDateString();
