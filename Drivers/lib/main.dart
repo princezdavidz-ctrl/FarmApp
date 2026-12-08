@@ -404,6 +404,7 @@ class DriverController extends ChangeNotifier {
       );
       activeTransportRequest = null;
       await refreshTransportRequests();
+      await loadDeliveryHistory();
     });
   }
 
