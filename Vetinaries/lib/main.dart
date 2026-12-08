@@ -1985,6 +1985,37 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
+        Card(
+          child: ExpansionTile(
+            leading: const Icon(Icons.help_outline, color: _brand),
+            title: const Text('Veterinary help and getting started'),
+            subtitle: const Text('Requests, clinical records and account guidance'),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: const [
+              ListTile(
+                dense: true,
+                title: Text('1. Complete your professional profile'),
+                subtitle: Text('Keep your licence, practice, contact details and specialization current.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('2. Review incoming farm requests'),
+                subtitle: Text('Check the reported issue and contact details before accepting or declining a request.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('3. Document care accurately'),
+                subtitle: Text('Record the visit, findings, treatment and follow-up advice in the appropriate clinical record.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('4. Protect client information'),
+                subtitle: Text('Share animal and farm information only for authorized care. Never request or share account passwords, OTPs or payment PINs.'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: controller.logout,
           icon: const Icon(Icons.logout),
