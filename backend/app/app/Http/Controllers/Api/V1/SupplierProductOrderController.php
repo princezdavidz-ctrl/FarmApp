@@ -113,6 +113,14 @@ class SupplierProductOrderController extends Controller
             $lockedProduct = SupplierProduct::query()->whereKey($lockedOrder->supplier_product_id)->lockForUpdate()->firstOrFail();
             $previous = $lockedOrder->status;
             $next = $data['status'];
+            $linkedTransport = $lockedOrder->transportRequest()->first();
+
+            if ($next === 'completed' && $linkedTransport !== null) {
+                abort_unless($linkedTransport->status === 'completed', 409, 'The linked driver delivery must be completed before closing this supplier order.');
+            }
+            if ($next === 'cancelled' && $linkedTransport !== null) {
+                abort_unless($linkedTransport->status === 'cancelled', 409, 'Cancel the linked transport request before cancelling this accepted order.');
+            }
 
             if ($previous === $next) {
                 return $lockedOrder->fresh();
