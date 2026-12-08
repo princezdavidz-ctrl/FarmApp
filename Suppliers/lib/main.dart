@@ -1476,12 +1476,12 @@ class SupplierOrdersPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(child: OutlinedButton(onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'), child: const Text('Cancel & restock'))),
-                            const SizedBox(width: 9),
-                            Expanded(child: FilledButton(onPressed: controller.busy ? null : () => _update(context, order, 'completed'), child: const Text('Mark completed'))),
-                          ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'),
+                            child: const Text('Cancel & restock'),
+                          ),
                         ),
                       ] else ...[
                         Container(
