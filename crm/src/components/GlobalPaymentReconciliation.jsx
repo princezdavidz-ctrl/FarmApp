@@ -17,6 +17,7 @@ export function GlobalPaymentReconciliation() {
   const [items, setItems] = useState([]);
   const [callbackEvents, setCallbackEvents] = useState([]);
   const [eventSummary, setEventSummary] = useState({ received: 0, retryable_failures: 0, manual_review: 0, paid: 0 });
+  const [operationalAlerts, setOperationalAlerts] = useState([]);
   const [summary, setSummary] = useState({ pending: 0, failed: 0, paid: 0 });
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [status, setStatus] = useState("pending");
@@ -43,6 +44,7 @@ export function GlobalPaymentReconciliation() {
       const eventPayload = eventResponse.data?.data || {};
       setCallbackEvents(eventPayload.items || []);
       setEventSummary(eventPayload.summary || { received: 0, retryable_failures: 0, manual_review: 0, paid: 0 });
+      setOperationalAlerts(eventPayload.alerts || []);
       const payload = response.data?.data || {};
       setItems(payload.items || []);
       setMeta(payload.meta || { current_page: 1, last_page: 1, total: 0 });
@@ -101,6 +103,12 @@ export function GlobalPaymentReconciliation() {
         <div className="global-admin-heading">
           <div><h2>M-Pesa callback activity</h2><p>Authenticated callback events, verification failures, duplicate deliveries and settlement outcomes. Raw callback payloads are not stored.</p></div>
         </div>
+        {operationalAlerts.length > 0 && <div className="global-mpesa-alerts" role="status" aria-live="polite">
+          {operationalAlerts.map((alert) => <article className={`global-mpesa-alert severity-${alert.severity}`} key={alert.code}>
+            <div><strong>{alert.title}</strong><span>{alert.message}</span><small>Window: {alert.window} · {alert.recommended_action}</small></div>
+            <span className="global-mpesa-alert-severity">{alert.severity}</span>
+          </article>)}
+        </div>}
         <div className="global-admin-kpis">
           <article className="panel-card global-admin-kpi"><span>Callbacks received</span><strong>{eventSummary.received}</strong></article>
           <article className="panel-card global-admin-kpi"><span>Verification retries</span><strong>{eventSummary.retryable_failures}</strong></article>
