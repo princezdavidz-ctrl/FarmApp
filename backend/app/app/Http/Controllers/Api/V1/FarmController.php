@@ -39,11 +39,20 @@ class FarmController extends Controller
     {
         abort_unless($request->user()->farms()->where('farms.id', $farm->getKey())->exists(), 403);
         abort_if($request->exists('name'), 422, 'Farm name changes must be submitted for CRM approval.');
+        $user = $request->user();
+        $membership = $user->farms()->where('farms.id', $farm->id)->firstOrFail();
+        $isOwner = $user->role === 'farmOwner'
+            && ((int) $farm->created_by === (int) $user->id
+                || ($membership->pivot->role ?? null) === 'farmOwner');
+        $permissions = $membership->pivot->permissions === null
+            ? []
+            : json_decode($membership->pivot->permissions, true);
         abort_unless(
-            $request->user()->role === 'farmOwner' ||
-                ($request->user()->crm_role ?? null) === 'admin',
+            $isOwner
+                || ($user->crm_role ?? null) === 'admin'
+                || in_array('manageSettings', $permissions ?? [], true),
             403,
-            'Only farm owners and CRM administrators can update farm settings.',
+            'You do not have permission to update farm settings.',
         );
 
         $farm->update($request->validate([
