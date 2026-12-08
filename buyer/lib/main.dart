@@ -2806,7 +2806,7 @@ class _BuyerLoadingState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: _brand),
+          Semantics(liveRegion: true, label: 'Loading buyer marketplace', child: CircularProgressIndicator(color: _brand)),
           SizedBox(height: 12),
           Text('Loading…', style: TextStyle(color: _marketInk)),
         ],
