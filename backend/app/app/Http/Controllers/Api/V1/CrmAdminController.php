@@ -251,6 +251,28 @@ class CrmAdminController extends Controller
         ]);
     }
 
+    public function farmAuditLogs(Request $request, Farm $farm): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $logs = CrmAuditLog::query()
+            ->where('farm_id', $farm->id)
+            ->with('user:id,name,email')
+            ->latest()
+            ->limit(min(max($request->integer('per_page', 30), 1), 100))
+            ->get()
+            ->map(fn (CrmAuditLog $log): array => [
+                'id' => (string) $log->id,
+                'actor' => $log->user?->name ?? $log->user?->email ?? 'Former administrator',
+                'action' => $log->action,
+                'module' => $log->module,
+                'metadata' => $log->metadata ?? [],
+                'created_at' => $log->created_at?->toIso8601String(),
+            ]);
+
+        return response()->json(['data' => $logs]);
+    }
+
     public function updateFarmVerification(Request $request, Farm $farm): JsonResponse
     {
         $this->authorizeGlobal($request);
