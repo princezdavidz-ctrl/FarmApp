@@ -510,7 +510,7 @@ class _FarmAppVeterinarianAppState extends State<FarmAppVeterinarianApp>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: Colors.white),
+                    const Semantics(liveRegion: true, label: 'Updating veterinary workspace', child: CircularProgressIndicator(color: Colors.white)),
                     const SizedBox(height: 14),
                     const Text(
                       'Updating veterinary workspace…',
