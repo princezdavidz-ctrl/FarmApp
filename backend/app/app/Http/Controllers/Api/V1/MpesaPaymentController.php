@@ -154,6 +154,7 @@ class MpesaPaymentController extends Controller
         }
 
         $checkoutId = $callback['CheckoutRequestID'] ?? null;
+        $this->recordCallbackEvent('callback_received', 'received', null, null, $checkoutId, null, null, 'Authenticated callback received.');
         $payment = $checkoutId
             ? (Payment::where('checkout_request_id', $checkoutId)->first()
                 ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()
@@ -162,16 +163,19 @@ class MpesaPaymentController extends Controller
             : null;
 
         if (! $payment) {
+            $this->recordCallbackEvent('payment_not_found', 'unmatched', null, null, $checkoutId, null, null, 'Callback checkout reference did not match a payment.');
             return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
         }
 
         if ($payment->status === 'paid') {
+            $this->recordCallbackEvent('duplicate_callback', 'already_settled', class_basename($payment), (int) $payment->id, $checkoutId, null, $payment->mpesa_receipt, 'Callback received for an already-paid payment.');
             return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
         }
 
         try {
             $providerResultCode = $mpesa->queryResultCode($payment);
         } catch (Throwable $exception) {
+            $this->recordCallbackEvent('provider_verification_failed', 'retryable_failure', class_basename($payment), (int) $payment->id, $checkoutId, null, null, 'Safaricom verification request failed.');
             Log::warning('Could not verify an M-Pesa callback with Safaricom.', [
                 'payment_id' => $payment->id,
                 'payment_type' => class_basename($payment),
@@ -184,6 +188,7 @@ class MpesaPaymentController extends Controller
 
         $resultCode = filter_var($callback['ResultCode'] ?? null, FILTER_VALIDATE_INT);
         if ($resultCode === false || $resultCode !== $providerResultCode) {
+            $this->recordCallbackEvent('verification_mismatch', 'rejected', class_basename($payment), (int) $payment->id, $checkoutId, is_int($resultCode) ? $resultCode : null, null, 'Callback result did not match provider verification.');
             Log::warning('Rejected an M-Pesa callback that did not match provider verification.', [
                 'payment_id' => $payment->id,
                 'payment_type' => class_basename($payment),
@@ -200,6 +205,7 @@ class MpesaPaymentController extends Controller
         if ($resultCode === 0 &&
             ((int) data_get($metadata->get('Amount'), 'Value', -1) !== (int) ceil((float) $payment->amount) ||
                 blank($receipt))) {
+            $this->recordCallbackEvent('success_metadata_invalid', 'rejected', class_basename($payment), (int) $payment->id, $checkoutId, $resultCode, is_string($receipt) ? $receipt : null, 'Verified success callback lacked a matching amount or receipt.');
             Log::warning('Rejected an incomplete or mismatched successful M-Pesa callback.', [
                 'payment_id' => $payment->id,
                 'payment_type' => class_basename($payment),
@@ -220,6 +226,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'failed',
                     'result_description' => $callback['ResultDesc'] ?? 'Payment failed.',
                 ]);
+                $this->recordCallbackEvent('provider_declined', 'settled_failed', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, null, 'Safaricom verified a non-success result.');
 
                 return;
             }
@@ -246,6 +253,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'pending',
                     'result_description' => 'Safaricom receipt reference is already associated with another Agricore payment. Support reconciliation is required.',
                 ]);
+                $this->recordCallbackEvent('receipt_collision', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Receipt already belongs to another payment.');
                 Log::critical('M-Pesa receipt collision detected across Agricore payment types.', [
                     'payment_id' => $lockedPayment->id,
                     'payment_type' => class_basename($lockedPayment),
@@ -270,6 +278,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'pending',
                     'result_description' => 'Safaricom receipt reference has already been claimed by another payment. Support reconciliation is required.',
                 ]);
+                $this->recordCallbackEvent('receipt_claim_conflict', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Unique receipt registry rejected a duplicate claim.');
                 Log::critical('Concurrent M-Pesa receipt claim rejected.', [
                     'payment_id' => $lockedPayment->id,
                     'payment_type' => class_basename($lockedPayment),
@@ -285,6 +294,7 @@ class MpesaPaymentController extends Controller
                 'result_description' => $callback['ResultDesc'] ?? 'Payment received.',
                 'paid_at' => now(),
             ]);
+            $this->recordCallbackEvent('payment_settled', 'paid', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Safaricom callback verified and payment settled.');
             if ($lockedPayment instanceof DriverPayment) {
                 $profile = $lockedPayment->driverProfile;
                 $now = now();
@@ -348,6 +358,44 @@ class MpesaPaymentController extends Controller
         });
 
         return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
+    }
+
+
+    /**
+     * Persist callback lifecycle metadata without storing the raw provider payload,
+     * callback token, payer credentials, or unfiltered provider messages.
+     */
+    private function recordCallbackEvent(
+        string $eventType,
+        string $outcome,
+        ?string $paymentType,
+        ?int $paymentId,
+        ?string $checkoutRequestId,
+        ?int $providerResultCode,
+        ?string $receipt,
+        string $message,
+    ): void {
+        try {
+            DB::table('mpesa_callback_events')->insert([
+                'event_type' => $eventType,
+                'outcome' => $outcome,
+                'payment_type' => $paymentType,
+                'payment_id' => $paymentId,
+                'checkout_request_id' => $checkoutRequestId,
+                'provider_result_code' => $providerResultCode,
+                'receipt_reference' => $receipt,
+                'message' => $message,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('Could not persist M-Pesa callback event.', [
+                'event_type' => $eventType,
+                'payment_type' => $paymentType,
+                'payment_id' => $paymentId,
+                'exception' => get_class($exception),
+            ]);
+        }
     }
 
     private function normalizeKenyanPhone(string $phone): ?string
