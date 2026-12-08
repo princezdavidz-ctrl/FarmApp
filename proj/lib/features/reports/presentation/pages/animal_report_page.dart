@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/herd/domain/entities/animal.dart';
 import 'package:proj/features/herd/presentation/providers/herd_provider.dart';
@@ -77,9 +78,9 @@ class _AnimalReportPageState extends ConsumerState<AnimalReportPage> {
         ],
       ),
       body: animals.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const FarmStateView.loading(message: 'Loading animal report…'),
         error: (error, _) => _MessageState(
-          message: 'Could not load the herd: $error',
+          message: 'The herd records could not be loaded. Check your connection and try again.',
           actionLabel: 'Retry',
           onAction: () => ref.invalidate(herdProvider),
         ),
