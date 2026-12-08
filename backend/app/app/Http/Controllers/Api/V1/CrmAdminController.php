@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Buyer;
 use App\Models\CrmNotificationTemplate;
+use App\Models\CustomerOrder;
 use App\Models\Farm;
+use App\Models\Payment;
+use App\Models\User;
 use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +16,59 @@ use Illuminate\Validation\Rule;
 
 class CrmAdminController extends Controller
 {
+    public function overview(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $recentFarms = Farm::query()
+            ->with(['users' => fn ($query) => $query
+                ->where('users.role', 'farmOwner')
+                ->select('users.id', 'users.name', 'users.email')])
+            ->withCount('users')
+            ->latest()
+            ->limit(8)
+            ->get()
+            ->map(fn (Farm $farm): array => [
+                'id' => (string) $farm->id,
+                'name' => $farm->name,
+                'location' => $farm->location,
+                'account_type' => $farm->account_type,
+                'created_at' => $farm->created_at?->toIso8601String(),
+                'members_count' => (int) $farm->users_count,
+                'owner' => $farm->users->first() ? [
+                    'name' => $farm->users->first()->name,
+                    'email' => $farm->users->first()->email,
+                ] : null,
+            ]);
+
+        return response()->json(['data' => [
+            'generated_at' => now()->toIso8601String(),
+            'farms' => [
+                'total' => Farm::query()->count(),
+                'individual' => Farm::query()->where('account_type', 'individual')->count(),
+                'corporate' => Farm::query()->where('account_type', 'corporate')->count(),
+                'recent' => $recentFarms,
+            ],
+            'users' => [
+                'total' => User::query()->count(),
+                'farm_owners' => User::query()->where('role', 'farmOwner')->count(),
+                'farm_managers' => User::query()->where('role', 'farmManager')->count(),
+                'farm_workers' => User::query()->where('role', 'farmWorker')->count(),
+                'new_last_30_days' => User::query()->where('created_at', '>=', now()->subDays(30))->count(),
+            ],
+            'marketplace' => [
+                'buyers' => Buyer::query()->count(),
+                'orders' => CustomerOrder::query()->count(),
+                'pending_orders' => CustomerOrder::query()->where('status', 'pending')->count(),
+            ],
+            'payments' => [
+                'collected' => (float) Payment::query()->where('status', 'paid')->sum('amount'),
+                'pending' => Payment::query()->whereIn('status', ['pending', 'initiated'])->count(),
+                'failed' => Payment::query()->where('status', 'failed')->count(),
+            ],
+        ]]);
+    }
+
     public function farms(Request $request): JsonResponse
     {
         $this->authorizeGlobal($request);
