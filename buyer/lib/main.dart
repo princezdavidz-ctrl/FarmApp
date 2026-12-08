@@ -967,6 +967,51 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     message.dispose();
   }
 
+  Future<void> _paySupplierOrder(SupplierProductOrder order) async {
+    final phone = TextEditingController(text: widget.buyer.phone);
+    final formKey = GlobalKey<FormState>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pay supplier order'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${order.currency} ${order.total.toStringAsFixed(2)} · Order #${order.id}'),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'M-Pesa phone number'),
+                validator: (value) => (value == null || value.trim().isEmpty) ? 'Enter the phone number to receive the STK prompt.' : null,
+              ),
+              const SizedBox(height: 8),
+              const Text('Only approve the STK prompt if the amount and merchant details are correct.', style: TextStyle(fontSize: 12, color: _muted)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true); }, child: const Text('Send STK prompt')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) { phone.dispose(); return; }
+    try {
+      final message = await widget.api.paySupplierOrder(order.id, phone.text.trim());
+      if (!mounted) return;
+      setState(() => _supplierOrdersFuture = widget.api.fetchSupplierOrders());
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    } finally {
+      phone.dispose();
+    }
+  }
+
   Widget _supplierOrdersHistory() => RefreshIndicator(
     onRefresh: () async {
       final future = widget.api.fetchSupplierOrders();
@@ -1044,6 +1089,33 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                       Text('Reference #${order.id} · ${order.quantity} ${order.unit}'),
                       const SizedBox(height: 4),
                       Text('Total: ${order.currency} ${order.total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
+                      if (order.paymentStatus != null) ...[
+                        const SizedBox(height: 5),
+                        Text(
+                          'Payment · ${order.paymentStatus!.replaceAll('_', ' ')}${order.paymentReceipt == null ? '' : ' · Receipt ${order.paymentReceipt}'}',
+                          style: TextStyle(
+                            color: order.paymentStatus == 'paid' ? _brand : _muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                      if (order.status == 'accepted' && order.paymentStatus != 'paid' && order.paymentStatus != 'pending' && order.paymentStatus != 'initiated') ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            onPressed: () => _paySupplierOrder(order),
+                            icon: const Icon(Icons.phone_android),
+                            label: const Text('Pay with M-Pesa'),
+                          ),
+                        ),
+                      ],
+                      if (order.status == 'accepted' && (order.paymentStatus == 'pending' || order.paymentStatus == 'initiated'))
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('M-Pesa payment is awaiting confirmation. Do not start another payment.', style: TextStyle(fontSize: 12, color: _muted)),
+                        ),
                       if (order.status == 'accepted' && order.transportStatus == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
@@ -2583,6 +2655,23 @@ class BuyerMarketplaceApi {
     }
   }
 
+  Future<String> paySupplierOrder(String orderId, String phone) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/marketplace/buyer/supplier-orders/$orderId/pay',
+        data: {'phone': phone},
+      );
+      final data = response.data?['payment'] as Map<String, dynamic>? ?? const {};
+      final status = '${data['status'] ?? 'pending'}';
+      return response.data?['message'] as String? ??
+          (status == 'initiated'
+              ? 'M-Pesa STK prompt sent. Complete it on your phone.'
+              : 'Payment status is pending. Refresh order history before retrying.');
+    } on DioException catch (error) {
+      throw StateError(_errorMessage(error));
+    }
+  }
+
   Future<void> cancelSupplierOrder(String orderId) async {
     try {
       await _dio.post('/marketplace/buyer/supplier-orders/$orderId/cancel');
@@ -2887,6 +2976,8 @@ class BuyerDelivery {
     this.arrivedAt,
     this.completedAt,
     this.deliveryConfirmation,
+    this.paymentStatus,
+    this.paymentReceipt,
   });
 
   final String id;
@@ -3086,11 +3177,14 @@ class SupplierProductOrder {
   final String? pickupAddress;
   final String? destinationAddress;
   final String? deliveryConfirmation;
+  final String? paymentStatus;
+  final String? paymentReceipt;
 
   factory SupplierProductOrder.fromJson(Map<String, dynamic> json) {
     final product = json['product'] as Map<String, dynamic>? ?? const {};
     final supplier = json['supplier'] as Map<String, dynamic>? ?? const {};
     final transport = json['transport'] as Map<String, dynamic>? ?? const {};
+    final payment = json['payment'] as Map<String, dynamic>? ?? const {};
     return SupplierProductOrder(
       id: '${json['id'] ?? ''}',
       productName: '${product['name'] ?? 'Supplier product'}',
@@ -3109,6 +3203,8 @@ class SupplierProductOrder {
       pickupAddress: transport['pickup_address'] as String?,
       destinationAddress: transport['destination_address'] as String?,
       deliveryConfirmation: transport['delivery_confirmation'] as String?,
+      paymentStatus: payment['status'] as String?,
+      paymentReceipt: payment['receipt'] as String?,
     );
   }
 }
