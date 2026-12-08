@@ -94,9 +94,10 @@ class MpesaPaymentController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'Could not connect to Safaricom. Please try again later.',
-                'error' => 'mpesa_connection_error',
-            ], 502);
+                'message' => 'The payment request may have reached Safaricom. Check your M-Pesa messages and do not start another payment until this request is reconciled.',
+                'error' => 'mpesa_initiation_unconfirmed',
+                'payment' => $payment->fresh(),
+            ], 202);
         } catch (RuntimeException $exception) {
             // Runtime errors can occur after the provider accepted the request but returned
             // incomplete identifiers. Preserve the payment for manual/provider reconciliation.
@@ -111,16 +112,27 @@ class MpesaPaymentController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'M-Pesa is not ready to process this payment. Please contact support.',
-                'error' => 'mpesa_configuration_error',
-            ], 503);
+                'message' => 'M-Pesa did not return a complete confirmation. Do not start another payment until this request is reconciled.',
+                'error' => 'mpesa_initiation_unconfirmed',
+                'payment' => $payment->fresh(),
+            ], 202);
         } catch (Throwable $exception) {
             // Unknown failures are not proof that a charge was rejected.
             $payment->update([
                 'status' => 'pending',
                 'result_description' => 'Payment initiation needs reconciliation. Do not submit another payment until support confirms the outcome.',
             ]);
-            throw $exception;
+            Log::error('Unexpected M-Pesa initiation failure; payment retained for reconciliation.', [
+                'payment_id' => $payment->id,
+                'farm_id' => $farm->id,
+                'exception' => get_class($exception),
+            ]);
+
+            return response()->json([
+                'message' => 'Payment initiation could not be confirmed. Do not submit another payment until support reconciles this request.',
+                'error' => 'mpesa_initiation_unconfirmed',
+                'payment' => $payment->fresh(),
+            ], 202);
         }
 
         return response()->json(['payment' => $payment->fresh()], 201);
