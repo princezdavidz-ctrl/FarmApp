@@ -342,6 +342,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   late Future<List<SupplierProductOrder>> _supplierOrdersFuture;
   String _marketplaceCategory = 'livestock';
   String _orderHistoryType = 'livestock';
+  String _supplierOrderStatusFilter = 'all';
   String _supplierSearch = '';
   String _search = '';
   String? _selectedBreed;
@@ -782,6 +783,277 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         ),
       ),
     ],
+  );
+
+  Widget _supplierProductMarketplace() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: TextField(
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            labelText: 'Search farm supplies',
+          ),
+          onChanged: (value) => setState(() => _supplierSearch = value.trim().toLowerCase()),
+        ),
+      ),
+      Expanded(
+        child: FutureBuilder<List<SupplierMarketplaceProduct>>(
+          future: _supplierProductsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return _LoadError(
+                error: snapshot.error!,
+                onRetry: () => setState(() => _supplierProductsFuture = widget.api.fetchSupplierProducts()),
+              );
+            }
+            final products = (snapshot.data ?? const <SupplierMarketplaceProduct>[])
+                .where((product) => product.searchableText.contains(_supplierSearch))
+                .toList();
+            if (products.isEmpty) {
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 100),
+                  Icon(Icons.inventory_2_outlined, size: 48, color: _brand),
+                  SizedBox(height: 12),
+                  Center(child: Text('No supplier products are currently available.')),
+                ],
+              );
+            }
+            return RefreshIndicator(
+              onRefresh: () async {
+                final future = widget.api.fetchSupplierProducts();
+                setState(() => _supplierProductsFuture = future);
+                await future;
+              },
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: products.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final product = products[index];
+                  return Card(
+                    margin: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: Color(0xFFE4EAE3)),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(14),
+                      leading: CircleAvatar(
+                        backgroundColor: const Color(0xFFEAF3EC),
+                        child: const Icon(Icons.inventory_2_outlined, color: _brand),
+                      ),
+                      title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w800, color: _marketInk)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          '${product.category} · ${product.currency} ${product.price.toStringAsFixed(2)} / ${product.unit}\n${product.supplierName} · ${product.county} · ${product.stockQuantity} ${product.unit} available',
+                        ),
+                      ),
+                      isThreeLine: true,
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: product.stockQuantity > 0 ? () => _showSupplierOrderDialog(product) : null,
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _showSupplierOrderDialog(SupplierMarketplaceProduct product) async {
+    final quantity = TextEditingController(text: '1');
+    final message = TextEditingController();
+    var submitting = false;
+    String? error;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Request farm supply', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: _marketInk, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  Text(product.name, style: const TextStyle(color: _brand, fontWeight: FontWeight.w800)),
+                  Text('${product.supplierName} · ${product.county}'),
+                  const SizedBox(height: 12),
+                  Text('${product.currency} ${product.price.toStringAsFixed(2)} per ${product.unit} · ${product.stockQuantity} available'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: quantity,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: 'Quantity', helperText: 'Maximum currently available: ${product.stockQuantity}'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(controller: message, maxLines: 3, decoration: const InputDecoration(labelText: 'Message to supplier (optional)')),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    _FormMessage(message: error!),
+                  ],
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: submitting ? null : () async {
+                      final count = int.tryParse(quantity.text.trim());
+                      if (count == null || count < 1 || count > product.stockQuantity) {
+                        setSheetState(() => error = 'Enter a quantity between 1 and ${product.stockQuantity}.');
+                        return;
+                      }
+                      setSheetState(() { submitting = true; error = null; });
+                      try {
+                        final orderId = await widget.api.createSupplierOrder(
+                          productId: product.id,
+                          quantity: count,
+                          message: message.text.trim(),
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          _supplierOrdersFuture = widget.api.fetchSupplierOrders();
+                          _page = 1;
+                          _orderHistoryType = 'supplies';
+                        });
+                        _startDeliveryPolling();
+                        if (sheetContext.mounted) Navigator.pop(sheetContext);
+                        ScaffoldMessenger.of(this.context).showSnackBar(
+                          SnackBar(content: Text('Purchase request sent · Reference #$orderId. Stock is reserved after supplier acceptance.')),
+                        );
+                      } catch (exception) {
+                        if (sheetContext.mounted) setSheetState(() { submitting = false; error = '$exception'; });
+                      }
+                    },
+                    child: submitting
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Text('Send purchase request'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    quantity.dispose();
+    message.dispose();
+  }
+
+  Widget _supplierOrdersHistory() => RefreshIndicator(
+    onRefresh: () async {
+      final future = widget.api.fetchSupplierOrders();
+      setState(() => _supplierOrdersFuture = future);
+      await future;
+    },
+    child: FutureBuilder<List<SupplierProductOrder>>(
+      future: _supplierOrdersFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            children: [
+              const SizedBox(height: 80),
+              const Icon(Icons.cloud_off_outlined, size: 44),
+              Center(child: Text('${snapshot.error}')),
+              Center(child: TextButton(onPressed: () => setState(() => _supplierOrdersFuture = widget.api.fetchSupplierOrders()), child: const Text('Retry'))),
+            ],
+          );
+        }
+        final orders = (snapshot.data ?? const <SupplierProductOrder>[])
+            .where((order) => _supplierOrderStatusFilter == 'all' || order.status == _supplierOrderStatusFilter)
+            .toList();
+        if (orders.isEmpty) {
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            children: const [
+              SizedBox(height: 90),
+              Icon(Icons.receipt_long_outlined, size: 48, color: _brand),
+              SizedBox(height: 12),
+              Center(child: Text('Your supplier purchase requests will appear here.')),
+            ],
+          );
+        }
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final status in ['all', 'pending', 'accepted', 'completed', 'rejected', 'cancelled'])
+                  FilterChip(
+                    label: Text(status == 'all' ? 'All' : status[0].toUpperCase() + status.substring(1)),
+                    selected: _supplierOrderStatusFilter == status,
+                    onSelected: (_) => setState(() => _supplierOrderStatusFilter = status),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final order in orders)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE4EAE3))),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, color: _brand),
+                          const SizedBox(width: 9),
+                          Expanded(child: Text(order.productName, style: const TextStyle(fontWeight: FontWeight.w800, color: _marketInk))),
+                          _OrderStatusPill(status: order.status),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Text('${order.supplierName} · ${order.county}'),
+                      Text('Reference #${order.id} · ${order.quantity} ${order.unit}'),
+                      const SizedBox(height: 4),
+                      Text('Total: ${order.currency} ${order.total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
+                      if (order.status == 'pending') ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () async {
+                              try {
+                                await widget.api.cancelSupplierOrder(order.id);
+                                setState(() => _supplierOrdersFuture = widget.api.fetchSupplierOrders());
+                              } catch (exception) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$exception')));
+                              }
+                            },
+                            icon: const Icon(Icons.close),
+                            label: const Text('Cancel request'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
   );
 
   Future<void> _showFilterSheet() async {
@@ -1468,7 +1740,28 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   bool _deliveryMatchesFilter(BuyerDelivery delivery) =>
       deliveryMatchesStatusFilter(delivery, _deliveryStatusFilter);
 
-  Widget _deliveries() => RefreshIndicator(
+  Widget _deliveries() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'livestock', label: Text('Livestock requests')),
+            ButtonSegment(value: 'supplies', label: Text('Supplier orders')),
+          ],
+          selected: {_orderHistoryType},
+          onSelectionChanged: (value) => setState(() => _orderHistoryType = value.first),
+        ),
+      ),
+      Expanded(
+        child: _orderHistoryType == 'livestock'
+            ? _livestockOrderHistory()
+            : _supplierOrdersHistory(),
+      ),
+    ],
+  );
+
+  Widget _livestockOrderHistory() => RefreshIndicator(
     onRefresh: () => _refreshDeliveries(),
     child: FutureBuilder<List<BuyerDelivery>>(
       future: _deliveriesFuture,
