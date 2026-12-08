@@ -108,6 +108,9 @@ class DriverApi {
   Future<Map<String, dynamic>> transportRequests() =>
       _request(() => _dio.get('/animal-drivers/requests'));
 
+  Future<Map<String, dynamic>> deliveryHistory() =>
+      _request(() => _dio.get('/animal-drivers/delivery-history'));
+
   Future<Map<String, dynamic>> acceptTransportRequest(String id) =>
       _request(() => _dio.post('/animal-drivers/requests/$id/accept'));
 
