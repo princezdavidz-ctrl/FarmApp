@@ -299,6 +299,122 @@ class CrmAdminController extends Controller
         return response()->json(['data' => $logs]);
     }
 
+    public function paymentReconciliationQueue(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $data = $request->validate([
+            'status' => ['sometimes', Rule::in(['pending', 'initiated', 'failed', 'all'])],
+            'search' => ['sometimes', 'string', 'max:255'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = Payment::query()
+            ->with(['farm:id,name,account_status', 'user:id,name,email'])
+            ->when(($data['status'] ?? 'pending') !== 'all', function ($builder) use ($data) {
+                $status = $data['status'] ?? 'pending';
+                $builder->whereIn('status', $status === 'pending' ? ['pending', 'initiated'] : [$status]);
+            })
+            ->when(! empty($data['search']), function ($builder) use ($data) {
+                $term = trim($data['search']);
+                $builder->where(function ($search) use ($term) {
+                    $search->where('checkout_request_id', 'like', "%{$term}%")
+                        ->orWhere('merchant_request_id', 'like', "%{$term}%")
+                        ->orWhere('mpesa_receipt', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%")
+                        ->orWhereHas('farm', fn ($farm) => $farm->where('name', 'like', "%{$term}%"))
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%")->orWhere('email', 'like', "%{$term}%"));
+                });
+            })
+            ->latest();
+
+        $payments = $query->paginate($data['per_page'] ?? 25);
+        $map = fn (Payment $payment): array => [
+            'id' => (string) $payment->id,
+            'farm_id' => (string) $payment->farm_id,
+            'farm_name' => $payment->farm?->name ?? 'Unknown farm',
+            'farm_account_status' => $payment->farm?->account_status ?? 'active',
+            'payer_name' => $payment->user?->name,
+            'payer_email' => $payment->user?->email,
+            'phone' => $payment->phone,
+            'plan_code' => $payment->plan_code,
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'status' => $payment->status,
+            'merchant_request_id' => $payment->merchant_request_id,
+            'checkout_request_id' => $payment->checkout_request_id,
+            'mpesa_receipt' => $payment->mpesa_receipt,
+            'result_description' => $payment->result_description,
+            'created_at' => $payment->created_at?->toIso8601String(),
+            'paid_at' => $payment->paid_at?->toIso8601String(),
+        ];
+
+        return response()->json(['data' => [
+            'items' => $payments->getCollection()->map($map),
+            'meta' => [
+                'current_page' => $payments->currentPage(),
+                'last_page' => $payments->lastPage(),
+                'per_page' => $payments->perPage(),
+                'total' => $payments->total(),
+            ],
+            'summary' => [
+                'pending' => Payment::whereIn('status', ['pending', 'initiated'])->count(),
+                'failed' => Payment::where('status', 'failed')->count(),
+                'paid' => Payment::where('status', 'paid')->count(),
+            ],
+            'generated_at' => now()->toIso8601String(),
+        ]]);
+    }
+
+    public function resolvePendingPayment(Request $request, Payment $payment): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $data = $request->validate([
+            'resolution' => ['required', Rule::in(['confirmed_not_paid'])],
+            'evidence_type' => ['required', Rule::in(['provider_rejection', 'provider_query', 'customer_confirmation', 'support_case'])],
+            'evidence_reference' => ['required', 'string', 'min:3', 'max:255'],
+            'notes' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $payment, $data): void {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            if (! in_array($locked->status, ['pending', 'initiated'], true)) {
+                abort(409, 'Only pending or initiated payments can be resolved by this workflow.');
+            }
+
+            $previous = $locked->status;
+            $locked->update([
+                'status' => 'failed',
+                'result_description' => 'Manually reconciled as not paid. Evidence: '.$data['evidence_reference'].'. '.$data['notes'],
+            ]);
+
+            CrmAuditLog::create([
+                'farm_id' => $locked->farm_id,
+                'user_id' => $request->user()->id,
+                'action' => 'Pending payment reconciled as not paid',
+                'module' => 'payment_reconciliation',
+                'metadata' => [
+                    'payment_id' => (string) $locked->id,
+                    'from' => $previous,
+                    'to' => 'failed',
+                    'resolution' => $data['resolution'],
+                    'evidence_type' => $data['evidence_type'],
+                    'evidence_reference' => $data['evidence_reference'],
+                    'notes' => $data['notes'],
+                    'amount' => (string) $locked->amount,
+                    'currency' => $locked->currency,
+                    'checkout_request_id' => $locked->checkout_request_id,
+                    'merchant_request_id' => $locked->merchant_request_id,
+                ],
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'payment_id' => (string) $payment->id,
+            'status' => 'failed',
+            'message' => 'Payment recorded as not paid. The supporting evidence is in the farm audit log.',
+        ]]);
+    }
+
     public function updateFarmVerification(Request $request, Farm $farm): JsonResponse
     {
         $this->authorizeGlobal($request);
