@@ -37,6 +37,11 @@ class SupplierProductOrder extends Model
         return $this->belongsTo(SupplierProduct::class, 'supplier_product_id');
     }
 
+    public function transportRequest(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TransportRequest::class);
+    }
+
     public function buyer(): BelongsTo
     {
         return $this->belongsTo(Buyer::class);
