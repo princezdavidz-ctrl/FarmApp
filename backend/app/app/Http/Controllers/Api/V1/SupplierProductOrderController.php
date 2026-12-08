@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Buyer;
+use App\Models\BuyerOrderPayment;
 use App\Models\BuyerNotification;
 use App\Models\SupplierProduct;
 use App\Models\SupplierProductOrder;
@@ -178,6 +179,96 @@ class SupplierProductOrderController extends Controller
         return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
     }
 
+    public function pay(Request $request, SupplierProductOrder $order, MpesaService $mpesa): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'buyer', 403, 'Only buyer accounts can pay for marketplace orders.');
+        $buyer = $request->user()->buyer()->firstOrCreate([]);
+        abort_unless((int) $order->buyer_id === (int) $buyer->id, 404);
+        abort_unless($order->status === 'accepted', 409, 'The supplier must accept the order before payment.');
+        abort_unless(strtoupper($order->currency) === 'KES', 422, 'M-Pesa checkout currently supports KES orders only.');
+        $data = $request->validate(['phone' => ['required', 'string', 'max:30']]);
+        $phone = $this->normalizeKenyanPhone($data['phone']);
+        abort_unless($phone !== null, 422, 'Enter a valid Kenyan M-Pesa phone number.');
+
+        $existing = BuyerOrderPayment::query()->where('supplier_product_order_id', $order->id)
+            ->whereIn('status', ['pending', 'initiated'])->latest()->first();
+        if ($existing !== null) {
+            return response()->json([
+                'payment' => $this->paymentData($existing),
+                'message' => 'A payment attempt is already pending. Check its status before trying again.',
+            ], 202);
+        }
+
+        $payment = BuyerOrderPayment::query()->create([
+            'supplier_product_order_id' => $order->id,
+            'buyer_user_id' => $request->user()->id,
+            'amount' => $order->unit_price * $order->quantity,
+            'currency' => $order->currency,
+            'phone' => $phone,
+            'status' => 'pending',
+        ]);
+
+        try {
+            $response = $mpesa->initiate($payment);
+            $payment->update([
+                'merchant_request_id' => $response['MerchantRequestID'] ?? null,
+                'checkout_request_id' => $response['CheckoutRequestID'] ?? null,
+                'result_description' => $response['CustomerMessage'] ?? 'STK push sent.',
+                'status' => 'initiated',
+            ]);
+        } catch (ConnectionException $exception) {
+            Log::warning('Buyer marketplace M-Pesa initiation outcome is uncertain.', ['buyer_order_payment_id' => $payment->id]);
+            return response()->json([
+                'payment' => $this->paymentData($payment),
+                'message' => 'Payment initiation could not be confirmed. Do not retry yet; check payment status first.',
+            ], 202);
+        } catch (Throwable $exception) {
+            Log::warning('Buyer marketplace M-Pesa initiation outcome requires reconciliation.', [
+                'buyer_order_payment_id' => $payment->id,
+                'exception' => class_basename($exception),
+            ]);
+            return response()->json([
+                'payment' => $this->paymentData($payment),
+                'message' => 'Payment initiation is not confirmed. Do not retry yet; check payment status first.',
+            ], 202);
+        }
+
+        return response()->json(['payment' => $this->paymentData($payment->fresh())], 201);
+    }
+
+    public function paymentStatus(Request $request, BuyerOrderPayment $payment): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'buyer' && (int) $payment->buyer_user_id === (int) $request->user()->id, 404);
+        return response()->json(['payment' => $this->paymentData($payment)]);
+    }
+
+    private function paymentData(BuyerOrderPayment $payment): array
+    {
+        return [
+            'id' => (string) $payment->id,
+            'order_id' => (string) $payment->supplier_product_order_id,
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'status' => $payment->status,
+            'receipt' => $payment->mpesa_receipt,
+            'message' => $payment->result_description,
+            'paid_at' => $payment->paid_at?->toIso8601String(),
+        ];
+    }
+
+    private function normalizeKenyanPhone(string $phone): ?string
+    {
+        $normalized = preg_replace('/\\D+/', '', $phone);
+        if (str_starts_with($normalized, '0')) $normalized = '254'.substr($normalized, 1);
+        if (str_starts_with($normalized, '7') || str_starts_with($normalized, '1')) $normalized = '254'.$normalized;
+        return preg_match('/^254[17]\\d{8}$/', $normalized) ? $normalized : null;
+    }
+
+    private function paymentData(BuyerOrderPayment $payment): array
+    {
+        return ['id' => (string) $payment->id, 'status' => $payment->status, 'amount' => (float) $payment->amount, 'currency' => $payment->currency, 'receipt' => $payment->mpesa_receipt, 'paid_at' => $payment->paid_at?->toIso8601String()];
+    }
+
     private function supplierProfileFor(Request $request): SupplierProfile
     {
         abort_unless($request->user()?->role === 'animalSupplier', 403, 'Only supplier accounts can manage supplier product orders.');
@@ -201,6 +292,7 @@ class SupplierProductOrderController extends Controller
             'unit' => $order->unit,
             'total' => round((float) $order->unit_price * $order->quantity, 2),
             'status' => $order->status,
+            'payment' => $order->payments()->latest()->first() === null ? null : $this->paymentData($order->payments()->latest()->first()),
             'message' => $order->message,
             'accepted_at' => $order->accepted_at?->toIso8601String(),
             'completed_at' => $order->completed_at?->toIso8601String(),
