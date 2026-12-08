@@ -542,7 +542,7 @@ class _FarmAppSupplierAppState extends State<FarmAppSupplierApp> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: Colors.white),
+                    const Semantics(liveRegion: true, label: 'Updating supplier workspace', child: CircularProgressIndicator(color: Colors.white)),
                     const SizedBox(height: 14),
                     Text(
                       'Updating your supplier workspace…',
