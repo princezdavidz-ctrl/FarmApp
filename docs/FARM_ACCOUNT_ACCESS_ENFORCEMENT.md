@@ -60,3 +60,16 @@ No production migration, environment change or deployment has been performed.
 - The CRM requires a browser confirmation before restricting, suspending, or reinstating a farm, with different explanatory text for each action.
 - Farm controls synchronize their editable fields when refreshed directory data arrives, preventing stale form values after an administrative update.
 - Final QA must cover concurrent status changes, no-op duplicate updates, audit actor/time/reason, confirmation cancellation, and successful reinstatement.
+
+
+## Farm subscription lifecycle
+
+- Subscription plans now carry configurable `duration_days` (default 30) and `grace_period_days` (default 7); CRM plan create/update validation accepts 1–3,650 term days and 0–90 grace days.
+- Farms record subscription start, expiry and grace-end timestamps independently from administrative `account_status`.
+- A verified successful M-Pesa callback starts a new paid term or extends the current term. Renewal during an active term or its grace window extends from the prior expiry; renewal after grace starts a new term from the verified payment time.
+- The subscription selection endpoint checks for a successful payment belonging to the current subscription term and does not extend dates a second time. Free plans receive a configured term when selected.
+- After the grace period, active farms retain safe read-only access plus support and subscription/payment recovery routes. Mutating farm operations return HTTP 402 with `farm_subscription_expired`. Administrative `restricted` and `suspended` statuses remain separate and take precedence.
+- Existing farms with no subscription expiry recorded are treated as legacy/grandfathered rather than being expired retroactively. Their next successful paid renewal establishes tracked dates.
+- CRM subscription reporting now exposes active, grace, expired and legacy counts, plus each farm's expiry and grace-end dates. Plan catalogue displays term and grace duration.
+- No production migration or deployment has been run. The new migration must be reviewed and backed up before applying to Neon.
+- Final QA must cover payment callback idempotency, early renewal, grace-window renewal, post-grace renewal, plan changes, free plans, read-only access after expiry, recovery routes, and the independence of administrative suspension from billing expiry.
