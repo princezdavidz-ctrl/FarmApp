@@ -64,7 +64,7 @@ export function GlobalPaymentReconciliation() {
       setNotice(`Payment ${payment.id} was recorded as not paid. The evidence is preserved in the farm audit log.`);
       setForm(initialResolution);
       setItems((current) => current.filter((item) => item.id !== payment.id));
-      await load(meta.current_page);
+      const remaining = Math.max(0, Number(meta.total || 0) - 1);\n      const lastAvailablePage = Math.max(1, Math.ceil(remaining / 25));\n      await load(Math.max(1, Math.min(meta.current_page || 1, lastAvailablePage)));
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to resolve this payment. Refresh the queue and review its current status.");
     } finally {
