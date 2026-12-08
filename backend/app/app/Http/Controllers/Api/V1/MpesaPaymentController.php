@@ -25,7 +25,12 @@ class MpesaPaymentController extends Controller
     public function store(StoreMpesaPaymentRequest $request, Farm $farm, MpesaService $mpesa): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user->farms()->whereKey($farm->id)->exists(), 403, 'You do not belong to this farm.');
+        $membership = $user->farms()->whereKey($farm->id)->first();
+        abort_if($membership === null, 403, 'You do not belong to this farm.');
+        $isOwner = $user->role === 'farmOwner'
+            && ((int) $farm->created_by === (int) $user->id
+                || ($membership->pivot->role ?? null) === 'farmOwner');
+        abort_unless($isOwner, 403, 'Only the farm owner can initiate subscription payments.');
 
         $count = (int) ($farm->mother_pig_count ?? 0);
         $plan = SubscriptionPlan::query()->where('code', $request->string('plan'))->where('active', true)->firstOrFail();
