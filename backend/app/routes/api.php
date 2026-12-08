@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\V1\PregnancyController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReportsController;
 use App\Http\Controllers\Api\V1\SubscriptionPlanController;
+use App\Http\Controllers\Api\V1\SupplierProductOrderController;
 use App\Http\Controllers\Api\V1\AnimalSupplierController;
 use App\Http\Controllers\Api\V1\AnimalDriverController;
 use App\Http\Controllers\Api\V1\VeterinarianController;
@@ -83,6 +84,11 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('marketplace/buyer/deliveries', [PigMarketplaceController::class, 'buyerDeliveries']);
+        Route::get('marketplace/buyer/supplier-orders', [SupplierProductOrderController::class, 'buyerOrders']);
+        Route::post('marketplace/animal-products/{product}/orders', [SupplierProductOrderController::class, 'store']);
+        Route::post('marketplace/buyer/supplier-orders/{order}/cancel', [SupplierProductOrderController::class, 'cancelBuyerOrder']);
+        Route::get('animal-suppliers/orders', [SupplierProductOrderController::class, 'supplierOrders']);
+        Route::patch('animal-suppliers/orders/{order}/status', [SupplierProductOrderController::class, 'updateSupplierOrderStatus']);
         Route::get('marketplace/buyer/notifications', [BuyerNotificationController::class, 'index']);
         Route::patch('marketplace/buyer/notifications/{notification}/read', [BuyerNotificationController::class, 'markAsRead']);
         Route::post('/auth/push-token', [PushDeviceController::class, 'store']);
