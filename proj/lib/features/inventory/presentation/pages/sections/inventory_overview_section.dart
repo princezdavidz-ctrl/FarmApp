@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:proj/app/theme/app_colors.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/inventory/presentation/providers/inventory_providers.dart';
 
 class InventoryOverviewSection extends ConsumerWidget {
@@ -13,21 +14,16 @@ class InventoryOverviewSection extends ConsumerWidget {
     final alertsAsync = ref.watch(inventoryAlertsProvider);
 
     return itemsAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stack) => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.danger),
-            const SizedBox(height: 16),
-            Text('Error: $error'),
-          ],
-        ),
+      loading: () => const FarmStateView.loading(message: 'Loading inventory…'),
+      error: (error, stack) => FarmStateView.error(
+        onRetry: () => ref.invalidate(inventoryItemsProvider),
       ),
       data: (itemsData) {
         return alertsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(child: Text('Error: $error')),
+          loading: () => const FarmStateView.loading(message: 'Checking inventory alerts…'),
+          error: (error, stack) => FarmStateView.error(
+            onRetry: () => ref.invalidate(inventoryAlertsProvider),
+          ),
           data: (alertsData) {
             final items = itemsData.items;
             final summary = itemsData.summary;
