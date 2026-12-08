@@ -2371,6 +2371,37 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
+        Card(
+          child: ExpansionTile(
+            leading: const Icon(Icons.help_outline, color: _brand),
+            title: const Text('Supplier help and getting started'),
+            subtitle: const Text('Product listings, orders and account guidance'),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: const [
+              ListTile(
+                dense: true,
+                title: Text('1. Complete your business profile'),
+                subtitle: Text('Keep your business name, contacts, county and product categories accurate.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('2. Maintain your product catalogue'),
+                subtitle: Text('Add clear product details, available quantities and current prices. Update listings when stock changes.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('3. Review buyer enquiries and orders'),
+                subtitle: Text('Check new requests regularly and confirm availability before agreeing on fulfilment.'),
+              ),
+              ListTile(
+                dense: true,
+                title: Text('4. Keep your account secure'),
+                subtitle: Text('Never share your password, OTP or M-Pesa PIN with anyone, including support staff.'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: controller.logout,
           icon: const Icon(Icons.logout),
