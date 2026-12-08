@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../breeding/domain/entities/pregnancy.dart';
 import '../../../breeding/presentation/providers/pregnancy_provider.dart';
@@ -95,8 +96,7 @@ class FinancePage extends ConsumerWidget {
                       ],
                     )
                   : finance.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
+                      loading: () => const FarmStateView.loading(),
                       error: (error, _) => ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(
@@ -107,7 +107,7 @@ class FinancePage extends ConsumerWidget {
                           const Icon(Icons.error_outline, size: 48),
                           const SizedBox(height: 12),
                           Text(
-                            'Could not load farm finances.\n$error',
+                            'Could not load farm finances. Check your connection and try again.',
                             textAlign: TextAlign.center,
                           ),
                           Center(
@@ -1023,12 +1023,12 @@ class _FinanceAnalyticsTab extends ConsumerWidget {
     }
     final metrics = ref.watch(reportMetricsProvider);
     return metrics.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const FarmStateView.loading(),
       error: (error, _) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Could not load analytics: $error'),
+            const Text('Could not load analytics. Check your connection and try again.'),
             TextButton(
               onPressed: () => ref.invalidate(reportMetricsProvider),
               child: const Text('Retry'),
