@@ -8,6 +8,7 @@ import { CustomerSidebar } from "./components/CustomerSidebar";
 import { HomeDashboard } from "./components/HomeDashboard";
 import { GlobalAdminDashboard } from "./components/GlobalAdminDashboard";
 import { GlobalSubscriptionsDashboard } from "./components/GlobalSubscriptionsDashboard";
+import { GlobalPaymentReconciliation } from "./components/GlobalPaymentReconciliation";
 import { GlobalFarmManagement } from "./components/GlobalFarmManagement";
 import { DirectoryView } from "./components/DirectoryView";
 import { RegisteredBuyers } from "./components/RegisteredBuyers";
@@ -1575,7 +1576,7 @@ function App() {
           />
         )}
         {activeSection === "staff" && <StaffSidebar activeView={activeView} setActiveView={setActiveView} groups={staffGroups} setGroups={setStaffGroups} categories={staffCategories} isAdmin={isAdmin} />}
-        {activeSection === "finance" && <FinanceSidebar activeView={activeView} setActiveView={setActiveView} />}
+        {activeSection === "finance" && <FinanceSidebar activeView={activeView} setActiveView={setActiveView} isGlobalAdmin={isGlobalAdmin} />}
         {activeSection === "communication" && <CommunicationSidebar activeView={activeView} setActiveView={setActiveView} />}
         {activeSection === "settings" && <SettingsSidebar activeView={activeView} setActiveView={setActiveView} isAdmin={isAdmin} />}
         {activeSection === "operations" && <FarmOperationsSidebar activeView={activeView} setActiveView={setActiveView} ordersExpanded={operationsOrdersExpanded} setOrdersExpanded={setOperationsOrdersExpanded} />}
@@ -1645,8 +1646,10 @@ function App() {
                         ? "Farm income & expenses"
                         : activeView === "finance-subscriptions"
                           ? "Farm subscriptions"
-                          : activeView === "finance-payments"
+                           : activeView === "finance-payments"
                             ? "Payment activity"
+                            : activeView === "finance-reconciliation"
+                              ? "Payment reconciliation"
                             : activeView === "finance-plans"
                               ? "Subscription plans"
                               : activeView === "finance-reporting"
@@ -1731,6 +1734,7 @@ function App() {
         {activeSection === "communication" && <CommunicationWorkspace view={activeView} conversations={supportConversations} selectedConversation={activeSupportConversation} onSelectConversation={openSupportConversation} onReply={sendSupportReply} onUpdateConversation={updateSupportConversation} farmMembers={farmMembers} globalFarms={globalFarms} isGlobalAdmin={isGlobalAdmin} farmId={farmId} currentUserId={profile?.id} history={broadcastHistory} notification={notification} setNotification={setNotification} onSubmit={sendNotification} onUseTemplate={useNotificationTemplate} selected={selected} interactions={interactions} canNotify={canNotify} canReply={canReply} canRead={canReadCommunication} onlineAgents={supportOnlineAgents} />}
         {activeSection === "staff" && <StaffWorkspace view={activeView} members={staff} dashboard={dashboard} categories={staffCategories} policies={policies} policiesLoading={policiesLoading} policyForm={policyForm} setPolicyForm={setPolicyForm} onCreatePolicy={createPolicy} onArchivePolicy={archivePolicy} onEditPolicy={editPolicy} onCancelPolicyEdit={cancelPolicyEdit} editingPolicy={Boolean(editingPolicyId)} logs={staffLogs} onUpdate={updateStaff} onDelete={deleteStaff} isAdmin={isAdmin} memberForm={memberForm} setMemberForm={setMemberForm} onAdd={addStaff} onAddCategory={addStaffCategory} onDeleteCategory={deleteStaffCategory} />}
         {activeSection === "settings" && <SettingsWorkspace view={activeView} user={profile} profileForm={profileForm} setProfileForm={setProfileForm} onSaveProfile={saveProfileSettings} onAvatarChange={updateProfileAvatar} profileAvatar={profileAvatar} onLogout={logout} passwordForm={passwordForm} setPasswordForm={setPasswordForm} onChangePassword={changePassword} farm={settingsFarm} farmName={farmName} setFarmName={setFarmName} onSaveFarm={saveFarmSettings} canEditFarm={Boolean(settingsFarm)} members={farmMembers} canManageMembers={isAdmin || profile?.role === "farmOwner"} memberPermissions={memberPermissions} setMemberPermissions={setMemberPermissions} onSaveMember={saveMemberPermissions} notifications={farmNotifications} onRefreshNotifications={loadFarmNotifications} onReadNotification={markFarmNotificationRead} />}
+        {activeSection === "finance" && activeView === "finance-reconciliation" && isGlobalAdmin && <GlobalPaymentReconciliation />}
         {activeSection === "finance" && activeView === "finance-ledger" && (
           <FarmFinanceLedger
             ledger={farmFinanceLedger}
