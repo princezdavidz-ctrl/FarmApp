@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:proj/app/routes/app_routes.dart';
 import 'package:proj/app/theme/app_colors.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/auth/presentation/providers/auth_providers.dart';
 import 'package:proj/features/auth/data/datasource/auth_local_datasource_impl.dart';
@@ -327,9 +328,8 @@ class SecuritySection extends ConsumerWidget {
           const SizedBox(height: AppDimensions.spacingLarge),
         ],
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) =>
-          Center(child: Text('Error loading security settings: $err')),
+      loading: () => const FarmStateView.loading(message: 'Loading security settings…'),
+      error: (err, stack) => const FarmStateView.error(),
     );
   }
 }
