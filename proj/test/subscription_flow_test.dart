@@ -47,7 +47,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Could not load subscriptions'), findsOneWidget);
+    expect(find.textContaining('Could not load subscription plans'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
