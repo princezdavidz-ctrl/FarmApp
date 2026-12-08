@@ -28,3 +28,14 @@ The authenticated farm resource now includes verification status, account status
 - Run the existing CRM authorization/audit tests and add focused middleware and Farmer model/widget tests.
 
 No production migration, environment change or deployment has been performed.
+
+
+## Farm-member permission enforcement follow-up
+
+- Farm dashboard reads now require the explicit `viewDashboard` permission for non-owner farm members; the established CRM staff access path remains available.
+- Farm settings updates require `manageSettings` for delegated members. Farm owners and CRM administrators retain their existing administrative path.
+- Farm-member updates and removals require the owner or a member with `manageMembers`.
+- Delegated member managers can only grant permissions they already hold and cannot change/remove another member who has `manageMembers`. The farm owner remains the escalation authority.
+- A PATCH that omits `permissions` now preserves the member's current permission set. Sending `permissions: null` intentionally restores role defaults.
+- The app-defined `manageCrops` permission is now accepted by the API request validator.
+- Final test phase must cover owner and delegated-manager behavior, permission delegation boundaries, omitted vs null permission payloads, dashboard visibility, and farm settings updates.
