@@ -41,6 +41,8 @@ class Farm extends Model
             'piglet_groups' => 'array',
             'pregnant_pig_count' => 'integer',
             'production_types' => 'array',
+            'verification_reviewed_at' => 'datetime',
+            'account_status_changed_at' => 'datetime',
         ];
     }
 
