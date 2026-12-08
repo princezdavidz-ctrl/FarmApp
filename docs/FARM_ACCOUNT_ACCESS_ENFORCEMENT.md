@@ -108,3 +108,15 @@ No production migration, environment change or deployment has been performed.
 - Email/SMS reminders are intentionally not enabled in this change: production sender-domain and delivery configuration have not been approved. In-app reminders remain available through the existing notification API.
 - Final QA must cover each reminder threshold, duplicate scheduler runs, changed renewal dates, timezone boundaries, and suspended/restricted farms.
 - Tapping a subscription reminder in the Farmer notification inbox marks it read and opens the billing screen; other notification types retain their existing behavior.
+
+
+## M-Pesa payment reconciliation safeguards
+
+- A connection failure, incomplete provider response, or unexpected exception during STK initiation is not treated as proof of rejection. The payment remains pending with a clear reconciliation message and its payment ID is returned with HTTP 202 so the Farmer app can keep the user on the payment-status flow.
+- Confirmed Safaricom gateway rejections continue to be marked failed. A failed payment is therefore reserved for a response that establishes rejection, not an ambiguous network outcome.
+- The payment-status screen already polls the payment resource and warns users not to initiate a second payment while the original is pending.
+- CRM subscription reporting exposes the latest payment ID, merchant request ID, checkout request ID, M-Pesa receipt, phone, and provider outcome description to support investigation.
+- Before a callback marks a payment paid, its receipt is checked against the other Agricore payment tables. A receipt already associated with another payment type is held pending and escalated in critical logs instead of being credited twice.
+- Existing per-table unique indexes on checkout request IDs and M-Pesa receipts remain in force.
+- Final QA must simulate timeout after provider acceptance, incomplete provider identifiers, confirmed rejection, callback retry, duplicate callback, cross-product receipt collision, and the Farmer app handling of HTTP 202.
+- Automated provider polling/reconciliation is not enabled yet: the current Daraja query integration returns a result code but not enough verified receipt metadata to safely settle a successful transaction without a callback.
