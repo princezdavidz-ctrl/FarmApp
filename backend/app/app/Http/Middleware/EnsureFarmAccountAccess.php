@@ -17,6 +17,19 @@ class EnsureFarmAccountAccess
             return $next($request);
         }
 
+        if ($request->is('api/v1/farm-join-requests') && $request->filled('invite_code')) {
+            $joinTarget = Farm::query()
+                ->where('invite_code', $request->input('invite_code'))
+                ->first();
+
+            if ($joinTarget !== null && ($joinTarget->account_status ?? 'active') !== 'active') {
+                return response()->json([
+                    'message' => 'This farm is not accepting new members while its account access is restricted.',
+                    'code' => 'farm_not_accepting_members',
+                ], 403);
+            }
+        }
+
         $routeFarm = $request->route('farm');
         $farm = $routeFarm instanceof Farm
             ? $routeFarm
