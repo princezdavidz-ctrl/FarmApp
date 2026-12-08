@@ -209,8 +209,10 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('Proceed'));
-    await tester.tap(find.text('Proceed'));
+    final payNowButton = find.text('Pay Now');
+    await tester.ensureVisible(payNowButton);
+    await tester.pumpAndSettle();
+    await tester.tap(payNowButton);
     await tester.pump();
     await tester.pumpAndSettle();
 
