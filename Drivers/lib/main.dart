@@ -34,6 +34,9 @@ class DriverController extends ChangeNotifier {
   List<Map<String, dynamic>> deliveryHistory = [];
   Map<String, dynamic> deliverySummary = {};
   String? deliveryHistoryWarning;
+  int deliveryHistoryPage = 1;
+  int deliveryHistoryLastPage = 1;
+  bool loadingMoreDeliveryHistory = false;
   Map<String, dynamic>? activeTransportRequest;
   String? reference;
   String? challengeId;
@@ -324,27 +327,36 @@ class DriverController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadDeliveryHistory() async {
+  Future<void> loadDeliveryHistory({bool loadMore = false}) async {
     if (isOfflineDemo) {
       deliveryHistory = [];
-      deliverySummary = {
-        'completed_deliveries': 0,
-        'completed_last_30_days': 0,
-        'active_deliveries': 0,
-      };
+      deliverySummary = {'completed_deliveries': 0, 'completed_last_30_days': 0, 'active_deliveries': 0};
       deliveryHistoryWarning = null;
+      deliveryHistoryPage = 1;
+      deliveryHistoryLastPage = 1;
       notifyListeners();
       return;
     }
+    if (loadingMoreDeliveryHistory) return;
+    final requestedPage = loadMore ? deliveryHistoryPage + 1 : 1;
+    if (loadMore && requestedPage > deliveryHistoryLastPage) return;
+    loadingMoreDeliveryHistory = true;
+    notifyListeners();
     try {
-      final response = await api.deliveryHistory();
-      deliveryHistory = _list(response['data']);
+      final response = await api.deliveryHistory(page: requestedPage);
+      final items = _list(response['data']);
+      deliveryHistory = loadMore ? [...deliveryHistory, ...items] : items;
       deliverySummary = _map(response['summary']);
+      final meta = _map(response['meta']);
+      deliveryHistoryPage = int.tryParse(meta['current_page']?.toString() ?? '') ?? requestedPage;
+      deliveryHistoryLastPage = int.tryParse(meta['last_page']?.toString() ?? '') ?? requestedPage;
       deliveryHistoryWarning = null;
     } catch (exception) {
       deliveryHistoryWarning = exception.toString().replaceFirst('Exception: ', '');
+    } finally {
+      loadingMoreDeliveryHistory = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> acceptTransportRequest(String id) async {
@@ -2301,6 +2313,16 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
                   ),
                 );
               }),
+            if (controller.deliveryHistoryPage < controller.deliveryHistoryLastPage)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 18),
+                child: OutlinedButton(
+                  onPressed: controller.loadingMoreDeliveryHistory ? null : () => controller.loadDeliveryHistory(loadMore: true),
+                  child: controller.loadingMoreDeliveryHistory
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Load more deliveries'),
+                ),
+              ),
           ],
         ),
       ),
