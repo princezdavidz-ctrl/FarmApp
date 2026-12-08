@@ -22,11 +22,12 @@ class PigInquiry extends Model
         'unit_price',
         'currency',
         'status',
+        'stock_reserved_at',
     ];
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer', 'unit_price' => 'decimal:2'];
+        return ['quantity' => 'integer', 'unit_price' => 'decimal:2', 'stock_reserved_at' => 'datetime'];
     }
 
     public function listing(): BelongsTo
