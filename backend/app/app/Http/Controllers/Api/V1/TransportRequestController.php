@@ -9,6 +9,7 @@ use App\Models\SupplierProfile;
 use App\Models\TransportRequest;
 use App\Models\BuyerNotification;
 use App\Models\PigInquiry;
+use App\Models\SupplierProductOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ class TransportRequestController extends Controller
     {
         $driver = $this->activeDriver($request);
         $activeRequest = TransportRequest::query()
-            ->with(['requester:id,name,phone', 'driver.user:id,name,phone'])
+            ->with(['requester:id,name,phone', 'driver.user:id,name,phone', 'supplierProductOrder'])
             ->where('driver_profile_id', $driver->id)
             ->whereIn('status', ['accepted', 'in_transit', 'arrived'])
             ->latest()
@@ -168,6 +169,9 @@ class TransportRequestController extends Controller
                 'delivery',
             );
         }
+        if ($acceptedRequest->supplier_product_order_id !== null) {
+            $this->notifySupplierOrderBuyer($acceptedRequest, 'supplier_delivery_driver_assigned', 'Driver assigned', 'A driver has accepted the delivery for your supplier order.');
+        }
 
         return response()->json([
             'data' => $this->requestData($acceptedRequest),
@@ -231,6 +235,16 @@ class TransportRequestController extends Controller
                 'delivery',
             );
         }
+        if ($transportRequest->supplier_product_order_id !== null) {
+            [$type, $title, $body] = match ($data['status']) {
+                'in_transit' => ['supplier_delivery_in_transit', 'Supplier order on the way', 'Your supplier order has been picked up and is on its way.'],
+                'arrived' => ['supplier_delivery_arrived', 'Driver has arrived', 'The driver has arrived at your delivery destination.'],
+                'completed' => ['supplier_delivery_completed', 'Supplier order delivered', 'Your supplier order delivery has been completed.'],
+                'cancelled' => ['supplier_delivery_cancelled', 'Supplier delivery cancelled', 'The transport request for your supplier order was cancelled.'],
+                default => ['supplier_delivery_update', 'Supplier delivery update', 'Your supplier order delivery status has changed.'],
+            };
+            $this->notifySupplierOrderBuyer($transportRequest, $type, $title, $body);
+        }
 
         return response()->json(['data' => $this->requestData($transportRequest->fresh())]);
     }
@@ -249,12 +263,16 @@ class TransportRequestController extends Controller
             'load_description' => ['nullable', 'string', 'max:255'],
             'radius_km' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'pig_inquiry_id' => ['nullable', 'integer', 'exists:pig_inquiries,id'],
+            'supplier_product_order_id' => ['nullable', 'integer', 'exists:supplier_product_orders,id'],
         ]);
         $inquiryId = $data['pig_inquiry_id'] ?? null;
-        unset($data['pig_inquiry_id']);
+        $supplierOrderId = $data['supplier_product_order_id'] ?? null;
+        unset($data['pig_inquiry_id'], $data['supplier_product_order_id']);
+        abort_unless(! ($inquiryId !== null && $supplierOrderId !== null), 422, 'A delivery request can be linked to either a livestock inquiry or a supplier product order, not both.');
+
         if ($inquiryId !== null) {
             abort_unless(isset($owner['farm_id']), 422, 'Only a farm transport request can be linked to a buyer inquiry.');
-            $inquiry = \App\Models\PigInquiry::query()->with('listing')->findOrFail($inquiryId);
+            $inquiry = PigInquiry::query()->with('listing')->findOrFail($inquiryId);
             abort_unless(
                 $inquiry->status === 'accepted'
                     && (int) $inquiry->listing?->farm_id === (int) $owner['farm_id']
@@ -263,14 +281,33 @@ class TransportRequestController extends Controller
                 'The buyer inquiry must be accepted by this farm and must not already have transport assigned.',
             );
         }
-        $transportRequest = TransportRequest::create([
-            ...$data,
-            ...$owner,
-            'requester_user_id' => $request->user()->id,
-            'radius_km' => $data['radius_km'] ?? 25,
-            'status' => 'open',
-            'pig_inquiry_id' => $inquiryId,
-        ]);
+
+        if ($supplierOrderId !== null) {
+            abort_unless(isset($owner['supplier_profile_id']) && $data['service_type'] === 'supplies', 422, 'Only a supplier can request supplies delivery for a supplier product order.');
+        }
+
+        $transportRequest = DB::transaction(function () use ($data, $owner, $request, $inquiryId, $supplierOrderId): TransportRequest {
+            if ($supplierOrderId !== null) {
+                $order = SupplierProductOrder::query()->whereKey($supplierOrderId)->lockForUpdate()->firstOrFail();
+                abort_unless(
+                    (int) $order->supplier_profile_id === (int) $owner['supplier_profile_id']
+                        && $order->status === 'accepted'
+                        && ! $order->transportRequest()->exists(),
+                    409,
+                    'Only an accepted order belonging to this supplier without an existing delivery request can be dispatched.',
+                );
+            }
+
+            return TransportRequest::create([
+                ...$data,
+                ...$owner,
+                'requester_user_id' => $request->user()->id,
+                'radius_km' => $data['radius_km'] ?? 25,
+                'status' => 'open',
+                'pig_inquiry_id' => $inquiryId,
+                'supplier_product_order_id' => $supplierOrderId,
+            ]);
+        });
 
         return response()->json(['data' => $this->requestData($transportRequest)], 201);
     }
@@ -318,6 +355,7 @@ class TransportRequestController extends Controller
             'completed_at' => $transportRequest->completed_at?->toIso8601String(),
             'delivery_confirmation' => $transportRequest->delivery_confirmation,
             'pig_inquiry_id' => $transportRequest->pig_inquiry_id === null ? null : (string) $transportRequest->pig_inquiry_id,
+            'supplier_product_order_id' => $transportRequest->supplier_product_order_id === null ? null : (string) $transportRequest->supplier_product_order_id,
             'driver_latitude' => in_array($transportRequest->status, ['accepted', 'in_transit'], true)
                 && $transportRequest->driver?->location_updated_at?->greaterThanOrEqualTo(now()->subMinutes(5))
                     ? $transportRequest->driver->latitude
@@ -339,6 +377,22 @@ class TransportRequestController extends Controller
             'driver_name' => $driver?->name,
             'driver_phone' => $driver?->phone,
         ];
+    }
+
+    private function notifySupplierOrderBuyer(TransportRequest $transportRequest, string $type, string $title, string $body): void
+    {
+        $order = SupplierProductOrder::query()->with('buyer')->find($transportRequest->supplier_product_order_id);
+        $buyerUserId = $order?->buyer?->user_id;
+        if ($buyerUserId === null) return;
+
+        BuyerNotification::create([
+            'buyer_user_id' => $buyerUserId,
+            'transport_request_id' => $transportRequest->id,
+            'type' => $type,
+            'title' => $title,
+            'body' => $body,
+            'action_route' => '/buyer/orders',
+        ]);
     }
 
     private function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
