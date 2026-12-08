@@ -2694,6 +2694,7 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
     if (!mounted) return;
     if (item.type.startsWith('delivery') ||
         item.type.startsWith('supplier_delivery') ||
+        item.type.startsWith('supplier_order_') ||
         item.type == 'driver_assigned' ||
         item.type.startsWith('inquiry_')) {
       Navigator.of(context).pop(true);
