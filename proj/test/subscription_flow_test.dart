@@ -213,8 +213,9 @@ void main() {
     await tester.ensureVisible(payNowButton);
     await tester.pumpAndSettle();
     await tester.tap(payNowButton);
-    await tester.pump();
-    await tester.pumpAndSettle();
+    // PaymentStatusPage polls while pending, so pump the navigation frame
+    // without pumpAndSettle (which would wait for the periodic poll timer).
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(called, isTrue);
     expect(lastPath, '/farms/farm-1/subscription/payment');
