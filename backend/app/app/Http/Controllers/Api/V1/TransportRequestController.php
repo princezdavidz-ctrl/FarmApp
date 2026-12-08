@@ -115,7 +115,8 @@ class TransportRequestController extends Controller
 
     public function driverHistory(Request $request): JsonResponse
     {
-        $driver = $this->activeDriver($request);
+        $driver = $request->user()->driverProfile()->firstOrFail();
+        abort_unless($driver->status === 'approved', 403, 'An approved driver account is required to view delivery history.');
         $base = TransportRequest::query()->where('driver_profile_id', $driver->id);
         $completed = (clone $base)->where('status', 'completed');
         $totalCompleted = (clone $completed)->count();
