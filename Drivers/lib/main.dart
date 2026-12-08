@@ -31,6 +31,9 @@ class DriverController extends ChangeNotifier {
   Map<String, dynamic> driver = {};
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> transportRequests = [];
+  List<Map<String, dynamic>> deliveryHistory = [];
+  Map<String, dynamic> deliverySummary = {};
+  String? deliveryHistoryWarning;
   Map<String, dynamic>? activeTransportRequest;
   String? reference;
   String? challengeId;
@@ -318,6 +321,29 @@ class DriverController extends ChangeNotifier {
       _refreshingRequests = false;
       notifyListeners();
     }
+  }
+
+  Future<void> loadDeliveryHistory() async {
+    if (isOfflineDemo) {
+      deliveryHistory = [];
+      deliverySummary = {
+        'completed_deliveries': 0,
+        'completed_last_30_days': 0,
+        'active_deliveries': 0,
+      };
+      deliveryHistoryWarning = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      final response = await api.deliveryHistory();
+      deliveryHistory = _list(response['data']);
+      deliverySummary = _map(response['summary']);
+      deliveryHistoryWarning = null;
+    } catch (exception) {
+      deliveryHistoryWarning = exception.toString().replaceFirst('Exception: ', '');
+    }
+    notifyListeners();
   }
 
   Future<void> acceptTransportRequest(String id) async {
@@ -2009,6 +2035,48 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _DriverMetricCard(
+                          label: 'Completed',
+                          value: '${controller.deliverySummary['completed_deliveries'] ?? 0}',
+                          icon: Icons.task_alt_rounded,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: _DriverMetricCard(
+                          label: 'Last 30 days',
+                          value: '${controller.deliverySummary['completed_last_30_days'] ?? 0}',
+                          icon: Icons.calendar_month_rounded,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: _DriverMetricCard(
+                          label: 'Active',
+                          value: '${controller.deliverySummary['active_deliveries'] ?? 0}',
+                          icon: Icons.local_shipping_outlined,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await controller.loadDeliveryHistory();
+                      if (!context.mounted) return;
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DriverDeliveryHistoryPage(controller: controller),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.history_rounded),
+                    label: const Text('View completed delivery history'),
+                  ),
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -2125,6 +2193,112 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _DriverMetricCard extends StatelessWidget {
+  const _DriverMetricCard({required this.label, required this.value, required this.icon});
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: const Color(0xFFE4EAE5)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: _brand, size: 19),
+        const SizedBox(height: 8),
+        Text(value, style: const TextStyle(color: _ink, fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 10)),
+      ],
+    ),
+  );
+}
+
+class DriverDeliveryHistoryPage extends StatelessWidget {
+  const DriverDeliveryHistoryPage({required this.controller, super.key});
+  final DriverController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final deliveries = controller.deliveryHistory;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F8F5),
+      appBar: AppBar(
+        title: const Text('Delivery history'),
+        backgroundColor: Colors.white,
+        foregroundColor: _ink,
+      ),
+      body: RefreshIndicator(
+        onRefresh: controller.loadDeliveryHistory,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (controller.deliveryHistoryWarning != null)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFFFFE8C2), borderRadius: BorderRadius.circular(12)),
+                child: Text(controller.deliveryHistoryWarning!, style: const TextStyle(color: Color(0xFF744500))),
+              ),
+            if (deliveries.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                child: const Column(
+                  children: [
+                    Icon(Icons.route_outlined, size: 38, color: _muted),
+                    SizedBox(height: 10),
+                    Text('No completed deliveries yet', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                    SizedBox(height: 5),
+                    Text('Completed jobs will appear here with their delivery confirmation and completion date.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+                  ],
+                ),
+              )
+            else
+              ...deliveries.map((delivery) {
+                final completed = DateTime.tryParse(delivery['completed_at']?.toString() ?? '');
+                final date = completed == null ? 'Date unavailable' : MaterialLocalizations.of(context).formatMediumDate(completed.toLocal());
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE4EAE5))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.check_circle_rounded, color: Color(0xFF27804B), size: 19),
+                          const SizedBox(width: 7),
+                          Expanded(child: Text('Delivery #${delivery['id']}', style: const TextStyle(fontWeight: FontWeight.w800, color: _ink))),
+                          Text(date, style: const TextStyle(fontSize: 11, color: _muted)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(delivery['pickup_address']?.toString() ?? 'Pickup unavailable', style: const TextStyle(color: _ink, fontSize: 12)),
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Icon(Icons.south_rounded, size: 15, color: _muted)),
+                      Text(delivery['destination_address']?.toString() ?? 'Destination unavailable', style: const TextStyle(color: _ink, fontSize: 12)),
+                      if ((delivery['delivery_confirmation']?.toString() ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 9),
+                        Text('Proof: ${delivery['delivery_confirmation']}', style: const TextStyle(color: _muted, fontSize: 12)),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(delivery['service_type']?.toString() == 'supplies' ? 'Farm supplies' : 'Livestock transport', style: const TextStyle(color: _brand, fontWeight: FontWeight.w700, fontSize: 11)),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
       ),
     );
   }
