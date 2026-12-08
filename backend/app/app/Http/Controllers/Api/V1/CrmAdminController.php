@@ -314,6 +314,13 @@ class CrmAdminController extends Controller
             'reason' => ['nullable', 'string', 'max:1000', 'required_if:status,suspended,restricted'],
         ]);
 
+        if ($data['status'] !== 'active' && trim((string) ($data['reason'] ?? '')) === '') {
+            return response()->json([
+                'message' => 'A non-empty reason is required to restrict or suspend a farm.',
+                'errors' => ['reason' => ['Provide a reason that contains at least one non-space character.']],
+            ], 422);
+        }
+
         DB::transaction(function () use ($request, $farm, $data): void {
             $lockedFarm = Farm::query()->lockForUpdate()->findOrFail($farm->id);
             $previous = $lockedFarm->account_status ?? 'active';
