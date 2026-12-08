@@ -18,6 +18,8 @@ class SubscriptionPlanResource extends JsonResource
             'amount' => $this->amount,
             'currency' => $this->currency,
             'pig_limit' => $this->pig_limit,
+            'duration_days' => $this->duration_days,
+            'grace_period_days' => $this->grace_period_days,
             'active' => $this->active,
         ];
     }
