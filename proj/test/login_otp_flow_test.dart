@@ -56,7 +56,7 @@ void main() {
         ),
       );
 
-      expect(find.text('OTP verification'), findsOneWidget);
+      expect(find.text('OTP Verification'), findsOneWidget);
       expect(find.textContaining('u***@example.test'), findsOneWidget);
       expect(find.text('Verify Account'), findsOneWidget);
     },
