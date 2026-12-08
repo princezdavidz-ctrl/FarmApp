@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:proj/app/theme/app_colors.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
 import 'package:proj/features/feed/data/feed_api.dart';
 import 'package:proj/features/feed/presentation/providers/feed_provider.dart';
@@ -26,9 +27,9 @@ class _FeedStockSectionState extends ConsumerState<FeedStockSection> {
   Widget build(BuildContext context) {
     final feed = ref.watch(feedProvider);
     return feed.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => _FeedStockError(
-        error: error,
+      loading: () => const FarmStateView.loading(message: 'Loading feed stock…'),
+      error: (error, _) => FarmStateView.error(
+        title: 'Could not load feed stock',
         onRetry: () => ref.invalidate(feedProvider),
       ),
       data: (snapshot) {
@@ -433,38 +434,6 @@ class _NoFeedStockResults extends StatelessWidget {
       child: Text(
         'No feed stock matches your search. Try another feed name or storage location.',
         textAlign: TextAlign.center,
-      ),
-    ),
-  );
-}
-
-class _FeedStockError extends StatelessWidget {
-  const _FeedStockError({required this.error, required this.onRetry});
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(AppDimensions.pagePadding),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.cloud_off_outlined, color: AppColors.danger, size: 36),
-          const SizedBox(height: 8),
-          const Text(
-            'Could not load feed stock',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
-          Text('$error', textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Try again'),
-          ),
-        ],
       ),
     ),
   );
