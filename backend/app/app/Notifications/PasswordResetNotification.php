@@ -15,7 +15,9 @@ class PasswordResetNotification extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return app()->environment('production')
+            ? [ResendPasswordResetChannel::class]
+            : ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
