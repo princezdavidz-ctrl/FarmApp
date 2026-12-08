@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../providers/growth_providers.dart';
 
@@ -14,20 +15,10 @@ class MeasurementHistorySection extends ConsumerWidget {
         .when(
           data: (records) {
             if (records.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppDimensions.spacingLarge),
-                  child: Column(
-                    children: [
-                      Icon(Icons.history, size: 48, color: AppColors.outline),
-                      const SizedBox(height: AppDimensions.spacingSmall),
-                      Text(
-                        'No measurement history',
-                        style: TextStyle(color: AppColors.mutedText),
-                      ),
-                    ],
-                  ),
-                ),
+              return const FarmStateView.empty(
+                icon: Icons.history_rounded,
+                title: 'No measurement history',
+                message: 'Measurements you record will appear here in chronological order.',
               );
             }
 
@@ -50,8 +41,8 @@ class MeasurementHistorySection extends ConsumerWidget {
               },
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Center(child: Text('Error: $e')),
+          loading: () => const FarmStateView.loading(message: 'Loading measurement history…'),
+          error: (e, st) => FarmStateView.error(),
         );
   }
 }
