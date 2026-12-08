@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Buyer;
 use App\Models\CrmNotificationTemplate;
+use App\Models\CustomerOrder;
 use App\Models\Farm;
+use App\Models\Payment;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
 use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +17,140 @@ use Illuminate\Validation\Rule;
 
 class CrmAdminController extends Controller
 {
+    public function overview(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $recentFarms = Farm::query()
+            ->with(['users' => fn ($query) => $query
+                ->where('users.role', 'farmOwner')
+                ->select('users.id', 'users.name', 'users.email')])
+            ->withCount('users')
+            ->latest()
+            ->limit(8)
+            ->get()
+            ->map(fn (Farm $farm): array => [
+                'id' => (string) $farm->id,
+                'name' => $farm->name,
+                'location' => $farm->location,
+                'account_type' => $farm->account_type,
+                'created_at' => $farm->created_at?->toIso8601String(),
+                'members_count' => (int) $farm->users_count,
+                'owner' => $farm->users->first() ? [
+                    'name' => $farm->users->first()->name,
+                    'email' => $farm->users->first()->email,
+                ] : null,
+            ]);
+
+        return response()->json(['data' => [
+            'generated_at' => now()->toIso8601String(),
+            'farms' => [
+                'total' => Farm::query()->count(),
+                'individual' => Farm::query()->where('account_type', 'individual')->count(),
+                'corporate' => Farm::query()->where('account_type', 'corporate')->count(),
+                'recent' => $recentFarms,
+            ],
+            'users' => [
+                'total' => User::query()->count(),
+                'farm_owners' => User::query()->where('role', 'farmOwner')->count(),
+                'farm_managers' => User::query()->where('role', 'farmManager')->count(),
+                'farm_workers' => User::query()->where('role', 'farmWorker')->count(),
+                'new_last_30_days' => User::query()->where('created_at', '>=', now()->subDays(30))->count(),
+            ],
+            'marketplace' => [
+                'buyers' => Buyer::query()->count(),
+                'orders' => CustomerOrder::query()->count(),
+                'pending_orders' => CustomerOrder::query()->where('status', 'pending')->count(),
+            ],
+            'payments' => [
+                'collected_kes' => (float) Payment::query()->where('status', 'paid')->where('currency', 'KES')->sum('amount'),
+                'pending' => Payment::query()->whereIn('status', ['pending', 'initiated'])->count(),
+                'failed' => Payment::query()->where('status', 'failed')->count(),
+            ],
+        ]]);
+    }
+
+
+    public function subscriptions(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $plans = SubscriptionPlan::query()->orderBy('amount')->get();
+        $planNames = $plans->keyBy('code');
+
+        $farms = Farm::query()
+            ->with(['users' => fn ($query) => $query
+                ->where('users.role', 'farmOwner')
+                ->select('users.id', 'users.name', 'users.email')])
+            ->withCount('payments')
+            ->withSum(['payments as paid_amount_kes' => fn ($query) => $query
+                ->where('status', 'paid')
+                ->where('currency', 'KES')], 'amount')
+            ->withCount(['payments as pending_payments_count' => fn ($query) => $query
+                ->whereIn('status', ['pending', 'initiated'])])
+            ->withCount(['payments as failed_payments_count' => fn ($query) => $query
+                ->where('status', 'failed')])
+            ->latest()
+            ->get()
+            ->map(function (Farm $farm) use ($planNames): array {
+                $plan = $farm->subscription_plan
+                    ? $planNames->get($farm->subscription_plan)
+                    : null;
+
+                $latestPayment = Payment::query()
+                    ->where('farm_id', $farm->id)
+                    ->latest()
+                    ->first();
+
+                return [
+                    'farm_id' => (string) $farm->id,
+                    'farm_name' => $farm->name,
+                    'owner' => $farm->users->first() ? [
+                        'name' => $farm->users->first()->name,
+                        'email' => $farm->users->first()->email,
+                    ] : null,
+                    'assigned_plan_code' => $farm->subscription_plan,
+                    'assigned_plan_name' => $plan?->name,
+                    'assigned_plan_active' => $plan?->active,
+                    'assignment_status' => $farm->subscription_plan ? 'assigned' : 'unassigned',
+                    'payments_count' => (int) $farm->payments_count,
+                    'paid_amount_kes' => (float) ($farm->paid_amount_kes ?? 0),
+                    'pending_payments_count' => (int) $farm->pending_payments_count,
+                    'failed_payments_count' => (int) $farm->failed_payments_count,
+                    'latest_payment' => $latestPayment ? [
+                        'amount' => (float) $latestPayment->amount,
+                        'currency' => $latestPayment->currency,
+                        'status' => $latestPayment->status,
+                        'created_at' => $latestPayment->created_at?->toIso8601String(),
+                        'paid_at' => $latestPayment->paid_at?->toIso8601String(),
+                    ] : null,
+                ];
+            });
+
+        return response()->json(['data' => [
+            'generated_at' => now()->toIso8601String(),
+            'plans' => $plans->map(fn (SubscriptionPlan $plan): array => [
+                'id' => (string) $plan->id,
+                'code' => $plan->code,
+                'name' => $plan->name,
+                'amount' => (float) $plan->amount,
+                'currency' => $plan->currency,
+                'active' => (bool) $plan->active,
+            ]),
+            'summary' => [
+                'farms_total' => $farms->count(),
+                'farms_with_plan' => $farms->where('assignment_status', 'assigned')->count(),
+                'farms_without_plan' => $farms->where('assignment_status', 'unassigned')->count(),
+                'active_plans' => $plans->where('active', true)->count(),
+                'inactive_plans' => $plans->where('active', false)->count(),
+                'pending_payments' => $farms->sum('pending_payments_count'),
+                'failed_payments' => $farms->sum('failed_payments_count'),
+                'paid_revenue_kes' => $farms->sum('paid_amount_kes'),
+            ],
+            'farms' => $farms,
+        ]]);
+    }
+
     public function farms(Request $request): JsonResponse
     {
         $this->authorizeGlobal($request);

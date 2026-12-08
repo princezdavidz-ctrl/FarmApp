@@ -22,11 +22,7 @@ void main() {
 
     expect(find.text('M-Pesa payment requested'), findsOneWidget);
     expect(find.text('Awaiting confirmation'), findsOneWidget);
-    expect(
-      find.text(
-        'Check your phone for the M-Pesa prompt and enter your PIN to complete the transaction.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Check your phone for the M-Pesa prompt'), findsOneWidget);
+    expect(find.text('Enter your M-Pesa PIN to approve'), findsOneWidget);
   });
 }

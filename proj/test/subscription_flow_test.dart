@@ -47,7 +47,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Could not load subscriptions'), findsOneWidget);
+    expect(find.textContaining('Could not load subscription plans'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -133,11 +133,11 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('How would you like to pay?'), findsOneWidget);
-    expect(find.text('M-Pesa'), findsOneWidget);
-    expect(find.text('Airtel Money'), findsOneWidget);
-    expect(find.text('Bank transfer'), findsOneWidget);
-    expect(find.text('Proceed'), findsOneWidget);
+    expect(find.text('Complete Your Subscription'), findsOneWidget);
+    expect(find.text('M-PESA'), findsOneWidget);
+    expect(find.text('Airtel Money'), findsNothing);
+    expect(find.text('Bank transfer'), findsNothing);
+    expect(find.text('Pay Now'), findsOneWidget);
   });
 
   testWidgets('calls the M-Pesa subscription endpoint before continuing', (
@@ -209,10 +209,13 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('Proceed'));
-    await tester.tap(find.text('Proceed'));
-    await tester.pump();
+    final payNowButton = find.text('Pay Now');
+    await tester.ensureVisible(payNowButton);
     await tester.pumpAndSettle();
+    await tester.tap(payNowButton);
+    // PaymentStatusPage polls while pending, so pump the navigation frame
+    // without pumpAndSettle (which would wait for the periodic poll timer).
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(called, isTrue);
     expect(lastPath, '/farms/farm-1/subscription/payment');
