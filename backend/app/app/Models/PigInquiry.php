@@ -19,12 +19,14 @@ class PigInquiry extends Model
         'email',
         'quantity',
         'message',
+        'unit_price',
+        'currency',
         'status',
     ];
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer'];
+        return ['quantity' => 'integer', 'unit_price' => 'decimal:2'];
     }
 
     public function listing(): BelongsTo
