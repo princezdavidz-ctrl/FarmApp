@@ -118,6 +118,7 @@ Route::prefix('v1')->group(function () {
         Route::get('animal-drivers/payments/{payment}', [AnimalDriverController::class, 'payment']);
         Route::post('animal-drivers/location', [AnimalDriverController::class, 'updateLocation']);
         Route::get('animal-drivers/requests', [TransportRequestController::class, 'availableForDriver']);
+        Route::get('animal-drivers/delivery-history', [TransportRequestController::class, 'driverHistory']);
         Route::post('animal-drivers/requests/{transportRequest}/accept', [TransportRequestController::class, 'accept']);
         Route::post('transport-requests/{transportRequest}/status', [TransportRequestController::class, 'updateStatus']);
         Route::get('animal-suppliers/transport-requests', [TransportRequestController::class, 'supplierRequests']);
