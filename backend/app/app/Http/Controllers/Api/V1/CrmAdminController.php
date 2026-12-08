@@ -132,6 +132,8 @@ class CrmAdminController extends Controller
                     'latest_payment' => $latestPayment ? [
                         'amount' => (float) $latestPayment->amount,
                         'currency' => $latestPayment->currency,
+                        'duration_days' => $latestPayment->duration_days,
+                        'grace_period_days' => $latestPayment->grace_period_days,
                         'status' => $latestPayment->status,
                         'created_at' => $latestPayment->created_at?->toIso8601String(),
                         'paid_at' => $latestPayment->paid_at?->toIso8601String(),
