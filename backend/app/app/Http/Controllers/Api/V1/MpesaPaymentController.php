@@ -233,7 +233,29 @@ class MpesaPaymentController extends Controller
                     'subscription_expires_at' => $base->addDays(max($lockedPayment->duration_days, 1)),
                 ]);
             } else {
-                $lockedPayment->farm()->update(['subscription_plan' => $lockedPayment->plan_code]);
+                $farm = $lockedPayment->farm()->lockForUpdate()->first();
+                $plan = SubscriptionPlan::query()->where('code', $lockedPayment->plan_code)->first();
+
+                if ($farm !== null) {
+                    $now = now();
+                    $currentExpiry = $farm->subscription_expires_at;
+                    $base = $currentExpiry !== null && $currentExpiry->isFuture()
+                        ? $currentExpiry->copy()
+                        : $now->copy();
+                    $startedAt = $currentExpiry !== null && $currentExpiry->isFuture()
+                        ? ($farm->subscription_started_at ?? $now)
+                        : $now;
+                    $durationDays = max((int) ($plan?->duration_days ?? 30), 1);
+                    $graceDays = max((int) ($plan?->grace_period_days ?? 7), 0);
+                    $expiresAt = $base->addDays($durationDays);
+
+                    $farm->update([
+                        'subscription_plan' => $lockedPayment->plan_code,
+                        'subscription_started_at' => $startedAt,
+                        'subscription_expires_at' => $expiresAt,
+                        'subscription_grace_ends_at' => $expiresAt->copy()->addDays($graceDays),
+                    ]);
+                }
             }
         });
 
