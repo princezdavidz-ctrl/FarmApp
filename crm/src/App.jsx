@@ -1743,7 +1743,7 @@ function App() {
             onCreate={createFarmFinanceTransaction}
           />
         )}
-        {activeSection === "finance" && activeView !== "finance-ledger" && (
+        {activeSection === "finance" && activeView !== "finance-ledger" && activeView !== "finance-reconciliation" && (
           <FinanceWorkspace
             view={activeView}
             customers={customers}
