@@ -506,7 +506,22 @@ class _FarmAppVeterinarianAppState extends State<FarmAppVeterinarianApp>
           const Positioned.fill(
             child: ColoredBox(
               color: Color(0x44000000),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Updating veterinary workspace…',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         if (error != null && error.isNotEmpty)
