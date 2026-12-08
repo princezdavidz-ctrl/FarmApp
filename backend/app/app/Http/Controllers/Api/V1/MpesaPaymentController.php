@@ -227,15 +227,18 @@ class MpesaPaymentController extends Controller
             // Safaricom receipts are global transaction identifiers. The individual
             // payment tables have their own unique indexes, so also guard against a
             // receipt being attached to a different Agricore product payment.
-            $otherPaymentModels = collect([
+            $paymentModels = [
                 Payment::class,
                 VeterinaryPayment::class,
                 DriverPayment::class,
                 SupplierPayment::class,
-            ])->reject(fn (string $model): bool => $model === $payment::class);
+            ];
 
-            $receiptAlreadyUsed = $otherPaymentModels->contains(
-                fn (string $model): bool => $model::query()->where('mpesa_receipt', $receipt)->exists()
+            $receiptAlreadyUsed = collect($paymentModels)->contains(
+                fn (string $model): bool => $model::query()
+                    ->where('mpesa_receipt', $receipt)
+                    ->when($model === $payment::class, fn ($query) => $query->where('id', '!=', $lockedPayment->id))
+                    ->exists()
             );
 
             if ($receiptAlreadyUsed) {
@@ -244,6 +247,30 @@ class MpesaPaymentController extends Controller
                     'result_description' => 'Safaricom receipt reference is already associated with another Agricore payment. Support reconciliation is required.',
                 ]);
                 Log::critical('M-Pesa receipt collision detected across Agricore payment types.', [
+                    'payment_id' => $lockedPayment->id,
+                    'payment_type' => class_basename($lockedPayment),
+                    'receipt' => $receipt,
+                ]);
+
+                return;
+            }
+
+            // The unique receipt registry closes the race where two different
+            // payment types receive the same Safaricom receipt concurrently.
+            $receiptClaimed = DB::table('mpesa_callback_receipts')->insertOrIgnore([
+                'receipt' => $receipt,
+                'payment_type' => class_basename($lockedPayment),
+                'payment_id' => $lockedPayment->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($receiptClaimed !== 1) {
+                $lockedPayment->update([
+                    'status' => 'pending',
+                    'result_description' => 'Safaricom receipt reference has already been claimed by another payment. Support reconciliation is required.',
+                ]);
+                Log::critical('Concurrent M-Pesa receipt claim rejected.', [
                     'payment_id' => $lockedPayment->id,
                     'payment_type' => class_basename($lockedPayment),
                     'receipt' => $receipt,
