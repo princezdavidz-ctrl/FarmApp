@@ -338,6 +338,11 @@ class BuyerHomePage extends StatefulWidget {
 class _BuyerHomePageState extends State<BuyerHomePage> {
   late Future<List<PigListing>> _listingsFuture;
   late Future<List<BuyerDelivery>> _deliveriesFuture;
+  late Future<List<SupplierMarketplaceProduct>> _supplierProductsFuture;
+  late Future<List<SupplierProductOrder>> _supplierOrdersFuture;
+  String _marketplaceCategory = 'livestock';
+  String _orderHistoryType = 'livestock';
+  String _supplierSearch = '';
   String _search = '';
   String? _selectedBreed;
   String _sortOrder = 'newest';
@@ -354,6 +359,8 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     super.initState();
     _listingsFuture = widget.api.fetchListings();
     _deliveriesFuture = widget.api.fetchBuyerDeliveries();
+    _supplierProductsFuture = widget.api.fetchSupplierProducts();
+    _supplierOrdersFuture = widget.api.fetchSupplierOrders();
   }
 
   @override
@@ -415,9 +422,11 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     _refreshingDeliveries = true;
     try {
       final deliveries = await widget.api.fetchBuyerDeliveries();
+      final supplierOrders = await widget.api.fetchSupplierOrders();
       if (!mounted) return;
       setState(() {
         _deliveriesFuture = Future.value(deliveries);
+        _supplierOrdersFuture = Future.value(supplierOrders);
         _deliveriesUpdatedAt = DateTime.now();
       });
     } catch (error) {
@@ -578,6 +587,27 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   Widget _marketplace() => Column(
     children: [
       _marketplaceIntro(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'livestock', label: Text('Livestock'), icon: Icon(Icons.pets_outlined)),
+            ButtonSegment(value: 'supplies', label: Text('Farm supplies'), icon: Icon(Icons.inventory_2_outlined)),
+          ],
+          selected: {_marketplaceCategory},
+          onSelectionChanged: (value) => setState(() => _marketplaceCategory = value.first),
+        ),
+      ),
+      Expanded(
+        child: _marketplaceCategory == 'livestock'
+            ? _livestockMarketplace()
+            : _supplierProductMarketplace(),
+      ),
+    ],
+  );
+
+  Widget _livestockMarketplace() => Column(
+    children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
         child: TextField(
