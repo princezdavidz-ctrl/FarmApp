@@ -12,8 +12,18 @@ class FarmOverviewController extends Controller
 {
     public function show(Request $request, Farm $farm): JsonResponse
     {
-        if (! $request->user()->farms()->where('farms.id', $farm->id)->exists()) {
-            abort(403, 'You do not have access to this farm.');
+        $membership = $request->user()->farms()->where('farms.id', $farm->id)->first();
+        abort_if($membership === null, 403, 'You do not have access to this farm.');
+
+        $user = $request->user();
+        abort_if($user->crm_closed_at !== null, 403, 'This account is inactive.');
+        if ($user->role !== 'farmOwner'
+            && ! in_array($user->crm_role, ['admin', 'finance', 'customer_support'], true)) {
+            $permissions = $membership->pivot->permissions === null
+                ? ['viewDashboard']
+                : json_decode($membership->pivot->permissions, true);
+            abort_unless(in_array('viewDashboard', $permissions ?? [], true),
+                403, 'You do not have permission to view the farm dashboard.');
         }
 
         return response()->json([
