@@ -7,6 +7,7 @@ import '../../features/settings/presentation/providers/farm_access_provider.dart
 import '../../security/authorization/permissions.dart';
 import '../../security/authorization/roles.dart';
 import 'app_routes.dart';
+import '../widgets/farm_state_view.dart';
 
 class PermissionRoute extends ConsumerWidget {
   const PermissionRoute({
@@ -44,8 +45,9 @@ class PermissionRoute extends ConsumerWidget {
     return ref
         .watch(farmAccessProvider)
         .when(
-          loading: () =>
-              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () => const Scaffold(
+            body: FarmStateView.loading(message: 'Checking farm access…'),
+          ),
           error: (error, _) => Scaffold(
             appBar: AppBar(title: const Text('Feature access')),
             body: _AccessMessage(
