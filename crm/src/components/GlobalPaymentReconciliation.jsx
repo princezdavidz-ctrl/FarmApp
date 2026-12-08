@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../api";
+import "./global-payment-reconciliation.css";
+
+const money = (amount, currency) => new Intl.NumberFormat("en-KE", {
+  style: "currency", currency: currency || "KES", maximumFractionDigits: 2,
+}).format(Number(amount || 0));
+
+const initialResolution = {
+  resolution: "confirmed_not_paid",
+  evidence_type: "provider_query",
+  evidence_reference: "",
+  notes: "",
+};
+
+export function GlobalPaymentReconciliation() {
+  const [items, setItems] = useState([]);
+  const [summary, setSummary] = useState({ pending: 0, failed: 0, paid: 0 });
+  const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+  const [status, setStatus] = useState("pending");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [resolvingId, setResolvingId] = useState(null);
+  const [form, setForm] = useState(initialResolution);
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async (page = 1) => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await api.get("/crm/admin/payment-reconciliation", {
+        params: { status, search: search || undefined, page, per_page: 25 },
+      });
+      const payload = response.data?.data || {};
+      setItems(payload.items || []);
+      setMeta(payload.meta || { current_page: 1, last_page: 1, total: 0 });
+      setSummary(payload.summary || { pending: 0, failed: 0, paid: 0 });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to load payment reconciliation records.");
+    } finally {
+      setLoading(false);
+    }
+  }, [status, search]);
+
+  useEffect(() => { load(1); }, [load]);
+
+  const resolveAsNotPaid = async (payment) => {
+    if (!form.evidence_reference.trim() || form.notes.trim().length < 10) {
+      setError("Enter an evidence reference and at least 10 characters of reconciliation notes.");
+      return;
+    }
+    if (!window.confirm("Record this payment as not paid? This will mark it failed and write an audit entry. It cannot be used to mark a payment successful.")) return;
+    setResolvingId(payment.id);
+    setError("");
+    setNotice("");
+    try {
+      await api.post(`/crm/admin/payments/${payment.id}/reconcile`, {
+        ...form,
+        evidence_reference: form.evidence_reference.trim(),
+        notes: form.notes.trim(),
+      });
+      setNotice(`Payment ${payment.id} was recorded as not paid. The evidence is preserved in the farm audit log.`);
+      setForm(initialResolution);
+      setItems((current) => current.filter((item) => item.id !== payment.id));
+      await load(meta.current_page);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to resolve this payment. Refresh the queue and review its current status.");
+    } finally {
+      setResolvingId(null);
+    }
+  };
+
+  return (
+    <section className="global-payment-reconciliation">
+      <div className="global-admin-heading">
+        <div><span className="eyebrow">Agricore · Global administration</span><h1>Payment reconciliation</h1><p>Investigate unresolved M-Pesa payments and retain evidence for every manual resolution.</p></div>
+        <button className="primary-button" type="button" onClick={() => load(meta.current_page)} disabled={loading}>{loading ? "Refreshing…" : "Refresh queue"}</button>
+      </div>
+
+      <div className="global-admin-kpis">
+        <article className="panel-card global-admin-kpi"><span>Pending / initiated</span><strong>{summary.pending}</strong><small>Awaiting verified provider outcome</small></article>
+        <article className="panel-card global-admin-kpi"><span>Failed</span><strong>{summary.failed}</strong><small>Provider rejection or audited resolution</small></article>
+        <article className="panel-card global-admin-kpi"><span>Paid</span><strong>{summary.paid}</strong><small>Settled through verified payment flow</small></article>
+      </div>
+
+      <section className="panel-card global-payment-panel">
+        <div className="global-payment-toolbar">
+          <div className="global-payment-filters" role="group" aria-label="Payment status filter">
+            {["pending", "failed", "all"].map((value) => <button key={value} type="button" className={status === value ? "selected" : ""} onClick={() => setStatus(value)}>{value === "pending" ? "Pending" : value === "failed" ? "Failed" : "All records"}</button>)}
+          </div>
+          <form className="global-payment-search" onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); }}>
+            <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Farm, payer, phone or transaction reference" aria-label="Search payments" />
+            <button className="secondary-button" type="submit">Search</button>
+            {search && <button className="filter-button" type="button" onClick={() => { setSearchInput(""); setSearch(""); }}>Clear</button>}
+          </form>
+        </div>
+
+        {error && <p className="global-payment-error" role="alert">{error}</p>}
+        {notice && <p className="global-payment-notice" role="status">{notice}</p>}
+        {loading && !items.length ? <div className="global-admin-state"><h2>Loading payment queue</h2><p>Retrieving payment references and current statuses.</p></div>
+          : items.length === 0 ? <div className="global-admin-empty">No payments match this queue and search.</div>
+          : <div className="global-payment-list">{items.map((payment) => <article className="global-payment-record" key={payment.id}>
+            <div className="global-payment-record-heading"><div><strong>{payment.farm_name}</strong><span>{payment.payer_name || payment.payer_email || "Payer unavailable"} · {payment.phone || "No phone recorded"}</span></div><span className={`global-payment-status status-${payment.status}`}>{payment.status}</span></div>
+            <div className="global-payment-details">
+              <div><small>Amount</small><strong>{money(payment.amount, payment.currency)}</strong></div>
+              <div><small>Plan</small><strong>{payment.plan_code || "Not recorded"}</strong></div>
+              <div><small>Initiated</small><strong>{payment.created_at ? new Date(payment.created_at).toLocaleString() : "Unknown"}</strong></div>
+              <div><small>Payment ID</small><strong>{payment.id}</strong></div>
+            </div>
+            <dl className="global-payment-references">
+              <div><dt>Checkout request</dt><dd>{payment.checkout_request_id || "Not returned"}</dd></div>
+              <div><dt>Merchant request</dt><dd>{payment.merchant_request_id || "Not returned"}</dd></div>
+              <div><dt>M-Pesa receipt</dt><dd>{payment.mpesa_receipt || "Not recorded"}</dd></div>
+            </dl>
+            {payment.result_description && <p className="global-payment-description">{payment.result_description}</p>}
+            {["pending", "initiated"].includes(payment.status) && <details className="global-payment-resolution">
+              <summary>Record verified outcome: not paid</summary>
+              <p>Use this only after confirming with Safaricom or reliable customer/support evidence that no payment was received. This workflow cannot mark a payment as paid.</p>
+              <div className="global-payment-resolution-fields">
+                <label>Evidence source<select value={form.evidence_type} onChange={(event) => setForm((current) => ({ ...current, evidence_type: event.target.value }))}><option value="provider_query">Safaricom transaction query</option><option value="provider_rejection">Safaricom rejection</option><option value="customer_confirmation">Customer confirmation</option><option value="support_case">Support case</option></select></label>
+                <label>Evidence reference<input value={form.evidence_reference} onChange={(event) => setForm((current) => ({ ...current, evidence_reference: event.target.value }))} placeholder="Provider query ID or support case reference" maxLength={255} /></label>
+                <label className="global-payment-notes">Reconciliation notes<textarea value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} placeholder="Record what was checked, when, and why this confirms the payment was not received." minLength={10} maxLength={2000} rows={3} /></label>
+              </div>
+              <button className="primary-button" type="button" disabled={resolvingId === payment.id} onClick={() => resolveAsNotPaid(payment)}>{resolvingId === payment.id ? "Saving audit record…" : "Confirm not paid"}</button>
+            </details>}
+          </article>)}</div>}
+        <div className="global-payment-pagination"><span>{meta.total || 0} records · Page {meta.current_page || 1} of {meta.last_page || 1}</span><div><button className="secondary-button" type="button" disabled={loading || meta.current_page <= 1} onClick={() => load(meta.current_page - 1)}>Previous</button><button className="secondary-button" type="button" disabled={loading || meta.current_page >= meta.last_page} onClick={() => load(meta.current_page + 1)}>Next</button></div></div>
+      </section>
+      <p className="global-payment-safety-note">Payment success is never entered manually here. Successful subscription activation must continue through the verified Safaricom callback flow. Every manual unsuccessful resolution is recorded in the farm audit log.</p>
+    </section>
+  );
+}
