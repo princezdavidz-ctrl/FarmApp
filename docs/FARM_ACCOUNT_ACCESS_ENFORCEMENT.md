@@ -1,0 +1,30 @@
+# Farm account access enforcement
+
+This work extends the audited farm verification and account-status controls on `feature/agricore-farm-verification-controls`.
+
+## Enforcement behavior
+
+- `active`: farm-scoped API access continues normally.
+- `restricted`: safe read methods remain available. Farm data mutations are denied with HTTP 403 and code `farm_restricted`. Support conversation routes and subscription/payment recovery routes remain available.
+- `suspended`: farm-scoped API operations are denied with HTTP 403 and code `farm_suspended`. Support conversation and support-presence routes remain available so the farm can contact Agricore.
+- Global CRM administrator farm-control endpoints are not blocked by the farm's status, so an authorized administrator can review the audit history and restore access.
+
+The access middleware is attached to the authenticated API route group and activates when a farm route parameter is present. Existing controller-level membership/ownership authorization remains responsible for deciding whether the caller belongs to that farm.
+
+## Farmer app behavior
+
+The authenticated farm resource now includes verification status, account status and the account-status reason. The Farmer domain model persists these values, and the dashboard displays a visible notice when the selected farm is restricted or suspended. The suspended state suppresses the overview data request.
+
+## Final QA items (deferred)
+
+- Verify active farm requests are unchanged.
+- Verify suspended farms receive 403 on overview, animal, crop, inventory, finance, report and write endpoints.
+- Verify suspended farms can still open support, send a support message and mark support messages read.
+- Verify restricted farms can read farm data but cannot create, update or delete operational records.
+- Verify restricted farms can use the allowed subscription/payment recovery endpoints and support routes.
+- Verify a different active farm belonging to the same user remains usable.
+- Verify global CRM administrators can still inspect and restore suspended/restricted farms.
+- Verify account status and reason survive login, refresh, session persistence and farm selection.
+- Run the existing CRM authorization/audit tests and add focused middleware and Farmer model/widget tests.
+
+No production migration, environment change or deployment has been performed.
