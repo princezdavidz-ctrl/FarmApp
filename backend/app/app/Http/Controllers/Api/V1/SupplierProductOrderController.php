@@ -190,23 +190,37 @@ class SupplierProductOrderController extends Controller
         $phone = $this->normalizeKenyanPhone($data['phone']);
         abort_unless($phone !== null, 422, 'Enter a valid Kenyan M-Pesa phone number.');
 
-        $existing = BuyerOrderPayment::query()->where('supplier_product_order_id', $order->id)
-            ->whereIn('status', ['pending', 'initiated'])->latest()->first();
-        if ($existing !== null) {
+        $payment = DB::transaction(function () use ($order, $buyer, $request, $phone): BuyerOrderPayment {
+            $lockedOrder = SupplierProductOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $lockedOrder->buyer_id === (int) $buyer->id, 404);
+            abort_unless($lockedOrder->status === 'accepted', 409, 'The supplier must accept the order before payment.');
+
+            $existing = BuyerOrderPayment::query()
+                ->where('supplier_product_order_id', $lockedOrder->id)
+                ->whereIn('status', ['pending', 'initiated'])
+                ->lockForUpdate()
+                ->latest()
+                ->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return BuyerOrderPayment::query()->create([
+                'supplier_product_order_id' => $lockedOrder->id,
+                'buyer_user_id' => $request->user()->id,
+                'amount' => $lockedOrder->unit_price * $lockedOrder->quantity,
+                'currency' => $lockedOrder->currency,
+                'phone' => $phone,
+                'status' => 'pending',
+            ]);
+        });
+
+        if ($payment->status !== 'pending' || $payment->checkout_request_id !== null) {
             return response()->json([
-                'payment' => $this->paymentData($existing),
+                'payment' => $this->paymentData($payment),
                 'message' => 'A payment attempt is already pending. Check its status before trying again.',
             ], 202);
         }
-
-        $payment = BuyerOrderPayment::query()->create([
-            'supplier_product_order_id' => $order->id,
-            'buyer_user_id' => $request->user()->id,
-            'amount' => $order->unit_price * $order->quantity,
-            'currency' => $order->currency,
-            'phone' => $phone,
-            'status' => 'pending',
-        ]);
 
         try {
             $response = $mpesa->initiate($payment);
