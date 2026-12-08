@@ -1563,7 +1563,9 @@ class HomePage extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
+        _SupplierStockNotice(controller: controller),
+        const SizedBox(height: 12),
         Row(
           children: [
             const Expanded(
