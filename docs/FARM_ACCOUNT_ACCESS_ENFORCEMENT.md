@@ -48,3 +48,14 @@ No production migration, environment change or deployment has been performed.
 - Farm subscription payment initiation is limited to the farm owner. A regular member or delegated farm manager cannot start a charge against the farm.
 - A successful payment does not automatically remove an administrative suspension; account reinstatement remains an explicit CRM account-control action.
 - Final test phase must verify owner-only payment initiation, blocked member payment initiation, payment history visibility, suspended/restricted recovery routes, and ordinary operation denial.
+
+
+## CRM account-control workflow hardening
+
+- CRM account-status changes now lock the farm row during the transition so concurrent administrator actions do not silently overwrite one another.
+- Repeating the same status and reason does not create a duplicate audit event.
+- Restoring a non-active farm to active is recorded as the explicit action `Farm account reinstated`; moving from active to restricted/suspended is recorded as `Farm account access restricted`.
+- Reinstatement clears the previous restriction/suspension reason. A successful subscription payment alone does not reinstate an account.
+- The CRM requires a browser confirmation before restricting, suspending, or reinstating a farm, with different explanatory text for each action.
+- Farm controls synchronize their editable fields when refreshed directory data arrives, preventing stale form values after an administrative update.
+- Final QA must cover concurrent status changes, no-op duplicate updates, audit actor/time/reason, confirmation cancellation, and successful reinstatement.
