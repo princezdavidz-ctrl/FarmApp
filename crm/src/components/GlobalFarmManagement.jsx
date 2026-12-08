@@ -11,6 +11,20 @@ function FarmAdminControls({ farm, onUpdated }) {
   const [accountReason, setAccountReason] = useState(farm.account_status_reason || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  const loadAudit = async () => {
+    setAuditLoading(true);
+    try {
+      const response = await api.get(`/crm/admin/farms/${farm.id}/audit-logs`);
+      setAuditLogs(response.data?.data || []);
+      setAuditOpen(true);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to load farm audit history.");
+    } finally { setAuditLoading(false); }
+  };
 
   const saveVerification = async () => {
     if (verificationStatus === "rejected" && !verificationNote.trim()) {
@@ -60,7 +74,8 @@ function FarmAdminControls({ farm, onUpdated }) {
       <button className="secondary-button" type="button" disabled={saving || accountStatus === (farm.account_status || "active") && accountReason === (farm.account_status_reason || "")} onClick={saveAccountStatus}>Save access</button>
     </div>
     {error && <p className="global-farm-control-error" role="alert">{error}</p>}
-    <p className="global-farm-audit-hint">Changes are recorded in the farm audit history.</p>
+    <div className="global-farm-audit-header"><span className="global-farm-audit-hint">Administrative changes are recorded in the farm audit history.</span><button className="text-button" type="button" onClick={auditOpen ? () => setAuditOpen(false) : loadAudit} disabled={auditLoading}>{auditLoading ? "Loading history…" : auditOpen ? "Hide audit history" : "View audit history"}</button></div>
+    {auditOpen && <div className="global-farm-audit-list">{auditLogs.length === 0 ? <span>No administrative actions recorded yet.</span> : auditLogs.map((log) => <div className="global-farm-audit-entry" key={log.id}><strong>{log.action}</strong><span>{log.actor} · {log.created_at ? new Date(log.created_at).toLocaleString() : "Date unavailable"}</span><small>{(log.metadata?.from || "") + (log.metadata?.to ? " → " + log.metadata.to : "")}{log.metadata?.reason || log.metadata?.note ? " · " + (log.metadata.reason || log.metadata.note) : ""}</small></div>)}</div>}
   </div>;
 }
 
