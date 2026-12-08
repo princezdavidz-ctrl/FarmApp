@@ -57,3 +57,38 @@ On acceptance, the backend locks the order and supplier product, rechecks active
 - Historical price snapshots remain unchanged after catalogue price edits.
 - Buyer history refresh, status filters, cancellation, and request references remain consistent.
 - Supplier order queue refreshes and stock indicators update after accept/cancel.
+
+
+## Supplier product delivery and Driver coordination
+
+Accepted supplier product orders can now be linked to the existing Driver transport workflow.
+
+- The supplier can create one supplies transport request from an accepted supplier order.
+- The transport request stores a unique nullable `supplier_product_order_id` foreign key. Existing livestock and general supplier transport requests remain compatible.
+- Only the supplier account that owns the accepted order can create the linked request. Duplicate delivery requests are prevented by both a locked order check and a unique database constraint.
+- The request uses the existing `service_type=supplies` driver matching, vehicle type, pickup/destination coordinates and radius. The Driver app already supports supplies-capable drivers and the existing accepted → in-transit → arrived → completed status sequence.
+- The driver sees the product/order reference in the load description and uses the existing Driver job workflow. No parallel driver job type was introduced.
+- Buyer order history receives the linked transport status, pickup and destination addresses, driver contact, and delivery confirmation. The Buyer app refreshes order/delivery information every 30 seconds while the delivery page is open.
+- Buyer notifications are created when the supplier arranges delivery, a driver accepts, the delivery moves in transit, the driver arrives, delivery completes, or transport is cancelled.
+- The supplier cannot close the supplier product order until its linked driver transport request is completed. The supplier must cancel an open transport request before cancelling the accepted order and restoring stock.
+
+### Delivery lifecycle
+
+1. Buyer submits supplier product request.
+2. Supplier accepts; stock is reserved transactionally.
+3. Supplier enters pickup/destination and vehicle details and dispatches the order.
+4. Eligible Driver accepts the supplies request.
+5. Driver updates progress: in transit → arrived → completed, with delivery confirmation.
+6. Buyer sees driver and delivery updates in order history and notifications.
+7. Supplier closes the order after the driver confirms delivery.
+
+### Additional final QA
+
+- A supplier cannot dispatch another supplier's order or a pending/rejected/completed/cancelled order.
+- One supplier order cannot have two transport requests.
+- Driver acceptance and progress notifications reach only the buyer who owns the linked supplier order.
+- Buyer order history shows the current linked transport and driver data without exposing another buyer's order.
+- Supplier order completion is rejected until the linked transport is completed.
+- Supplier order cancellation is rejected until its linked transport has been cancelled.
+- Existing livestock inquiry delivery linkage and unlinked supplier transport requests continue to work.
+- Verify Driver matching, job acceptance, delivery milestones, Buyer refresh, and notification navigation end-to-end.
