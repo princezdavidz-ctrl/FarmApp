@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:proj/app/theme/app_colors.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/reports/domain/entities/report_metrics.dart';
 import 'package:proj/features/reports/presentation/pages/animal_report_page.dart';
 import 'package:proj/features/reports/presentation/providers/reports_providers.dart';
@@ -76,11 +77,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                   metrics: data,
                                   currency: currency,
                                 ),
-                                loading: () => const Center(
-                                  child: CircularProgressIndicator(),
+                                loading: () => const FarmStateView.loading(message: 'Preparing farm reports…'),
+                                error: (error, _) => FarmStateView.error(
+                                  onRetry: () => ref.invalidate(reportMetricsProvider),
                                 ),
-                                error: (error, _) =>
-                                    Center(child: Text('Error: $error')),
                               ),
                               const SizedBox(
                                 height: AppDimensions.spacingLarge,
@@ -291,8 +291,8 @@ class _AnalyticsCharts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return metrics.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Text('Could not load analytics: $error'),
+      loading: () => const FarmStateView.loading(message: 'Loading analytics…'),
+      error: (error, _) => const FarmStateView.error(),
       data: (data) => LayoutBuilder(
         builder: (context, constraints) => GridView.count(
           crossAxisCount: constraints.maxWidth < 360 ? 1 : 2,
