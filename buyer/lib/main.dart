@@ -905,7 +905,13 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   TextField(
                     controller: quantity,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setSheetState(() {}),
                     decoration: InputDecoration(labelText: 'Quantity', helperText: 'Maximum currently available: ${product.stockQuantity}'),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Estimated total: ${product.currency} ${((int.tryParse(quantity.text.trim()) ?? 0) * product.price).toStringAsFixed(2)}',
+                    style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
                   TextField(controller: message, maxLines: 3, decoration: const InputDecoration(labelText: 'Message to supplier (optional)')),
