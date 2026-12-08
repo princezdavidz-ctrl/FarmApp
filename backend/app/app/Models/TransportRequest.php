@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TransportRequest extends Model
 {
@@ -44,6 +45,11 @@ class TransportRequest extends Model
     public function supplierProductOrder(): BelongsTo
     {
         return $this->belongsTo(SupplierProductOrder::class);
+    }
+
+    public function driverEarning(): HasOne
+    {
+        return $this->hasOne(DriverEarning::class);
     }
 
     /** @return BelongsTo<PigInquiry, TransportRequest> */
