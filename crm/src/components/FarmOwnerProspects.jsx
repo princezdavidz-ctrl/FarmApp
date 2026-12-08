@@ -12,15 +12,16 @@ export function FarmOwnerProspects() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   const load = async () => {
     setLoading(true);
     try {
       const response = await api.get("/crm/admin/prospects", { params: search ? { search } : {} });
       setProspects(response.data?.data || []);
-      setError("");
+      setLoadError("");
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Could not load farm-owner prospects.");
+      setLoadError(requestError.response?.data?.message || "Could not load farm-owner prospects.");
     } finally {
       setLoading(false);
     }
@@ -61,9 +62,10 @@ export function FarmOwnerProspects() {
     }
   };
 
-  return <section className="panel-card crm-tools">
-    <div className="panel-heading"><div><div className="eyebrow">Central CRM · Sales pipeline</div><h2>Farm-owner prospects</h2></div><span>{prospects.length} shown</span></div>
-    {error && <div className="notice error" role="alert">{error}<button className="filter-button" type="button" onClick={load}>Try again</button></div>}
+  return <section className="panel-card crm-tools" aria-labelledby="prospects-title">
+    <div className="panel-heading"><div><div className="eyebrow">Central CRM · Sales pipeline</div><h2 id="prospects-title">Farm-owner prospects</h2></div><span>{prospects.length} shown</span></div>
+    {loadError && <div className="notice error" role="alert">{loadError}<button className="filter-button" type="button" onClick={load}>Retry loading prospects</button></div>}
+    {error && <div className="notice error" role="alert">{error}</div>}
     <form className="customer-form" onSubmit={submit}>
       <h3>{editingId ? "Edit prospect" : "Add a prospective farm owner"}</h3>
       <div className="form-two">
@@ -80,7 +82,7 @@ export function FarmOwnerProspects() {
       </div>
       <div className="form-actions"><button className="ghost-button" type="button" onClick={() => { setEditingId(null); setForm(emptyProspect); }}>Clear</button><button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save prospect" : "Add prospect"}</button></div>
     </form>
-    <div className="panel-heading"><h3>Prospect list</h3><input aria-label="Search prospects" placeholder="Search name, farm, email, phone" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-    {loading ? <div className="state-message">Loading prospects…</div> : prospects.length === 0 ? <div className="state-message">No farm-owner prospects yet.</div> : <div className="communication-message-list">{prospects.map((prospect) => <article className="communication-message-row" key={prospect.id}><div><strong>{prospect.owner_name} · {prospect.farm_name}</strong><small>{[prospect.email, prospect.phone, `Status: ${prospect.status}`].filter(Boolean).join(" · ")}</small></div><p>{prospect.notes || "No notes"}</p><div className="form-actions"><button className="filter-button" type="button" onClick={() => edit(prospect)}>Edit</button><button className="filter-button" type="button" onClick={() => remove(prospect)}>Delete</button></div></article>)}</div>}
+    <div className="panel-heading"><h3 id="prospect-list-title">Prospect list</h3><input type="search" aria-label="Search prospects by name, farm, email or phone" placeholder="Search name, farm, email, phone" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+    {loading ? <div className="state-message" role="status" aria-live="polite">Loading prospects…</div> : prospects.length === 0 ? <div className="state-message" role="status">No farm-owner prospects yet.</div> : <div className="communication-message-list">{prospects.map((prospect) => <article className="communication-message-row" key={prospect.id}><div><strong>{prospect.owner_name} · {prospect.farm_name}</strong><small>{[prospect.email, prospect.phone, `Status: ${prospect.status}`].filter(Boolean).join(" · ")}</small></div><p>{prospect.notes || "No notes"}</p><div className="form-actions"><button className="filter-button" type="button" onClick={() => edit(prospect)}>Edit</button><button className="filter-button" type="button" onClick={() => remove(prospect)}>Delete</button></div></article>)}</div>}
   </section>;
 }
