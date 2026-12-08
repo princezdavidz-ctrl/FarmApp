@@ -323,9 +323,7 @@ class AppController extends ChangeNotifier {
     await _run(() async {
       await api.createTransportRequest(data);
       transportRequests = await api.transportRequests();
-      supplierOrders = await api.supplierOrders();
       transportRequestsUpdatedAt = DateTime.now();
-      supplierOrdersUpdatedAt = DateTime.now();
     });
   }
 
@@ -375,7 +373,13 @@ class AppController extends ChangeNotifier {
       transportRequests = await api.transportRequests();
       transportRequestsUpdatedAt = DateTime.now();
     } catch (_) {
-      // Keep the last successful snapshot visible during temporary outages.
+      // Keep the last successful transport snapshot visible during temporary outages.
+    }
+    try {
+      supplierOrders = await api.supplierOrders();
+      supplierOrdersUpdatedAt = DateTime.now();
+    } catch (_) {
+      // Keep the last successful supplier order snapshot visible during temporary outages.
     } finally {
       _refreshingTransportRequests = false;
       if (!_disposed) _notify();
@@ -433,9 +437,13 @@ class AppController extends ChangeNotifier {
         if (hasActiveSubscription) {
           products = await api.products();
           transportRequests = await api.transportRequests();
-          supplierOrders = await api.supplierOrders();
           transportRequestsUpdatedAt = DateTime.now();
-          supplierOrdersUpdatedAt = DateTime.now();
+          try {
+            supplierOrders = await api.supplierOrders();
+            supplierOrdersUpdatedAt = DateTime.now();
+          } catch (_) {
+            supplierOrders = [];
+          }
           page = AppPage.home;
           _startTransportPolling();
         } else {
