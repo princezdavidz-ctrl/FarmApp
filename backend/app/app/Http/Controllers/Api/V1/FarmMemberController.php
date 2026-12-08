@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Api\\V1;
+namespace App\Http\Controllers\Api\V1;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Http\\Requests\\Farm\\UpdateFarmMemberRequest;
-use App\\Http\\Resources\\FarmMemberResource;
-use App\\Models\\Farm;
-use App\\Models\\User;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Farm\UpdateFarmMemberRequest;
+use App\Http\Resources\FarmMemberResource;
+use App\Models\Farm;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class FarmMemberController extends Controller
 {
