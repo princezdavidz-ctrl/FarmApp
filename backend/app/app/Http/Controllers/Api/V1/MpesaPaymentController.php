@@ -215,9 +215,14 @@ class MpesaPaymentController extends Controller
             return response()->json(['message' => 'Payment callback could not be verified.'], 422);
         }
 
-        DB::transaction(function () use ($payment, $callback, $resultCode, $receipt): void {
+        $deferredEvent = null;
+        DB::transaction(function () use ($payment, $callback, $resultCode, $receipt, &$deferredEvent): void {
             $lockedPayment = $payment::query()->lockForUpdate()->find($payment->id);
-            if ($lockedPayment === null || $lockedPayment->status === 'paid') {
+            if ($lockedPayment === null) {
+                return;
+            }
+            if ($lockedPayment->status === 'paid') {
+                $deferredEvent = ['duplicate_callback', 'already_settled', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, null, $lockedPayment->mpesa_receipt, 'Concurrent callback found an already-paid payment.'];
                 return;
             }
 
@@ -226,7 +231,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'failed',
                     'result_description' => $callback['ResultDesc'] ?? 'Payment failed.',
                 ]);
-                $this->recordCallbackEvent('provider_declined', 'settled_failed', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, null, 'Safaricom verified a non-success result.');
+                $deferredEvent = ['provider_declined', 'settled_failed', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, null, 'Safaricom verified a non-success result.'];
 
                 return;
             }
@@ -253,7 +258,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'pending',
                     'result_description' => 'Safaricom receipt reference is already associated with another Agricore payment. Support reconciliation is required.',
                 ]);
-                $this->recordCallbackEvent('receipt_collision', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Receipt already belongs to another payment.');
+                $deferredEvent = ['receipt_collision', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Receipt already belongs to another payment.'];
                 Log::critical('M-Pesa receipt collision detected across Agricore payment types.', [
                     'payment_id' => $lockedPayment->id,
                     'payment_type' => class_basename($lockedPayment),
@@ -278,7 +283,7 @@ class MpesaPaymentController extends Controller
                     'status' => 'pending',
                     'result_description' => 'Safaricom receipt reference has already been claimed by another payment. Support reconciliation is required.',
                 ]);
-                $this->recordCallbackEvent('receipt_claim_conflict', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Unique receipt registry rejected a duplicate claim.');
+                $deferredEvent = ['receipt_claim_conflict', 'manual_review', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Unique receipt registry rejected a duplicate claim.'];
                 Log::critical('Concurrent M-Pesa receipt claim rejected.', [
                     'payment_id' => $lockedPayment->id,
                     'payment_type' => class_basename($lockedPayment),
@@ -294,7 +299,7 @@ class MpesaPaymentController extends Controller
                 'result_description' => $callback['ResultDesc'] ?? 'Payment received.',
                 'paid_at' => now(),
             ]);
-            $this->recordCallbackEvent('payment_settled', 'paid', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Safaricom callback verified and payment settled.');
+            $deferredEvent = ['payment_settled', 'paid', class_basename($lockedPayment), (int) $lockedPayment->id, $lockedPayment->checkout_request_id, $resultCode, $receipt, 'Safaricom callback verified and payment settled.'];
             if ($lockedPayment instanceof DriverPayment) {
                 $profile = $lockedPayment->driverProfile;
                 $now = now();
@@ -356,6 +361,10 @@ class MpesaPaymentController extends Controller
                 }
             }
         });
+
+        if ($deferredEvent !== null) {
+            $this->recordCallbackEvent(...$deferredEvent);
+        }
 
         return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
     }
