@@ -17,7 +17,12 @@ class CustomerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorizeCrmAccess($request);
-        $farmIds = $request->user()->farms()->pluck('farms.id');
+        $farmIds = $request->user()->farms()
+            ->where(function ($query): void {
+                $query->whereNull('farms.account_status')
+                    ->orWhere('farms.account_status', '!=', 'suspended');
+            })
+            ->pluck('farms.id');
 
         $sortBy = $request->string('sort_by', 'latest')->toString();
         $sortDirection = $request->string('sort_direction', 'desc')->lower()->toString() === 'asc' ? 'asc' : 'desc';
