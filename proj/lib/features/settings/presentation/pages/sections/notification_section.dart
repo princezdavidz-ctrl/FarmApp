@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/settings/domain/entities/user_preferences.dart';
 import 'package:proj/features/settings/presentation/providers/settings_providers.dart';
 import 'package:proj/l10n/generated/app_localizations.dart';
@@ -99,8 +100,8 @@ class NotificationSection extends ConsumerWidget {
           const SizedBox(height: AppDimensions.spacingLarge),
         ],
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(child: Text('Error: $err')),
+      loading: () => const FarmStateView.loading(message: 'Loading notification preferences…'),
+      error: (err, stack) => const FarmStateView.error(),
     );
   }
 
