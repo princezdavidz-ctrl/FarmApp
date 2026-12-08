@@ -81,8 +81,13 @@ class MpesaPaymentController extends Controller
                 'reference' => $exception->requestId,
             ], 502);
         } catch (ConnectionException $exception) {
-            $payment->update(['status' => 'failed', 'result_description' => 'Unable to connect to M-Pesa.']);
-            Log::warning('Could not connect to the Safaricom payment gateway.', [
+            // A network failure after dispatch does not prove Safaricom rejected the STK push.
+            // Keep the record pending so the owner is not encouraged to initiate a duplicate charge.
+            $payment->update([
+                'status' => 'pending',
+                'result_description' => 'Payment request outcome is not yet confirmed. Check M-Pesa messages and contact support before trying again.',
+            ]);
+            Log::warning('M-Pesa initiation outcome is uncertain; payment retained as pending.', [
                 'payment_id' => $payment->id,
                 'farm_id' => $farm->id,
                 'message' => $exception->getMessage(),
@@ -93,7 +98,12 @@ class MpesaPaymentController extends Controller
                 'error' => 'mpesa_connection_error',
             ], 502);
         } catch (RuntimeException $exception) {
-            $payment->update(['status' => 'failed', 'result_description' => 'M-Pesa payment configuration error.']);
+            // Runtime errors can occur after the provider accepted the request but returned
+            // incomplete identifiers. Preserve the payment for manual/provider reconciliation.
+            $payment->update([
+                'status' => 'pending',
+                'result_description' => 'M-Pesa did not return a complete confirmation. Do not retry until this payment is reconciled.',
+            ]);
             Log::error('M-Pesa payment configuration or response error.', [
                 'payment_id' => $payment->id,
                 'farm_id' => $farm->id,
@@ -105,7 +115,11 @@ class MpesaPaymentController extends Controller
                 'error' => 'mpesa_configuration_error',
             ], 503);
         } catch (Throwable $exception) {
-            $payment->update(['status' => 'failed', 'result_description' => 'Unable to start M-Pesa payment.']);
+            // Unknown failures are not proof that a charge was rejected.
+            $payment->update([
+                'status' => 'pending',
+                'result_description' => 'Payment initiation needs reconciliation. Do not submit another payment until support confirms the outcome.',
+            ]);
             throw $exception;
         }
 
