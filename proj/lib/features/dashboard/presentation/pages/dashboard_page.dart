@@ -63,7 +63,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         role == UserRole.farmOwner ||
         role == UserRole.superAdmin ||
         permissions.contains(permission);
-    final canViewOverview =
+    final canViewOverview = (
         allows(AppPermission.manageHerd) ||
         allows(AppPermission.manageCrops) ||
         allows(AppPermission.manageFeed) ||
