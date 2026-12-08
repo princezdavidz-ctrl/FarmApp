@@ -1245,8 +1245,6 @@ class SupplierProductsPage extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         _SupplierStockNotice(controller: controller),
-        const SizedBox(height: 8),
-        _SupplierStockNotice(controller: controller),
         if (controller.products.isEmpty)
           Container(
             width: double.infinity,
