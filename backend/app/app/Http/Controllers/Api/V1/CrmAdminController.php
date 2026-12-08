@@ -370,7 +370,7 @@ class CrmAdminController extends Controller
         $this->authorizeGlobal($request);
         $data = $request->validate([
             'resolution' => ['required', Rule::in(['confirmed_not_paid'])],
-            'evidence_type' => ['required', Rule::in(['provider_rejection', 'provider_query', 'customer_confirmation', 'support_case'])],
+            'evidence_type' => ['required', Rule::in(['provider_rejection', 'provider_query'])],
             'evidence_reference' => ['required', 'string', 'min:3', 'max:255'],
             'notes' => ['required', 'string', 'min:10', 'max:2000'],
         ]);
