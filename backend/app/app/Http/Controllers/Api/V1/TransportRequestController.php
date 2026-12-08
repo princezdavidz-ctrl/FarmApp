@@ -309,6 +309,15 @@ class TransportRequestController extends Controller
             ]);
         });
 
+        if ($transportRequest->supplier_product_order_id !== null) {
+            $this->notifySupplierOrderBuyer(
+                $transportRequest,
+                'supplier_delivery_arranged',
+                'Delivery arranged',
+                'The supplier has arranged a driver request for your order. You will receive updates as a driver accepts and completes the delivery.',
+            );
+        }
+
         return response()->json(['data' => $this->requestData($transportRequest)], 201);
     }
 
