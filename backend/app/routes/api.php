@@ -214,6 +214,7 @@ Route::prefix('v1')->group(function () {
         Route::post('crm/notifications', [CrmNotificationController::class, 'store']);
         Route::get('crm/broadcasts', [CrmNotificationController::class, 'broadcasts']);
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
+        Route::get('crm/admin/subscriptions', [CrmAdminController::class, 'subscriptions']);
         Route::get('crm/admin/farms', [CrmAdminController::class, 'farms']);
         Route::get('crm/veterinary-applications', [VeterinarianController::class, 'reviewQueue']);
         Route::patch('crm/veterinary-applications/{veterinarianProfile}', [VeterinarianController::class, 'review']);
