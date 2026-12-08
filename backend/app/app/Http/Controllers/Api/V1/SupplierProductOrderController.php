@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class SupplierProductOrderController extends Controller
 {
@@ -294,6 +295,8 @@ class SupplierProductOrderController extends Controller
 
     private function orderData(SupplierProductOrder $order): array
     {
+        $latestPayment = $order->payments()->latest()->first();
+
         return [
             'id' => (string) $order->id,
             'quantity' => $order->quantity,
@@ -302,7 +305,7 @@ class SupplierProductOrderController extends Controller
             'unit' => $order->unit,
             'total' => round((float) $order->unit_price * $order->quantity, 2),
             'status' => $order->status,
-            'payment' => $order->payments()->latest()->first() === null ? null : $this->paymentData($order->payments()->latest()->first()),
+            'payment' => $latestPayment === null ? null : $this->paymentData($latestPayment),
             'message' => $order->message,
             'accepted_at' => $order->accepted_at?->toIso8601String(),
             'completed_at' => $order->completed_at?->toIso8601String(),
