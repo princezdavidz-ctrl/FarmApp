@@ -9,6 +9,33 @@ export function GlobalSubscriptionsDashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [planEdits, setPlanEdits] = useState({});
+  const [savingPlanId, setSavingPlanId] = useState(null);
+
+  const savePlanLifecycle = async (plan) => {
+    const edit = planEdits[plan.id] || {};
+    const durationDays = Number(edit.duration_days ?? plan.duration_days);
+    const graceDays = Number(edit.grace_period_days ?? plan.grace_period_days);
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650
+      || !Number.isInteger(graceDays) || graceDays < 0 || graceDays > 90) {
+      setError("Plan term must be 1–3,650 days and grace period must be 0–90 days.");
+      return;
+    }
+    setSavingPlanId(plan.id);
+    setError("");
+    try {
+      await api.patch(`/subscription-plans/${plan.id}`, {
+        duration_days: durationDays,
+        grace_period_days: graceDays,
+      });
+      setPlanEdits((current) => ({ ...current, [plan.id]: { duration_days: durationDays, grace_period_days: graceDays } }));
+      await load();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to update the subscription term.");
+    } finally {
+      setSavingPlanId(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,7 +74,7 @@ export function GlobalSubscriptionsDashboard() {
       <div className="global-admin-grid">
         <section className="panel-card global-admin-panel">
           <div className="global-admin-panel-heading"><div><span className="eyebrow">Plan catalogue</span><h2>Available subscription plans</h2></div></div>
-          {data.plans?.length ? <div className="global-admin-plan-list">{data.plans.map((plan) => <div className="global-admin-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.code} · {plan.duration_days} days · {plan.grace_period_days} grace days</small></div><div className="global-admin-plan-price">{kes(plan.amount)} <span>{plan.currency}</span></div><span className={plan.active ? "global-admin-status status-active" : "global-admin-status"}>{plan.active ? "Available" : "Inactive"}</span></div>)}</div> : <p className="global-admin-empty">No subscription plans have been configured.</p>}
+          {data.plans?.length ? <div className="global-admin-plan-list">{data.plans.map((plan) => <div className="global-admin-plan" key={plan.id}><div><strong>{plan.name}</strong><small>{plan.code}</small><div className="global-admin-plan-term"><label><span>Term days</span><input type="number" min="1" max="3650" value={planEdits[plan.id]?.duration_days ?? plan.duration_days} onChange={(event) => setPlanEdits((current) => ({ ...current, [plan.id]: { ...current[plan.id], duration_days: event.target.value } }))} disabled={savingPlanId === plan.id}/></label><label><span>Grace days</span><input type="number" min="0" max="90" value={planEdits[plan.id]?.grace_period_days ?? plan.grace_period_days} onChange={(event) => setPlanEdits((current) => ({ ...current, [plan.id]: { ...current[plan.id], grace_period_days: event.target.value } }))} disabled={savingPlanId === plan.id}/></label><button className="secondary-button" type="button" onClick={() => savePlanLifecycle(plan)} disabled={savingPlanId === plan.id}>{savingPlanId === plan.id ? "Saving…" : "Save term"}</button></div></div><div className="global-admin-plan-price">{kes(plan.amount)} <span>{plan.currency}</span></div><span className={plan.active ? "global-admin-status status-active" : "global-admin-status"}>{plan.active ? "Available" : "Inactive"}</span></div>)}</div> : <p className="global-admin-empty">No subscription plans have been configured.</p>}
         </section>
         <section className="panel-card global-admin-panel">
           <div className="global-admin-panel-heading"><div><span className="eyebrow">Catalogue status</span><h2>Plan availability</h2></div></div>
