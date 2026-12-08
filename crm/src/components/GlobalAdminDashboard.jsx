@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import "./global-admin-dashboard.css";
 
 const number = (value) => new Intl.NumberFormat().format(Number(value || 0));
 const money = (value) => new Intl.NumberFormat("en-KE", {
