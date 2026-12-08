@@ -37,6 +37,9 @@ class DriverController extends ChangeNotifier {
   int deliveryHistoryPage = 1;
   int deliveryHistoryLastPage = 1;
   bool loadingMoreDeliveryHistory = false;
+  Map<String, dynamic> earningsSummary = {};
+  List<Map<String, dynamic>> earningsRecords = [];
+  String? earningsWarning;
   Map<String, dynamic>? activeTransportRequest;
   String? reference;
   String? challengeId;
@@ -325,6 +328,25 @@ class DriverController extends ChangeNotifier {
       _refreshingRequests = false;
       notifyListeners();
     }
+  }
+
+  Future<void> loadEarnings() async {
+    if (isOfflineDemo) {
+      earningsSummary = {'gross_total': 0, 'commission_total': 0, 'net_total': 0, 'pending_review': 0, 'approved_unpaid': 0, 'paid_total': 0};
+      earningsRecords = [];
+      earningsWarning = null;
+      notifyListeners();
+      return;
+    }
+    try {
+      final response = await api.earnings();
+      earningsSummary = _map(response['summary']);
+      earningsRecords = _list(response['data']);
+      earningsWarning = null;
+    } catch (exception) {
+      earningsWarning = exception.toString().replaceFirst('Exception: ', '');
+    }
+    notifyListeners();
   }
 
   Future<void> loadDeliveryHistory({bool loadMore = false}) async {
@@ -2092,6 +2114,20 @@ class _HomePageState extends State<HomePage> {
                     icon: const Icon(Icons.history_rounded),
                     label: const Text('View completed delivery history'),
                   ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await controller.loadEarnings();
+                      if (!context.mounted) return;
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DriverEarningsPage(controller: controller),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('View earnings and payouts'),
+                  ),
                   const SizedBox(height: 22),
                   Row(
                     children: [
@@ -2332,6 +2368,102 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class DriverEarningsPage extends StatelessWidget {
+  const DriverEarningsPage({required this.controller, super.key});
+  final DriverController controller;
+
+  String _kes(dynamic value) {
+    final amount = double.tryParse(value?.toString() ?? '') ?? 0;
+    return 'KES ${amount.toStringAsFixed(2)}';
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFFF5F8F5),
+    appBar: AppBar(title: const Text('Earnings and payouts'), backgroundColor: Colors.white, foregroundColor: _ink),
+    body: AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final summary = controller.earningsSummary;
+        final records = controller.earningsRecords;
+        return RefreshIndicator(
+          onRefresh: controller.loadEarnings,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (controller.earningsWarning != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFFFE8C2), borderRadius: BorderRadius.circular(12)),
+                  child: Text(controller.earningsWarning!, style: const TextStyle(color: Color(0xFF744500))),
+                ),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE4EAE5))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Net earnings recorded', style: TextStyle(color: _muted, fontSize: 12)),
+                    const SizedBox(height: 5),
+                    Text(_kes(summary['net_total']), style: const TextStyle(color: _ink, fontSize: 27, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 6),
+                    Text('Gross ${_kes(summary['gross_total'])} · Commission ${_kes(summary['commission_total'])}', style: const TextStyle(color: _muted, fontSize: 11)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _DriverMetricCard(label: 'Pending review', value: _kes(summary['pending_review']), icon: Icons.hourglass_top_rounded)),
+                const SizedBox(width: 8),
+                Expanded(child: _DriverMetricCard(label: 'Approved unpaid', value: _kes(summary['approved_unpaid']), icon: Icons.pending_actions_rounded)),
+              ]),
+              const SizedBox(height: 8),
+              _DriverMetricCard(label: 'Paid out', value: _kes(summary['paid_total']), icon: Icons.check_circle_outline_rounded),
+              const SizedBox(height: 18),
+              const Text('Delivery earnings', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 17)),
+              const SizedBox(height: 10),
+              if (records.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                  child: const Text('No delivery earnings have been recorded yet. Completed jobs appear here after Finance records and reviews the fare.', textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+                )
+              else
+                ...records.map((record) {
+                  final status = record['status']?.toString() ?? 'pending_review';
+                  final date = DateTime.tryParse(record['completed_at']?.toString() ?? '');
+                  final label = status == 'paid' ? 'PAID' : status == 'approved' ? 'APPROVED · AWAITING PAYOUT' : 'PENDING FINANCE REVIEW';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE4EAE5))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Expanded(child: Text('Delivery #${record['transport_request_id']}', style: const TextStyle(color: _ink, fontWeight: FontWeight.w800))),
+                        Text(_kes(record['net_amount']), style: const TextStyle(color: _brand, fontWeight: FontWeight.w900)),
+                      ]),
+                      const SizedBox(height: 7),
+                      Text('${record['service_type'] == 'supplies' ? 'Farm supplies' : 'Livestock transport'} · ${date == null ? 'Date unavailable' : MaterialLocalizations.of(context).formatMediumDate(date.toLocal())}', style: const TextStyle(color: _muted, fontSize: 11)),
+                      const SizedBox(height: 8),
+                      Text(label, style: TextStyle(color: status == 'paid' ? const Color(0xFF27804B) : _muted, fontSize: 10, fontWeight: FontWeight.w900)),
+                      if (record['payout_reference'] != null) ...[
+                        const SizedBox(height: 5),
+                        Text('Payout reference: ${record['payout_reference']}', style: const TextStyle(color: _muted, fontSize: 11)),
+                      ],
+                      const SizedBox(height: 5),
+                      Text('Gross ${_kes(record['gross_amount'])} · Commission ${_kes(record['commission_amount'])}', style: const TextStyle(color: _muted, fontSize: 11)),
+                    ]),
+                  );
+                }),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _TransportRequestCard extends StatelessWidget {
