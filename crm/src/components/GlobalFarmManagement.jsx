@@ -131,7 +131,7 @@ export function GlobalFarmManagement() {
           {farms.map((farm) => <article className="panel-card global-farm-card" key={farm.id}>
             <div className="global-farm-card-top">
               <div><span className="global-farm-type">{farm.account_type || "Account type not specified"}</span><h2>{farm.name}</h2><p>{farm.location || "Location not provided"}{farm.organization_name ? ` · ${farm.organization_name}` : ""}</p></div>
-              <span className="global-farm-plan">{farm.subscription_plan || "No plan assigned"}</span>
+              <div className="global-farm-status-pills"><span className={`global-farm-status-pill verification-${farm.verification_status || "pending"}`}>Verification: {farm.verification_status || "pending"}</span><span className={`global-farm-status-pill account-${farm.account_status || "active"}`}>Account: {farm.account_status || "active"}</span><span className="global-farm-plan">{farm.subscription_plan || "No plan assigned"}</span></div>
             </div>
             <div className="global-farm-owner"><span className="eyebrow">Farm owner</span><strong>{farm.owner?.name || "Owner not linked"}</strong><span>{farm.owner?.email || "No owner email"}</span>{farm.owner?.phone && <span>{farm.owner.phone}</span>}</div>
             <div className="global-farm-activity">
