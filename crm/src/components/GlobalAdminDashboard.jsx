@@ -9,7 +9,7 @@ const money = (value) => new Intl.NumberFormat("en-KE", {
   maximumFractionDigits: 0,
 }).format(Number(value || 0));
 
-export function GlobalAdminDashboard() {
+export function GlobalAdminDashboard({ onOpenSubscriptions }) {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +52,7 @@ export function GlobalAdminDashboard() {
     <section className="global-admin-dashboard">
       <div className="global-admin-heading">
         <div><span className="eyebrow">Agricore · Platform administration</span><h1>Super Admin Overview</h1><p>Monitor the entire Agricore ecosystem from one workspace.</p></div>
-        <button className="primary-button" type="button" onClick={loadOverview} disabled={loading}>{loading ? "Refreshing..." : "Refresh overview"}</button>
+        <div className="global-admin-actions"><button className="secondary-button" type="button" onClick={onOpenSubscriptions}>Manage subscriptions</button><button className="primary-button" type="button" onClick={loadOverview} disabled={loading}>{loading ? "Refreshing..." : "Refresh overview"}</button></div>
       </div>
 
       <div className="global-admin-kpis">
