@@ -91,3 +91,5 @@ No production migration, environment change or deployment has been performed.
 - A paid plan that is deactivated after a customer has paid can still be confirmed against that verified payment. An inactive plan cannot be newly selected without a matching paid transaction.
 - After the previous grace period has ended, old successful payments are excluded from the next term; paid plans require a new payment, while a free plan starts a fresh configured term.
 - Final QA must cover catalogue price/currency/active-state changes between payment initiation and confirmation, multiple plan payments in one term, and free-plan renewal after grace expiry.
+
+- Subscription plan codes are now immutable once a farm is assigned to the plan or a payment references it; the CRM can deactivate a plan without breaking historical payment and farm references.
