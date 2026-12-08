@@ -123,6 +123,9 @@ class SupplierProductOrderController extends Controller
             if ($next === 'completed') {
                 abort_unless($linkedTransport !== null && $linkedTransport->status === 'completed', 409, 'The linked driver delivery must be completed before closing this supplier order.');
             }
+            if ($previous === 'accepted' && $next === 'cancelled') {
+                abort_unless(! $lockedOrder->payments()->where('status', 'paid')->exists(), 409, 'This order has a verified payment. A refund workflow is required before cancellation.');
+            }
             if ($next === 'cancelled' && $linkedTransport !== null) {
                 abort_unless($linkedTransport->status === 'cancelled', 409, 'Cancel the linked transport request before cancelling this accepted order.');
             }
