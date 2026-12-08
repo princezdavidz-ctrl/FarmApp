@@ -49,7 +49,7 @@ export function GlobalAdminDashboard({ onOpenSubscriptions, onOpenFarms }) {
   ];
 
   return (
-    <section className="global-admin-dashboard" aria-labelledby="global-admin-title">
+    <section className="global-admin-dashboard" aria-labelledby="global-admin-title" aria-busy={loading}>
       <div className="global-admin-heading">
         <div><span className="eyebrow">Agricore · Platform administration</span><h1 id="global-admin-title">Super Admin Overview</h1><p>Monitor the entire Agricore ecosystem from one workspace.</p></div>
         <div className="global-admin-actions"><button className="secondary-button" type="button" onClick={onOpenFarms}>Manage farms</button><button className="secondary-button" type="button" onClick={onOpenSubscriptions}>Manage subscriptions</button><button className="primary-button" type="button" onClick={loadOverview} disabled={loading}>{loading ? "Refreshing..." : "Refresh overview"}</button></div>
