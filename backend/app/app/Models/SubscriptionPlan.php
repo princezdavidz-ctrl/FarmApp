@@ -16,6 +16,8 @@ class SubscriptionPlan extends Model
         'amount',
         'currency',
         'pig_limit',
+        'duration_days',
+        'grace_period_days',
         'active',
     ];
 
@@ -24,6 +26,8 @@ class SubscriptionPlan extends Model
         return [
             'amount' => 'decimal:2',
             'pig_limit' => 'integer',
+            'duration_days' => 'integer',
+            'grace_period_days' => 'integer',
             'active' => 'boolean',
         ];
     }
