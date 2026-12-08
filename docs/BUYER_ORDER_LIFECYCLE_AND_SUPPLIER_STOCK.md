@@ -6,7 +6,7 @@
 - When a farm accepts a pending pig request, the backend locks the listing and inquiry in a database transaction, verifies the remaining listing quantity, and deducts the requested quantity.
 - A request that cannot be fulfilled from the remaining quantity is rejected with a conflict response; no partial acceptance occurs.
 - A farm may decline a pending request without changing stock.
-- If a farm cancels an already accepted request by changing it to rejected, the previously reserved quantity is returned to the listing.
+- If a farm cancels an already accepted request by changing it to rejected, the previously reserved quantity is returned to the listing. A reservation marker prevents historical accepted requests (created before this stock-reservation workflow) from incorrectly restoring stock.
 - Accepted requests may be completed. Rejected and completed requests are terminal.
 - Repeating the current status is idempotent and does not reserve or release stock twice.
 - Purchase request unit price and currency are snapshotted at request time so later listing edits do not rewrite the buyer's historical estimate.
