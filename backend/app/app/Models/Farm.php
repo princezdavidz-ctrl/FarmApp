@@ -24,6 +24,9 @@ class Farm extends Model
         'piglet_groups',
         'pregnant_pig_count',
         'subscription_plan',
+        'subscription_started_at',
+        'subscription_expires_at',
+        'subscription_grace_ends_at',
         'farming_type',
         'production_types',
         'account_type',
@@ -43,6 +46,9 @@ class Farm extends Model
             'production_types' => 'array',
             'verification_reviewed_at' => 'datetime',
             'account_status_changed_at' => 'datetime',
+            'subscription_started_at' => 'datetime',
+            'subscription_expires_at' => 'datetime',
+            'subscription_grace_ends_at' => 'datetime',
         ];
     }
 
