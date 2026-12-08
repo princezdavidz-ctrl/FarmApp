@@ -190,7 +190,7 @@ class SupplierProductOrderController extends Controller
         $phone = $this->normalizeKenyanPhone($data['phone']);
         abort_unless($phone !== null, 422, 'Enter a valid Kenyan M-Pesa phone number.');
 
-        $payment = DB::transaction(function () use ($order, $buyer, $request, $phone): BuyerOrderPayment {
+        [$payment, $existingAttempt] = DB::transaction(function () use ($order, $buyer, $request, $phone): array {
             $lockedOrder = SupplierProductOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             abort_unless((int) $lockedOrder->buyer_id === (int) $buyer->id, 404);
             abort_unless($lockedOrder->status === 'accepted', 409, 'The supplier must accept the order before payment.');
@@ -202,10 +202,10 @@ class SupplierProductOrderController extends Controller
                 ->latest()
                 ->first();
             if ($existing !== null) {
-                return $existing;
+                return [$existing, true];
             }
 
-            return BuyerOrderPayment::query()->create([
+            $created = BuyerOrderPayment::query()->create([
                 'supplier_product_order_id' => $lockedOrder->id,
                 'buyer_user_id' => $request->user()->id,
                 'amount' => $lockedOrder->unit_price * $lockedOrder->quantity,
@@ -213,9 +213,10 @@ class SupplierProductOrderController extends Controller
                 'phone' => $phone,
                 'status' => 'pending',
             ]);
+            return [$created, false];
         });
 
-        if ($payment->status !== 'pending' || $payment->checkout_request_id !== null) {
+        if ($existingAttempt) {
             return response()->json([
                 'payment' => $this->paymentData($payment),
                 'message' => 'A payment attempt is already pending. Check its status before trying again.',
@@ -276,11 +277,6 @@ class SupplierProductOrderController extends Controller
         if (str_starts_with($normalized, '0')) $normalized = '254'.substr($normalized, 1);
         if (str_starts_with($normalized, '7') || str_starts_with($normalized, '1')) $normalized = '254'.$normalized;
         return preg_match('/^254[17]\\d{8}$/', $normalized) ? $normalized : null;
-    }
-
-    private function paymentData(BuyerOrderPayment $payment): array
-    {
-        return ['id' => (string) $payment->id, 'status' => $payment->status, 'amount' => (float) $payment->amount, 'currency' => $payment->currency, 'receipt' => $payment->mpesa_receipt, 'paid_at' => $payment->paid_at?->toIso8601String()];
     }
 
     private function supplierProfileFor(Request $request): SupplierProfile
