@@ -150,4 +150,34 @@ class CrmAdminApiTest extends TestCase
             ->getJson('/api/v1/crm/admin/overview')
             ->assertForbidden();
     }
+
+    public function test_global_admin_can_view_platform_subscription_assignments(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $admin->forceFill(['is_global_crm_admin' => true])->save();
+        $farm = Farm::create([
+            'name' => 'Subscription Demo Farm',
+            'account_type' => 'individual',
+            'location' => 'Nakuru',
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/subscriptions')
+            ->assertOk()
+            ->assertJsonPath('data.summary.farms_total', 1)
+            ->assertJsonPath('data.summary.farms_with_plan', 0)
+            ->assertJsonPath('data.summary.farms_without_plan', 1)
+            ->assertJsonPath('data.farms.0.farm_id', (string) $farm->id)
+            ->assertJsonPath('data.farms.0.assignment_status', 'unassigned')
+            ->assertJsonPath('data.farms.0.paid_amount_kes', 0);
+    }
+
+    public function test_farm_admin_cannot_view_platform_subscription_assignments(): void
+    {
+        $farmAdmin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+
+        $this->actingAs($farmAdmin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/subscriptions')
+            ->assertForbidden();
+    }
 }
