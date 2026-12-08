@@ -49,6 +49,8 @@ class _BillingPageState extends ConsumerState<BillingPage> {
       planCode: farm.subscriptionPlan,
       farmName: farm.name,
       payments: payments,
+      subscriptionExpiresAt: farm.subscriptionExpiresAt,
+      subscriptionGraceEndsAt: farm.subscriptionGraceEndsAt,
     );
   }
 
@@ -108,6 +110,8 @@ class _BillingPageState extends ConsumerState<BillingPage> {
                 plan: data.plan,
                 planCode: data.planCode,
                 latestPayment: data.payments.firstOrNull,
+                subscriptionExpiresAt: data.subscriptionExpiresAt,
+                subscriptionGraceEndsAt: data.subscriptionGraceEndsAt,
                 onChangePlan: () => context.go(AppRoutes.subscription),
               ),
               const SizedBox(height: 24),
@@ -140,12 +144,16 @@ class _BillingData {
     required this.planCode,
     required this.farmName,
     required this.payments,
+    required this.subscriptionExpiresAt,
+    required this.subscriptionGraceEndsAt,
   });
 
   final Map<String, dynamic>? plan;
   final String? planCode;
   final String farmName;
   final List<Map<String, dynamic>> payments;
+  final DateTime? subscriptionExpiresAt;
+  final DateTime? subscriptionGraceEndsAt;
 }
 
 class _CurrentPlanCard extends StatelessWidget {
@@ -153,12 +161,16 @@ class _CurrentPlanCard extends StatelessWidget {
     required this.plan,
     required this.planCode,
     required this.latestPayment,
+    required this.subscriptionExpiresAt,
+    required this.subscriptionGraceEndsAt,
     required this.onChangePlan,
   });
 
   final Map<String, dynamic>? plan;
   final String? planCode;
   final Map<String, dynamic>? latestPayment;
+  final DateTime? subscriptionExpiresAt;
+  final DateTime? subscriptionGraceEndsAt;
   final VoidCallback onChangePlan;
 
   @override
@@ -169,6 +181,14 @@ class _CurrentPlanCard extends StatelessWidget {
     final currency = plan?['currency']?.toString() ?? 'KES';
     final latestStatus = latestPayment?['status']?.toString();
     final latestStatusColor = _paymentStatusColor(latestStatus);
+    final now = DateTime.now();
+    final subscriptionStatus = subscriptionExpiresAt == null
+        ? 'Legacy subscription · no expiry recorded'
+        : now.isBefore(subscriptionExpiresAt!)
+            ? 'Active · expires ${_formatBillingDate(subscriptionExpiresAt!)}'
+            : subscriptionGraceEndsAt != null && now.isBefore(subscriptionGraceEndsAt!)
+                ? 'Grace period · renew by ${_formatBillingDate(subscriptionGraceEndsAt!)}'
+                : 'Expired · renew to restore farm updates';
 
     return Card(
       color: AppColors.primaryContainer,
@@ -211,6 +231,8 @@ class _CurrentPlanCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            const SizedBox(height: 8),
+            Text(subscriptionStatus, style: Theme.of(context).textTheme.bodyMedium),
             if (description != null && description.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(description, maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -298,6 +320,10 @@ class _PaymentTile extends StatelessWidget {
       '${date.day.toString().padLeft(2, '0')}/'
       '${date.month.toString().padLeft(2, '0')}/${date.year}';
 }
+
+String _formatBillingDate(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}/'
+    '${date.month.toString().padLeft(2, '0')}/${date.year}';
 
 Color _paymentStatusColor(String? status) => switch (status?.toLowerCase()) {
   'paid' => AppColors.success,
