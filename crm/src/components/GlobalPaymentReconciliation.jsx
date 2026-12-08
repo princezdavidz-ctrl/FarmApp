@@ -15,6 +15,8 @@ const initialResolution = {
 
 export function GlobalPaymentReconciliation() {
   const [items, setItems] = useState([]);
+  const [callbackEvents, setCallbackEvents] = useState([]);
+  const [eventSummary, setEventSummary] = useState({ received: 0, retryable_failures: 0, manual_review: 0, paid: 0 });
   const [summary, setSummary] = useState({ pending: 0, failed: 0, paid: 0 });
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [status, setStatus] = useState("pending");
@@ -30,9 +32,17 @@ export function GlobalPaymentReconciliation() {
     setLoading(true);
     setError("");
     try {
-      const response = await api.get("/crm/admin/payment-reconciliation", {
-        params: { status, search: search || undefined, page, per_page: 25 },
-      });
+      const [response, eventResponse] = await Promise.all([
+        api.get("/crm/admin/payment-reconciliation", {
+          params: { status, search: search || undefined, page, per_page: 25 },
+        }),
+        api.get("/crm/admin/mpesa-callback-events", {
+          params: { outcome: "all", search: search || undefined, per_page: 10 },
+        }),
+      ]);
+      const eventPayload = eventResponse.data?.data || {};
+      setCallbackEvents(eventPayload.items || []);
+      setEventSummary(eventPayload.summary || { received: 0, retryable_failures: 0, manual_review: 0, paid: 0 });
       const payload = response.data?.data || {};
       setItems(payload.items || []);
       setMeta(payload.meta || { current_page: 1, last_page: 1, total: 0 });
@@ -86,6 +96,35 @@ export function GlobalPaymentReconciliation() {
         <article className="panel-card global-admin-kpi"><span>Failed</span><strong>{summary.failed}</strong><small>Provider rejection or audited resolution</small></article>
         <article className="panel-card global-admin-kpi"><span>Paid</span><strong>{summary.paid}</strong><small>Settled through verified payment flow</small></article>
       </div>
+
+      <section className="panel-card global-payment-panel">
+        <div className="global-admin-heading">
+          <div><h2>M-Pesa callback activity</h2><p>Authenticated callback events, verification failures, duplicate deliveries and settlement outcomes. Raw callback payloads are not stored.</p></div>
+        </div>
+        <div className="global-admin-kpis">
+          <article className="panel-card global-admin-kpi"><span>Callbacks received</span><strong>{eventSummary.received}</strong></article>
+          <article className="panel-card global-admin-kpi"><span>Verification retries</span><strong>{eventSummary.retryable_failures}</strong></article>
+          <article className="panel-card global-admin-kpi"><span>Manual review</span><strong>{eventSummary.manual_review}</strong></article>
+          <article className="panel-card global-admin-kpi"><span>Settled callbacks</span><strong>{eventSummary.paid}</strong></article>
+        </div>
+        {callbackEvents.length === 0 ? <div className="global-admin-empty">No callback events match this search.</div> : (
+          <div className="global-payment-list">
+            {callbackEvents.map((event) => <article className="global-payment-record" key={event.id}>
+              <div className="global-payment-record-heading">
+                <div><strong>{event.event_type.replaceAll("_", " ")}</strong><span>{event.payment_type || "Unmatched payment"}{event.payment_id ? ` · Payment #${event.payment_id}` : ""}</span></div>
+                <span className={`global-payment-status status-${event.outcome}`}>{event.outcome.replaceAll("_", " ")}</span>
+              </div>
+              <div className="global-payment-details">
+                <div><small>Recorded</small><strong>{event.created_at ? new Date(event.created_at).toLocaleString() : "Unknown"}</strong></div>
+                <div><small>Provider result</small><strong>{event.provider_result_code ?? "Not available"}</strong></div>
+                <div><small>Receipt</small><strong>{event.receipt_reference || "Not recorded"}</strong></div>
+                <div><small>Checkout reference</small><strong>{event.checkout_request_id || "Not matched"}</strong></div>
+              </div>
+              <p className="global-payment-description">{event.message}</p>
+            </article>)}
+          </div>
+        )}
+      </section>
 
       <section className="panel-card global-payment-panel">
         <div className="global-payment-toolbar">
