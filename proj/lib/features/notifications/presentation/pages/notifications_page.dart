@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/routes/app_routes.dart';
 import '../../data/notifications_api.dart';
 import '../providers/notifications_provider.dart';
 
@@ -37,10 +39,15 @@ class NotificationsPage extends ConsumerWidget {
                   itemBuilder: (context, index) => _NotificationTile(
                     notification: items[index],
                     onOpen: () async {
-                      if (items[index].isRead) return;
-                      await ref
-                          .read(notificationsProvider.notifier)
-                          .markAsRead(items[index].id);
+                      if (!items[index].isRead) {
+                        await ref
+                            .read(notificationsProvider.notifier)
+                            .markAsRead(items[index].id);
+                      }
+                      if (items[index].actionRoute == AppRoutes.billing &&
+                          context.mounted) {
+                        context.go(AppRoutes.billing);
+                      }
                     },
                   ),
                 ),
