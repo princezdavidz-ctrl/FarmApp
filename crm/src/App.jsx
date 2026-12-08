@@ -1664,6 +1664,8 @@ function App() {
                     ? "Farm-owner prospects"
                     : activeView === "registered-buyers"
                       ? "Registered buyers"
+                      : activeView === "global-farms"
+                        ? "Farm management"
                     : "Customers"}
             </h1>
           </div>
