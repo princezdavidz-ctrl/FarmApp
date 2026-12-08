@@ -113,6 +113,38 @@ class TransportRequestController extends Controller
         ]);
     }
 
+    public function driverHistory(Request $request): JsonResponse
+    {
+        $driver = $this->activeDriver($request);
+        $base = TransportRequest::query()->where('driver_profile_id', $driver->id);
+        $completed = (clone $base)->where('status', 'completed');
+        $totalCompleted = (clone $completed)->count();
+        $lastThirtyDays = (clone $completed)->where('completed_at', '>=', now()->subDays(30))->count();
+        $activeCount = (clone $base)->whereIn('status', ['accepted', 'in_transit', 'arrived'])->count();
+
+        $history = (clone $completed)
+            ->with(['requester:id,name,phone'])
+            ->latest('completed_at')
+            ->paginate(20);
+
+        return response()->json([
+            'summary' => [
+                'completed_deliveries' => $totalCompleted,
+                'completed_last_30_days' => $lastThirtyDays,
+                'active_deliveries' => $activeCount,
+            ],
+            'data' => $history->getCollection()
+                ->map(fn (TransportRequest $item): array => $this->requestData($item))
+                ->values(),
+            'meta' => [
+                'current_page' => $history->currentPage(),
+                'last_page' => $history->lastPage(),
+                'per_page' => $history->perPage(),
+                'total' => $history->total(),
+            ],
+        ]);
+    }
+
     public function accept(Request $request, TransportRequest $transportRequest): JsonResponse
     {
         $driver = $this->activeDriver($request);
