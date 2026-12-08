@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SupplierProductOrder extends Model
 {
@@ -40,6 +41,11 @@ class SupplierProductOrder extends Model
     public function transportRequest(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(TransportRequest::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BuyerOrderPayment::class);
     }
 
     public function buyer(): BelongsTo
