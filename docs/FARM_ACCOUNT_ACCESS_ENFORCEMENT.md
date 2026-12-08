@@ -73,3 +73,12 @@ No production migration, environment change or deployment has been performed.
 - CRM subscription reporting now exposes active, grace, expired and legacy counts, plus each farm's expiry and grace-end dates. Plan catalogue displays term and grace duration.
 - No production migration or deployment has been run. The new migration must be reviewed and backed up before applying to Neon.
 - Final QA must cover payment callback idempotency, early renewal, grace-window renewal, post-grace renewal, plan changes, free plans, read-only access after expiry, recovery routes, and the independence of administrative suspension from billing expiry.
+
+
+## Immutable subscription payment terms
+
+- Each new farm M-Pesa payment snapshots the plan's duration and grace-period days at initiation.
+- The verified callback applies those saved values, so later CRM edits to the plan catalogue cannot change the term attached to an already-initiated payment.
+- Historical payments retain nullable snapshot columns and use the legacy plan-catalogue fallback when their callback is processed.
+- Farm billing history and CRM subscription reporting expose the saved term values for reconciliation.
+- Final QA must cover a plan edit between payment initiation and callback, as well as callback retries and historical payment rows.
