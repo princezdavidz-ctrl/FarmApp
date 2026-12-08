@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Complete Your Subscription'), findsOneWidget);
-    expect(find.text('M-Pesa'), findsOneWidget);
+    expect(find.text('M-PESA'), findsOneWidget);
     expect(find.text('Airtel Money'), findsOneWidget);
     expect(find.text('Bank transfer'), findsOneWidget);
     expect(find.text('Proceed'), findsOneWidget);
