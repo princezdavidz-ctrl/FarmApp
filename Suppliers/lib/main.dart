@@ -42,6 +42,8 @@ class AppController extends ChangeNotifier {
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> products = [];
   List<Map<String, dynamic>> transportRequests = [];
+  List<Map<String, dynamic>> supplierOrders = [];
+  DateTime? supplierOrdersUpdatedAt;
   Map<String, dynamic>? editingProduct;
   String? applicationReference;
   String? challengeId;
@@ -321,7 +323,25 @@ class AppController extends ChangeNotifier {
     await _run(() async {
       await api.createTransportRequest(data);
       transportRequests = await api.transportRequests();
+      supplierOrders = await api.supplierOrders();
       transportRequestsUpdatedAt = DateTime.now();
+      supplierOrdersUpdatedAt = DateTime.now();
+    });
+  }
+
+  Future<void> refreshSupplierOrders() async {
+    await _run(() async {
+      supplierOrders = await api.supplierOrders();
+      supplierOrdersUpdatedAt = DateTime.now();
+    });
+  }
+
+  Future<void> updateSupplierOrderStatus(String id, String status) async {
+    await _run(() async {
+      await api.updateSupplierOrderStatus(id, status);
+      supplierOrders = await api.supplierOrders();
+      supplierOrdersUpdatedAt = DateTime.now();
+      products = await api.products();
     });
   }
 
@@ -413,7 +433,9 @@ class AppController extends ChangeNotifier {
         if (hasActiveSubscription) {
           products = await api.products();
           transportRequests = await api.transportRequests();
+          supplierOrders = await api.supplierOrders();
           transportRequestsUpdatedAt = DateTime.now();
+          supplierOrdersUpdatedAt = DateTime.now();
           page = AppPage.home;
           _startTransportPolling();
         } else {
@@ -1173,6 +1195,7 @@ class _SupplierShellState extends State<SupplierShell> {
     final pages = <Widget>[
       HomePage(controller: widget.controller),
       SupplierProductsPage(controller: widget.controller),
+      SupplierOrdersPage(controller: widget.controller),
       SupplierTransportPage(controller: widget.controller),
       ProfilePage(controller: widget.controller),
     ];
@@ -1193,6 +1216,11 @@ class _SupplierShellState extends State<SupplierShell> {
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
             label: 'Products',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.shopping_bag_outlined),
+            selectedIcon: Icon(Icons.shopping_bag),
+            label: 'Orders',
           ),
           NavigationDestination(
             icon: Icon(Icons.local_shipping_outlined),
