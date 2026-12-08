@@ -162,3 +162,45 @@ a CRM exception view before external alert delivery is enabled.
 - Time display handles null timestamps and long-running pending records.
 - Provider callback failures, callback retries, and receipt collisions remain visible in
   operational logs without storing raw callback payloads, OTPs, credentials, or access tokens.
+
+
+## Durable M-Pesa callback event ledger
+
+Migration `2026_12_08_000005_create_mpesa_callback_events_table.php` adds a privacy-minimised
+callback event ledger. The callback handler records authenticated callback receipt, unmatched
+checkout references, duplicate callbacks for settled payments, provider verification failures,
+verification mismatches, invalid success metadata, verified provider declines, receipt
+collisions, unique-registry claim conflicts, and successful settlement.
+
+The global CRM Payment Reconciliation workspace displays the latest callback events and
+summary counts for received callbacks, retryable verification failures, manual-review events,
+and settled callbacks. Global administrators can search the event list using checkout
+references, receipt references, event types/messages, and numeric payment IDs.
+
+The ledger deliberately does not store raw callback payloads, callback tokens, payer
+credentials, OTPs, or unfiltered provider messages. Stored messages are fixed application
+descriptions. Receipt references and checkout identifiers are retained to support transaction
+investigation and must remain restricted to global CRM administrators.
+
+Callback-event persistence is best-effort: if the ledger write fails, the payment callback
+processing path continues and an application error is logged. This avoids making settlement
+availability depend on the monitoring table. Consequently, the application log remains a
+secondary diagnostic source until operational monitoring confirms ledger health.
+
+### Final QA additions
+
+- Callback events are recorded only after callback-token authentication and basic callback
+  shape validation.
+- Unknown checkout references create an unmatched event without exposing callback payloads.
+- Provider verification failure is recorded and still returns a retryable response.
+- A callback that does not match provider verification is rejected and recorded.
+- Duplicate callbacks for already-paid payments are recorded without changing settlement.
+- Receipt collisions and unique-registry conflicts create manual-review events.
+- Successful verified settlement creates a paid event in the same database transaction as
+  payment settlement.
+- CRM callback-event endpoint is restricted to global CRM administrators.
+- Search and pagination cover event type, outcome, checkout reference, receipt reference,
+  and payment ID.
+- Event-ledger write failure does not prevent verified payment processing.
+- Retention, indexing growth, and scheduled archival policy must be decided before prolonged
+  high-volume production use. No retention deletion job is included in this change.
