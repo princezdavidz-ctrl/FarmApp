@@ -89,6 +89,16 @@ class SupplierApi {
     Map<String, dynamic> data,
   ) => _patch('/animal-suppliers/products/$id', data);
 
+  Future<List<Map<String, dynamic>>> supplierOrders() async {
+    final response = await _get('/animal-suppliers/orders');
+    return _mapList(response['data']);
+  }
+
+  Future<Map<String, dynamic>> updateSupplierOrderStatus(
+    String id,
+    String status,
+  ) => _patch('/animal-suppliers/orders/$id/status', {'status': status});
+
   Future<List<Map<String, dynamic>>> transportRequests() async {
     final response = await _get('/animal-suppliers/transport-requests');
     return _mapList(response['data']);
