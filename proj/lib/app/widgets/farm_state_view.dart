@@ -75,9 +75,11 @@ class FarmStateView extends StatelessWidget {
       );
     }
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
+    return Semantics(
+      liveRegion: true,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
           child: Column(
@@ -114,6 +116,7 @@ class FarmStateView extends StatelessWidget {
                 action!,
               ],
             ],
+          ),
           ),
         ),
       ),
