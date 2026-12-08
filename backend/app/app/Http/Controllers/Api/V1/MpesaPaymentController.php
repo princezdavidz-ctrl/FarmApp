@@ -224,6 +224,34 @@ class MpesaPaymentController extends Controller
                 return;
             }
 
+            // Safaricom receipts are global transaction identifiers. The individual
+            // payment tables have their own unique indexes, so also guard against a
+            // receipt being attached to a different Agricore product payment.
+            $otherPaymentModels = collect([
+                Payment::class,
+                VeterinaryPayment::class,
+                DriverPayment::class,
+                SupplierPayment::class,
+            ])->reject(fn (string $model): bool => $model === $payment::class);
+
+            $receiptAlreadyUsed = $otherPaymentModels->contains(
+                fn (string $model): bool => $model::query()->where('mpesa_receipt', $receipt)->exists()
+            );
+
+            if ($receiptAlreadyUsed) {
+                $lockedPayment->update([
+                    'status' => 'pending',
+                    'result_description' => 'Safaricom receipt reference is already associated with another Agricore payment. Support reconciliation is required.',
+                ]);
+                Log::critical('M-Pesa receipt collision detected across Agricore payment types.', [
+                    'payment_id' => $lockedPayment->id,
+                    'payment_type' => class_basename($lockedPayment),
+                    'receipt' => $receipt,
+                ]);
+
+                return;
+            }
+
             $lockedPayment->update([
                 'status' => 'paid',
                 'mpesa_receipt' => $receipt,
