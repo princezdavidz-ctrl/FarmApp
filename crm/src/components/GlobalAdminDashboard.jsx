@@ -45,7 +45,7 @@ export function GlobalAdminDashboard() {
     { label: "Registered farms", value: number(overview.farms?.total), detail: `${number(overview.farms?.individual)} individual · ${number(overview.farms?.corporate)} corporate` },
     { label: "Registered users", value: number(overview.users?.total), detail: `${number(overview.users?.new_last_30_days)} joined in the last 30 days` },
     { label: "Marketplace buyers", value: number(overview.marketplace?.buyers), detail: `${number(overview.marketplace?.orders)} total orders` },
-    { label: "Revenue collected", value: money(overview.payments?.collected), detail: `${number(overview.payments?.pending)} payments pending` },
+    { label: "Revenue collected", value: money(overview.payments?.collected_kes), detail: `${number(overview.payments?.pending)} payments pending` },
   ];
 
   return (
