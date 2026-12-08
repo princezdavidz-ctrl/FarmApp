@@ -177,6 +177,72 @@ class CrmAdminController extends Controller
         ])]);
     }
 
+    public function farmDirectory(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $filters = $request->validate([
+            'search' => ['sometimes', 'string', 'max:255'],
+            'account_type' => ['sometimes', 'nullable', Rule::in(['individual', 'corporate'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $farms = Farm::query()
+            ->with(['users' => fn ($query) => $query
+                ->where('users.role', 'farmOwner')
+                ->select('users.id', 'users.name', 'users.email', 'users.phone')])
+            ->withCount(['users', 'animals', 'cropPlots', 'customerOrders'])
+            ->when(! empty($filters['account_type']), fn ($query) => $query->where('account_type', $filters['account_type']))
+            ->when(! empty($filters['search']), function ($query) use ($filters): void {
+                $term = trim($filters['search']);
+                $query->where(function ($search) use ($term): void {
+                    $search->where('name', 'like', "%{$term}%")
+                        ->orWhere('location', 'like', "%{$term}%")
+                        ->orWhere('organization_name', 'like', "%{$term}%")
+                        ->orWhereHas('users', fn ($owners) => $owners
+                            ->where('users.role', 'farmOwner')
+                            ->where(function ($ownerSearch) use ($term): void {
+                                $ownerSearch->where('name', 'like', "%{$term}%")
+                                    ->orWhere('email', 'like', "%{$term}%");
+                            }));
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate($filters['per_page'] ?? 25);
+
+        return response()->json([
+            'data' => $farms->getCollection()->map(fn (Farm $farm): array => [
+                'id' => (string) $farm->id,
+                'name' => $farm->name,
+                'location' => $farm->location,
+                'account_type' => $farm->account_type,
+                'organization_name' => $farm->organization_name,
+                'farming_type' => $farm->farming_type,
+                'production_types' => $farm->production_types ?? [],
+                'subscription_plan' => $farm->subscription_plan,
+                'registered_at' => $farm->created_at?->toIso8601String(),
+                'owner' => $farm->users->first() ? [
+                    'id' => (string) $farm->users->first()->id,
+                    'name' => $farm->users->first()->name,
+                    'email' => $farm->users->first()->email,
+                    'phone' => $farm->users->first()->phone,
+                ] : null,
+                'activity' => [
+                    'members' => (int) $farm->users_count,
+                    'animals' => (int) $farm->animals_count,
+                    'crop_plots' => (int) $farm->crop_plots_count,
+                    'orders' => (int) $farm->customer_orders_count,
+                ],
+            ])->values(),
+            'meta' => [
+                'current_page' => $farms->currentPage(),
+                'last_page' => $farms->lastPage(),
+                'per_page' => $farms->perPage(),
+                'total' => $farms->total(),
+            ],
+        ]);
+    }
+
     public function prospects(Request $request): JsonResponse
     {
         $this->authorizeGlobal($request);
