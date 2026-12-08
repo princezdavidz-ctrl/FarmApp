@@ -538,7 +538,22 @@ class _FarmAppSupplierAppState extends State<FarmAppSupplierApp> {
           const Positioned.fill(
             child: ColoredBox(
               color: Color(0x44000000),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Updating your supplier workspace…',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         if (error != null && error.isNotEmpty)
