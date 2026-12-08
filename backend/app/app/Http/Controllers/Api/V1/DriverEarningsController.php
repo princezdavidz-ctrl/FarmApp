@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\CrmAuditLog;
+use App\Models\DriverEarningAudit;
 use App\Models\DriverEarning;
 use App\Models\DriverProfile;
 use App\Models\TransportRequest;
@@ -134,11 +134,11 @@ class DriverEarningsController extends Controller
             ]);
         });
 
-        CrmAuditLog::query()->create([
-            'user_id' => $request->user()->id,
-            'action' => 'driver_earning_recorded',
-            'module' => 'driver_finance',
-            'metadata' => ['earning_id' => $earning->id, 'transport_request_id' => $transportRequest->id, 'gross_amount' => $gross, 'commission_amount' => $commission, 'net_amount' => $earning->net_amount],
+        DriverEarningAudit::query()->create([
+            'driver_earning_id' => $earning->id,
+            'actor_user_id' => $request->user()->id,
+            'action' => 'earning_recorded',
+            'metadata' => ['transport_request_id' => $transportRequest->id, 'gross_amount' => $gross, 'commission_amount' => $commission, 'net_amount' => $earning->net_amount],
         ]);
 
         return response()->json(['earning' => $this->earningData($earning)], 201);
@@ -153,7 +153,7 @@ class DriverEarningsController extends Controller
             $locked->update(['status' => 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
             return $locked->fresh();
         });
-        CrmAuditLog::query()->create(['user_id' => $request->user()->id, 'action' => 'driver_earning_approved', 'module' => 'driver_finance', 'metadata' => ['earning_id' => $updated->id, 'net_amount' => $updated->net_amount]]);
+        DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_approved', 'metadata' => ['net_amount' => $updated->net_amount]]);
         return response()->json(['earning' => $this->earningData($updated)]);
     }
 
@@ -176,7 +176,7 @@ class DriverEarningsController extends Controller
             ]);
             return $locked->fresh();
         });
-        CrmAuditLog::query()->create(['user_id' => $request->user()->id, 'action' => 'driver_earning_marked_paid', 'module' => 'driver_finance', 'metadata' => ['earning_id' => $updated->id, 'payout_reference' => $updated->payout_reference, 'net_amount' => $updated->net_amount]]);
+        DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_marked_paid', 'metadata' => ['payout_reference' => $updated->payout_reference, 'net_amount' => $updated->net_amount]]);
         return response()->json(['earning' => $this->earningData($updated)]);
     }
 
