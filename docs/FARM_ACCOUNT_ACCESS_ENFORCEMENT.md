@@ -205,3 +205,37 @@ secondary diagnostic source until operational monitoring confirms ledger health.
 - Event-ledger write failure does not prevent verified payment processing.
 - Retention, indexing growth, and scheduled archival policy must be decided before prolonged
   high-volume production use. No retention deletion job is included in this change.
+
+
+## Internal M-Pesa operational alert rules
+
+The global CRM callback activity endpoint evaluates recent event counts and returns advisory
+alerts alongside the callback ledger. The CRM renders these alerts inside Payment
+Reconciliation; no email, SMS, WhatsApp, push notification, or external paging action is
+performed.
+
+Current initial thresholds:
+
+| Condition | Severity | Trigger |
+|---|---|---|
+| Provider verification failures | Critical | 5 or more in 15 minutes |
+| Provider verification failures | Warning | 5 or more in one hour, when the critical threshold is not met |
+| Receipt collision / unique receipt claim conflict | Critical | 1 or more in one hour |
+| Callback verification rejections | Warning | 3 or more in one hour |
+
+Alerts include a recommended operator action. They are advisory only: they do not alter payment
+status, retry provider requests, resolve payments, or activate subscriptions. Thresholds are
+initial operational defaults and should be tuned against real production callback volume before
+external alert delivery is considered.
+
+### Final QA additions
+
+- Alert windows use the application timezone and current server time consistently.
+- Threshold boundaries trigger at the configured count and do not trigger below it.
+- A 15-minute verification-failure spike takes precedence over the lower-severity one-hour
+  verification warning.
+- Receipt collisions trigger critical review without changing the payment outcome.
+- Alerts disappear after their event counts leave the evaluation window.
+- CRM displays severity, count, time window, and recommended action accessibly.
+- Alert evaluation is read-only and does not issue provider requests or payment mutations.
+- External notification integrations remain disabled.
