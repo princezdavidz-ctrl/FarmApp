@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\Farm;
-use App\\Models\\FarmNotification;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\Farm;
+use App\Models\FarmNotification;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class SendSubscriptionRenewalReminders extends Command
 {
@@ -27,8 +27,8 @@ class SendSubscriptionRenewalReminders extends Command
                 foreach ($farms as $farm) {
                     $expiryDate = $farm->subscription_expires_at->toDateString();
                     $graceDate = $farm->subscription_grace_ends_at->toDateString();
-                    $daysToExpiry = $today->diffInDays($farm->subscription_expires_at->copy()->startOfDay(), false);
-                    $daysToGraceEnd = $today->diffInDays($farm->subscription_grace_ends_at->copy()->startOfDay(), false);
+                    $daysToExpiry = (int) $today->diffInDays($farm->subscription_expires_at->copy()->startOfDay(), false);
+                    $daysToGraceEnd = (int) $today->diffInDays($farm->subscription_grace_ends_at->copy()->startOfDay(), false);
 
                     $reminder = match (true) {
                         $daysToExpiry === 7 => ['expiry_7d', 'Subscription renewal in 7 days', 'Your farm subscription expires in 7 days. Renew early to avoid interruption.', '/billing'],
