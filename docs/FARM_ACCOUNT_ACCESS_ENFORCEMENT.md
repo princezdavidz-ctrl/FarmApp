@@ -120,3 +120,15 @@ No production migration, environment change or deployment has been performed.
 - Existing per-table unique indexes on checkout request IDs and M-Pesa receipts remain in force.
 - Final QA must simulate timeout after provider acceptance, incomplete provider identifiers, confirmed rejection, callback retry, duplicate callback, cross-product receipt collision, and the Farmer app handling of HTTP 202.
 - Automated provider polling/reconciliation is not enabled yet: the current Daraja query integration returns a result code but not enough verified receipt metadata to safely settle a successful transaction without a callback.
+
+
+## Global CRM payment reconciliation workspace
+
+- Global administrators have a dedicated Payment reconciliation entry under Finance. The view provides pending/initiated, failed, and all-payment filters, searchable farm/payer/phone/provider references, pagination, and payment totals.
+- The queue is backed by `GET /api/v1/crm/admin/payment-reconciliation`; access is restricted by the global CRM administrator authorization check.
+- A pending payment can only be manually closed as unsuccessful after a provider-backed Safaricom query or rejection has been recorded. The API requires an evidence source, evidence reference, and explanatory notes; it locks and rechecks the payment row before changing status.
+- Every manual unsuccessful resolution writes a `payment_reconciliation` entry to the farm audit log with the actor, payment ID, prior/new status, amount, currency, provider references, evidence reference, and notes.
+- Manual CRM reconciliation cannot mark a payment paid or activate a subscription. Successful settlement remains exclusively in the verified provider callback flow.
+- A new `mpesa_callback_receipts` table enforces globally unique Safaricom receipt claims across Agricore payment types, including concurrent callbacks. Existing payment-table receipt values are checked before a new claim is recorded.
+- The migration `2026_12_08_000004_create_mpesa_callback_receipts_table.php` must be applied through the approved deployment/migration process before the updated callback handler is deployed. No production migration has been run.
+- Final QA must cover global-admin authorization, queue filters/search/pagination, duplicate and concurrent receipt claims, already-paid and already-failed payments, concurrent manual resolution/callback, evidence validation, audit-log attribution, and CRM mobile layout.
