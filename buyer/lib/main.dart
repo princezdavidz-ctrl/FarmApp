@@ -424,7 +424,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
       if (showError && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ).showSnackBar(SnackBar(content: Text('Could not refresh delivery updates. Please try again.')));
       }
     } finally {
       _refreshingDeliveries = false;
@@ -439,7 +439,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not refresh pigs: $error')),
+          SnackBar(content: Text(_copy(widget.language, 'couldNotRefresh'))),
         );
       }
     }
