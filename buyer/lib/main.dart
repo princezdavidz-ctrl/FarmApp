@@ -1785,6 +1785,41 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
           ],
         ),
       ),
+      Card(
+        child: ExpansionTile(
+          leading: const Icon(Icons.help_outline, color: _brand),
+          title: const Text('Buyer help and getting started'),
+          subtitle: const Text('Marketplace, purchase requests and delivery guidance'),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: const [
+            ListTile(
+              dense: true,
+              title: Text('1. Find livestock'),
+              subtitle: Text('Browse available listings and use search and filters to narrow by breed, farm or location.'),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('2. Review listing details'),
+              subtitle: Text('Check the farm, animal details, location, price and availability before sending a purchase request.'),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('3. Track your request'),
+              subtitle: Text('Open Deliveries to see whether the farm has received, accepted or declined your request.'),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('4. Confirm delivery arrangements'),
+              subtitle: Text('After acceptance, contact the farm to agree on collection or delivery details and keep communication within the agreed process.'),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('5. Stay safe'),
+              subtitle: Text('Verify details before paying. Never share your password, OTP or M-Pesa PIN with a seller or support contact.'),
+            ),
+          ],
+        ),
+      ),
       const SizedBox(height: 22),
       Center(
         child: Column(
