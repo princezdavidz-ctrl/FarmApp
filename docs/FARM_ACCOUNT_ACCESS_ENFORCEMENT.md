@@ -94,3 +94,5 @@ No production migration, environment change or deployment has been performed.
 
 - Subscription plan codes are now immutable once a farm is assigned to the plan or a payment references it; the CRM can deactivate a plan without breaking historical payment and farm references.
 - Farmer billing history and CRM billing overview now display the term and grace period purchased with each payment, rather than implying that the current catalogue settings were the historical purchase terms.
+- The Farmer billing screen now reads subscription start/expiry/grace timestamps from the farm resource and distinguishes active, grace, expired, and legacy billing states. These billing labels remain separate from administrative account suspension/restriction status.
+- Final QA must cover subscription-date parsing through login/session persistence and local-timezone date display in the Farmer billing screen.
