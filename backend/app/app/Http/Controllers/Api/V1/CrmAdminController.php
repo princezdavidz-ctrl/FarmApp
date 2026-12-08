@@ -317,9 +317,9 @@ class CrmAdminController extends Controller
             ->when(! empty($data['search']), function ($builder) use ($data) {
                 $term = trim($data['search']);
                 $builder->where(function ($search) use ($term) {
-                    $search->where('id', 'like', "%{$term}%")
-                        ->orWhere('checkout_request_id', 'like', "%{$term}%")
+                    $search->where('checkout_request_id', 'like', "%{$term}%")
                         ->orWhere('merchant_request_id', 'like', "%{$term}%")
+                        ->when(ctype_digit($term), fn ($query) => $query->orWhere('id', (int) $term))
                         ->orWhere('mpesa_receipt', 'like', "%{$term}%")
                         ->orWhere('phone', 'like', "%{$term}%")
                         ->orWhereHas('farm', fn ($farm) => $farm->where('name', 'like', "%{$term}%"))
