@@ -8,6 +8,7 @@ import { CustomerSidebar } from "./components/CustomerSidebar";
 import { HomeDashboard } from "./components/HomeDashboard";
 import { GlobalAdminDashboard } from "./components/GlobalAdminDashboard";
 import { GlobalSubscriptionsDashboard } from "./components/GlobalSubscriptionsDashboard";
+import { GlobalFarmManagement } from "./components/GlobalFarmManagement";
 import { DirectoryView } from "./components/DirectoryView";
 import { RegisteredBuyers } from "./components/RegisteredBuyers";
 import { OrdersView } from "./components/OrdersView";
@@ -1663,6 +1664,8 @@ function App() {
                     ? "Farm-owner prospects"
                     : activeView === "registered-buyers"
                       ? "Registered buyers"
+                      : activeView === "global-farms"
+                        ? "Farm management"
                     : "Customers"}
             </h1>
           </div>
@@ -1714,7 +1717,8 @@ function App() {
         {notice && (
           <div className={`notice ${notice.tone}`}>{notice.message}</div>
         )}
-        {activeSection === "home" && (isGlobalAdmin ? <GlobalAdminDashboard onOpenSubscriptions={() => { setActiveSection("finance"); setActiveView("finance-subscriptions"); }} /> : <HomeDashboard dashboard={dashboard} loading={dashboardLoading} error={dashboardError} onRefresh={loadDashboard} onOpen={selectSection} onOpenStatus={(status) => { setFilters((current) => ({ ...current, search: "", status, page: 1 })); selectSection("customers"); }} directory={directory} directoryLoading={directoryLoading} directoryError={directoryError} onDirectoryRefresh={loadDirectory} onOpenDirectory={(view) => { setActiveSection("customers"); setActiveView(view); }} />)}
+        {activeSection === "home" && (isGlobalAdmin ? <GlobalAdminDashboard onOpenSubscriptions={() => { setActiveSection("finance"); setActiveView("finance-subscriptions"); }} onOpenFarms={() => { setActiveSection("customers"); setActiveView("global-farms"); }} /> : <HomeDashboard dashboard={dashboard} loading={dashboardLoading} error={dashboardError} onRefresh={loadDashboard} onOpen={selectSection} onOpenStatus={(status) => { setFilters((current) => ({ ...current, search: "", status, page: 1 })); selectSection("customers"); }} directory={directory} directoryLoading={directoryLoading} directoryError={directoryError} onDirectoryRefresh={loadDirectory} onOpenDirectory={(view) => { setActiveSection("customers"); setActiveView(view); }} />)}
+        {activeSection === "customers" && activeView === "global-farms" && isGlobalAdmin && <GlobalFarmManagement />}
         {activeSection === "operations" && activeView === "operations-records" && <FarmOperationsWorkspace key={farmId} farmId={farmId} canView={canViewOperations} managePermissions={farmOperationPermissions} refreshKey={operationsRefreshKey} />}
         {activeSection === "operations" && activeView === "operations-herd" && <FarmHerdWorkspace canView={canViewOperations} />}
         {activeSection === "operations" && !["operations-records", "operations-herd"].includes(activeView) && <CrmFarmOperations key={farmId} view={activeView} farms={availableFarms} isGlobalAdmin={isGlobalAdmin} refreshKey={operationsRefreshKey} onRefresh={() => setOperationsRefreshKey((key) => key + 1)} />}

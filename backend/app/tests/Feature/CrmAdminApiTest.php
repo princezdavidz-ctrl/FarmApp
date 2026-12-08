@@ -180,4 +180,38 @@ class CrmAdminApiTest extends TestCase
             ->getJson('/api/v1/crm/admin/subscriptions')
             ->assertForbidden();
     }
+    public function test_global_admin_can_search_and_filter_the_farm_directory(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $admin->forceFill(['is_global_crm_admin' => true])->save();
+        $owner = User::factory()->create(['role' => 'farmOwner']);
+        $farm = Farm::create([
+            'name' => 'Green Valley Farm',
+            'location' => 'Nakuru',
+            'account_type' => 'corporate',
+            'organization_name' => 'Green Valley Ltd',
+            'production_types' => ['poultry', 'dairy'],
+        ]);
+        $farm->users()->attach($owner->id);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/farm-directory?search=Nakuru&account_type=corporate')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Green Valley Farm')
+            ->assertJsonPath('data.0.account_type', 'corporate')
+            ->assertJsonPath('data.0.owner.email', $owner->email)
+            ->assertJsonPath('data.0.activity.members', 1)
+            ->assertJsonPath('data.0.production_types.0', 'poultry');
+    }
+
+    public function test_farm_admin_cannot_access_global_farm_directory(): void
+    {
+        $farmAdmin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+
+        $this->actingAs($farmAdmin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/farm-directory')
+            ->assertForbidden();
+    }
+
 }

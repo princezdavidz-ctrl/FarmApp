@@ -216,6 +216,7 @@ Route::prefix('v1')->group(function () {
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
         Route::get('crm/admin/subscriptions', [CrmAdminController::class, 'subscriptions']);
         Route::get('crm/admin/farms', [CrmAdminController::class, 'farms']);
+        Route::get('crm/admin/farm-directory', [CrmAdminController::class, 'farmDirectory']);
         Route::get('crm/veterinary-applications', [VeterinarianController::class, 'reviewQueue']);
         Route::patch('crm/veterinary-applications/{veterinarianProfile}', [VeterinarianController::class, 'review']);
         Route::get('crm/veterinary-subscription-plans', [VeterinarianController::class, 'crmPlans']);
