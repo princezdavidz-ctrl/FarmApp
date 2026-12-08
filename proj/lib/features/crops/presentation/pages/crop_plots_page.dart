@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/widgets/farm_state_view.dart';
+
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/crop_plots_provider.dart';
 import 'soil_tests_page.dart';
@@ -37,20 +39,13 @@ class CropPlotsPage extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(cropPlotsProvider(farmId)),
         child: plots.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const FarmStateView.loading(message: 'Loading fields and plots…'),
           error: (error, _) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(24),
             children: [
-              const SizedBox(height: 100),
-              const Icon(Icons.cloud_off_outlined, size: 44),
-              const SizedBox(height: 12),
-              const Center(child: Text('Could not load field records.')),
-              Center(
-                child: TextButton(
-                  onPressed: () => ref.invalidate(cropPlotsProvider(farmId)),
-                  child: const Text('Try again'),
-                ),
+              const SizedBox(height: 80),
+              FarmStateView.error(
+                onRetry: () => ref.invalidate(cropPlotsProvider(farmId)),
               ),
             ],
           ),
