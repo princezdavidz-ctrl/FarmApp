@@ -81,9 +81,13 @@ class EnsureFarmAccountAccess
             || $request->is('api/v1/farms/*/support-conversation/*')
             || $request->is('api/v1/farms/*/support-presence');
 
-        if ($status === 'suspended' && ! $supportRoute) {
+        $subscriptionRecoveryRoute = $request->is('api/v1/farms/*/subscription')
+            || $request->is('api/v1/farms/*/subscription/payment')
+            || $request->is('api/v1/farms/*/payments*');
+
+        if ($status === 'suspended' && ! $supportRoute && ! $subscriptionRecoveryRoute) {
             return response()->json([
-                'message' => 'This farm account is suspended. Contact support for assistance.',
+                'message' => 'This farm account is suspended. Contact support or review subscription options for assistance.',
                 'code' => 'farm_suspended',
                 'account_status' => $status,
             ], 403);
@@ -91,9 +95,6 @@ class EnsureFarmAccountAccess
 
         if ($status === 'restricted') {
             $safeMethod = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
-            $subscriptionRecoveryRoute = $request->is('api/v1/farms/*/subscription')
-                || $request->is('api/v1/farms/*/subscription/payment')
-                || $request->is('api/v1/farms/*/payments*');
 
             if (! $safeMethod && ! $supportRoute && ! $subscriptionRecoveryRoute) {
                 return response()->json([
