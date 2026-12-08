@@ -31,6 +31,8 @@ class FarmSubscriptionController extends Controller
             ->map(fn (Payment $payment): array => [
                 'id' => (string) $payment->id,
                 'plan_code' => $payment->plan_code,
+                'duration_days' => $payment->duration_days,
+                'grace_period_days' => $payment->grace_period_days,
                 'amount' => $payment->amount,
                 'currency' => $payment->currency,
                 'status' => $payment->status,
@@ -57,6 +59,8 @@ class FarmSubscriptionController extends Controller
             'payment' => [
                 'id' => (string) $payment->id,
                 'plan_code' => $payment->plan_code,
+                'duration_days' => $payment->duration_days,
+                'grace_period_days' => $payment->grace_period_days,
                 'amount' => $payment->amount,
                 'currency' => $payment->currency,
                 'status' => $payment->status,
