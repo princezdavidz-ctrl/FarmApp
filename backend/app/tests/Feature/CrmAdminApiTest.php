@@ -239,6 +239,12 @@ class CrmAdminApiTest extends TestCase
             'module' => 'farm_verification',
             'action' => 'Farm verification status changed',
         ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/crm/admin/farms/{$farm->id}/audit-logs")
+            ->assertOk()
+            ->assertJsonPath('data.0.action', 'Farm verification status changed')
+            ->assertJsonPath('data.0.actor', $admin->name);
     }
 
     public function test_global_admin_can_change_farm_account_status_with_required_reason(): void
