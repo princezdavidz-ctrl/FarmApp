@@ -2077,7 +2077,7 @@ class ProductTile extends StatelessWidget {
             '${product['category'] ?? 'Animal product'} · ${product['currency'] ?? 'KES'} ${product['price'] ?? '—'} / ${product['unit'] ?? 'unit'} · Stock ${product['stock_quantity'] ?? product['stock'] ?? 0}',
           ),
           if ((int.tryParse((product['stock_quantity'] ?? product['stock'] ?? 0).toString()) ?? 0) <= 0)
-            const Text('Out of stock · Update quantity before accepting orders', style: TextStyle(color: Color(0xFFB54747), fontSize: 11, fontWeight: FontWeight.w700))
+            const Text('Out of stock · Switch the listing off until replenished', style: TextStyle(color: Color(0xFFB54747), fontSize: 11, fontWeight: FontWeight.w700))
           else if ((int.tryParse((product['stock_quantity'] ?? product['stock'] ?? 0).toString()) ?? 0) <= AppController.lowStockThreshold)
             const Text('Low stock · Consider replenishing soon', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w700)),
         ],
