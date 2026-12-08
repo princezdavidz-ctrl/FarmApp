@@ -94,7 +94,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
 
-    expect(find.text('OTP verification'), findsOneWidget);
+    expect(find.text('OTP Verification'), findsOneWidget);
     expect(find.byKey(const ValueKey('login-otp-code')), findsOneWidget);
     expect(find.text('123456'), findsOneWidget);
   });
