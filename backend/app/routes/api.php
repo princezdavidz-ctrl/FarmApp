@@ -87,6 +87,8 @@ Route::prefix('v1')->group(function () {
         Route::get('marketplace/buyer/supplier-orders', [SupplierProductOrderController::class, 'buyerOrders']);
         Route::post('marketplace/animal-products/{product}/orders', [SupplierProductOrderController::class, 'store']);
         Route::post('marketplace/buyer/supplier-orders/{order}/cancel', [SupplierProductOrderController::class, 'cancelBuyerOrder']);
+        Route::post('marketplace/buyer/supplier-orders/{order}/pay', [SupplierProductOrderController::class, 'pay']);
+        Route::get('marketplace/buyer/order-payments/{payment}', [SupplierProductOrderController::class, 'paymentStatus']);
         Route::get('animal-suppliers/orders', [SupplierProductOrderController::class, 'supplierOrders']);
         Route::patch('animal-suppliers/orders/{order}/status', [SupplierProductOrderController::class, 'updateSupplierOrderStatus']);
         Route::get('marketplace/buyer/notifications', [BuyerNotificationController::class, 'index']);
