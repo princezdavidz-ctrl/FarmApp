@@ -12,6 +12,9 @@ class Farm {
     this.subscriptionPlan,
     this.farmingType = 'mixed',
     this.productionTypes = const [],
+    this.verificationStatus = 'pending',
+    this.accountStatus = 'active',
+    this.accountStatusReason,
   });
 
   final String id;
@@ -26,6 +29,9 @@ class Farm {
   final String? subscriptionPlan;
   final String farmingType;
   final List<String> productionTypes;
+  final String verificationStatus;
+  final String accountStatus;
+  final String? accountStatusReason;
 
   int get registeredHerdCount => motherPigCount + registeredPigletCount;
 }
