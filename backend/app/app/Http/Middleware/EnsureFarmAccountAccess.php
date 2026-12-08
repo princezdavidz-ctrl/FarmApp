@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\Farm;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +36,40 @@ class EnsureFarmAccountAccess
         $farm = $routeFarm instanceof Farm
             ? $routeFarm
             : (is_numeric($routeFarm) ? Farm::query()->find($routeFarm) : null);
+
+        // CRM endpoints often carry farm context in a query/body field or through
+        // a bound record (customer, support conversation, policy, etc.) instead
+        // of a /farms/{farm} route segment.
+        if ($farm === null) {
+            foreach ($request->route()->parameters() as $parameter) {
+                if ($parameter instanceof Farm) {
+                    $farm = $parameter;
+                    break;
+                }
+
+                if ($parameter instanceof EloquentModel && $parameter->getAttribute('farm_id') !== null) {
+                    $farm = Farm::query()->find($parameter->getAttribute('farm_id'));
+                    if ($farm !== null) break;
+                }
+
+                if ($parameter instanceof User) {
+                    $sharedFarmId = $parameter->farms()
+                        ->whereIn('farms.id', $request->user()->farms()->select('farms.id'))
+                        ->value('farms.id');
+                    if ($sharedFarmId !== null) {
+                        $farm = Farm::query()->find($sharedFarmId);
+                        if ($farm !== null) break;
+                    }
+                }
+            }
+        }
+
+        if ($farm === null) {
+            $farmId = $request->input('farm_id', $request->query('farm_id'));
+            if (is_numeric($farmId)) {
+                $farm = Farm::query()->find($farmId);
+            }
+        }
 
         if ($farm === null) {
             return $next($request);
