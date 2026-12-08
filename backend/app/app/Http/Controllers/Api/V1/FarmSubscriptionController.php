@@ -79,33 +79,37 @@ class FarmSubscriptionController extends Controller
 
         $plan = SubscriptionPlan::query()
             ->where('code', $request->string('plan')->toString())
-            ->where('active', true)
             ->first();
 
         if ($plan === null) {
             abort(422, 'This subscription plan is not available.');
         }
 
-        if ((float) $plan->amount > 0) {
-            $paymentSince = $farm->subscription_started_at ?? $farm->created_at;
-            $hasCurrentSuccessfulPayment = Payment::query()
-                ->where('farm_id', $farm->id)
-                ->where('plan_code', $plan->code)
-                ->where('status', 'paid')
-                ->where('currency', $plan->currency)
-                ->where('amount', '>=', $plan->amount)
-                ->whereNotNull('paid_at')
-                ->where('paid_at', '>=', $paymentSince)
-                ->exists();
+        $paymentSince = $farm->subscription_started_at ?? $farm->created_at;
+        $latestPaidPayment = Payment::query()
+            ->where('farm_id', $farm->id)
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->where('paid_at', '>=', $paymentSince)
+            ->orderByDesc('paid_at')
+            ->first();
+        $hasPaidForSelectedPlan = $latestPaidPayment !== null
+            && $latestPaidPayment->plan_code === $plan->code;
 
-            abort_unless(
-                $hasCurrentSuccessfulPayment,
-                422,
-                'A successful payment for this subscription term is required.'
-            );
+        if (! $plan->active && ! $hasPaidForSelectedPlan) {
+            abort(422, 'This subscription plan is not available.');
+        }
 
-            // The verified M-Pesa callback owns the paid-term dates. This endpoint
-            // only confirms the selected plan and must never extend a term twice.
+        if ($latestPaidPayment !== null && ! $hasPaidForSelectedPlan) {
+            abort(422, 'The latest successful payment belongs to a different subscription plan.');
+        }
+
+        if ($hasPaidForSelectedPlan) {
+            // The verified payment record and its immutable term snapshot own the
+            // paid-term dates. Never compare against a mutable catalogue price or
+            // extend the term a second time from this selection endpoint.
+        } elseif ((float) $plan->amount > 0) {
+            abort(422, 'A successful payment for this subscription term is required.');
         } elseif ($farm->subscription_plan !== $plan->code || $farm->subscription_expires_at === null) {
             $now = now();
             $expiresAt = $now->copy()->addDays(max((int) $plan->duration_days, 1));
