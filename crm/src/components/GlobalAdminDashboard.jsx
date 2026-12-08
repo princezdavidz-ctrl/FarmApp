@@ -49,13 +49,13 @@ export function GlobalAdminDashboard({ onOpenSubscriptions, onOpenFarms }) {
   ];
 
   return (
-    <section className="global-admin-dashboard">
+    <section className="global-admin-dashboard" aria-labelledby="global-admin-title">
       <div className="global-admin-heading">
-        <div><span className="eyebrow">Agricore · Platform administration</span><h1>Super Admin Overview</h1><p>Monitor the entire Agricore ecosystem from one workspace.</p></div>
+        <div><span className="eyebrow">Agricore · Platform administration</span><h1 id="global-admin-title">Super Admin Overview</h1><p>Monitor the entire Agricore ecosystem from one workspace.</p></div>
         <div className="global-admin-actions"><button className="secondary-button" type="button" onClick={onOpenFarms}>Manage farms</button><button className="secondary-button" type="button" onClick={onOpenSubscriptions}>Manage subscriptions</button><button className="primary-button" type="button" onClick={loadOverview} disabled={loading}>{loading ? "Refreshing..." : "Refresh overview"}</button></div>
       </div>
 
-      <div className="global-admin-kpis">
+      <div className="global-admin-kpis" aria-label="Platform key metrics">
         {metrics.map((metric) => <article className="panel-card global-admin-kpi" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.detail}</small></article>)}
       </div>
 
@@ -81,12 +81,12 @@ export function GlobalAdminDashboard({ onOpenSubscriptions, onOpenFarms }) {
       <section className="panel-card global-admin-panel global-admin-farms">
         <div className="global-admin-panel-heading"><div><span className="eyebrow">Latest registrations</span><h2>Recently registered farms</h2><p>Newest farms across all Agricore accounts.</p></div></div>
         {overview.farms?.recent?.length ? (
-          <div className="global-admin-table-wrap"><table className="global-admin-table"><thead><tr><th>Farm</th><th>Owner</th><th>Location</th><th>Members</th><th>Account</th></tr></thead><tbody>
+          <div className="global-admin-table-wrap" role="region" aria-label="Recently registered farms" tabIndex={0}><table className="global-admin-table"><caption className="visually-hidden">Recently registered farms across Agricore</caption><thead><tr><th scope="col">Farm</th><th scope="col">Owner</th><th scope="col">Location</th><th scope="col">Members</th><th scope="col">Account</th></tr></thead><tbody>
             {overview.farms.recent.map((farm) => <tr key={farm.id}><td><strong>{farm.name}</strong></td><td>{farm.owner?.name || "Owner not assigned"}<small>{farm.owner?.email || ""}</small></td><td>{farm.location || "Not provided"}</td><td>{number(farm.members_count)}</td><td>{farm.account_type || "Not specified"}</td></tr>)}
           </tbody></table></div>
         ) : <p className="global-admin-empty">No registered farms are available yet.</p>}
       </section>
-      {error && <p className="global-admin-inline-error" role="status">{error}</p>}
+      {error && <p className="global-admin-inline-error" role="alert">{error}</p>}
       <p className="global-admin-updated">Last updated: {overview.generated_at ? new Date(overview.generated_at).toLocaleString() : "Not available"}</p>
     </section>
   );
