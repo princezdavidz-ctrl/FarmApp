@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../domain/entities/growth_record.dart';
 import '../providers/growth_providers.dart';
@@ -15,20 +16,10 @@ class WeightRecordsSection extends ConsumerWidget {
         .when(
           data: (records) {
             if (records.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppDimensions.spacingLarge),
-                  child: Column(
-                    children: [
-                      Icon(Icons.scale, size: 48, color: AppColors.outline),
-                      const SizedBox(height: AppDimensions.spacingSmall),
-                      Text(
-                        'No weight records yet',
-                        style: TextStyle(color: AppColors.mutedText),
-                      ),
-                    ],
-                  ),
-                ),
+              return const FarmStateView.empty(
+                icon: Icons.scale_outlined,
+                title: 'No weight records yet',
+                message: 'Record an animal measurement to see recent weights here.',
               );
             }
 
@@ -46,8 +37,8 @@ class WeightRecordsSection extends ConsumerWidget {
               },
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Center(child: Text('Error: $e')),
+          loading: () => const FarmStateView.loading(message: 'Loading recent measurements…'),
+          error: (e, st) => FarmStateView.error(),
         );
   }
 }
