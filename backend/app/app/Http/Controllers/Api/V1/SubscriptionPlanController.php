@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\StoreSubscriptionPlanRequest;
 use App\Http\Requests\Crm\UpdateSubscriptionPlanRequest;
 use App\Http\Resources\SubscriptionPlanResource;
+use App\Models\Farm;
+use App\Models\Payment;
 use App\Models\SubscriptionPlan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,14 @@ class SubscriptionPlanController extends Controller
         if (isset($data['currency'])) {
             $data['currency'] = strtoupper($data['currency']);
         }
+
+        if (isset($data['code']) && $data['code'] !== $subscriptionPlan->code) {
+            $codeInUse = Farm::query()->where('subscription_plan', $subscriptionPlan->code)->exists()
+                || Payment::query()->where('plan_code', $subscriptionPlan->code)->exists();
+
+            abort_if($codeInUse, 422, 'A subscription plan code cannot change after it has been assigned or used in a payment.');
+        }
+
         $subscriptionPlan->update($data);
 
         return response()->json(['data' => new SubscriptionPlanResource($subscriptionPlan->fresh())]);
