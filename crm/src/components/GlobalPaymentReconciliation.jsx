@@ -119,7 +119,7 @@ export function GlobalPaymentReconciliation() {
               <summary>Record verified outcome: not paid</summary>
               <p>Use this only after confirming with Safaricom or reliable customer/support evidence that no payment was received. This workflow cannot mark a payment as paid.</p>
               <div className="global-payment-resolution-fields">
-                <label>Evidence source<select value={form.evidence_type} onChange={(event) => setForm((current) => ({ ...current, evidence_type: event.target.value }))}><option value="provider_query">Safaricom transaction query</option><option value="provider_rejection">Safaricom rejection</option><option value="customer_confirmation">Customer confirmation</option><option value="support_case">Support case</option></select></label>
+                <label>Evidence source<select value={form.evidence_type} onChange={(event) => setForm((current) => ({ ...current, evidence_type: event.target.value }))}><option value="provider_query">Safaricom transaction query</option><option value="provider_rejection">Safaricom rejection</option></select></label>
                 <label>Evidence reference<input value={form.evidence_reference} onChange={(event) => setForm((current) => ({ ...current, evidence_reference: event.target.value }))} placeholder="Provider query ID or support case reference" maxLength={255} /></label>
                 <label className="global-payment-notes">Reconciliation notes<textarea value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} placeholder="Record what was checked, when, and why this confirms the payment was not received." minLength={10} maxLength={2000} rows={3} /></label>
               </div>
