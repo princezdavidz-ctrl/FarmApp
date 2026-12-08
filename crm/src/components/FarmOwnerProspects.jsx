@@ -63,7 +63,7 @@ export function FarmOwnerProspects() {
 
   return <section className="panel-card crm-tools">
     <div className="panel-heading"><div><div className="eyebrow">Central CRM · Sales pipeline</div><h2>Farm-owner prospects</h2></div><span>{prospects.length} shown</span></div>
-    {error && <div className="notice error" role="alert">{error}</div>}
+    {error && <div className="notice error" role="alert">{error}<button className="filter-button" type="button" onClick={load}>Try again</button></div>}
     <form className="customer-form" onSubmit={submit}>
       <h3>{editingId ? "Edit prospect" : "Add a prospective farm owner"}</h3>
       <div className="form-two">
