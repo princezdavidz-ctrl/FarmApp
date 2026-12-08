@@ -7,6 +7,7 @@
 - A retry using the same account password and the same farm identity reuses the already-created farm and requests a fresh OTP. It does not create a second farm or corporate organization.
 - A retry with a different farm identity is rejected, preserving the one-farm-per-owner rule.
 - Production registration, login and resend-OTP notifications use a dedicated HTTPS Resend channel. It has a 3-second connection timeout and a 10-second overall request timeout. It does not depend on outbound SMTP or an optional Composer mailer package.
+- Production password-reset notifications also use HTTPS Resend delivery, with the same bounded timeouts. The reset URL must be configured as an HTTPS frontend URL; the link includes the short-lived reset token and account email.
 - Non-production environments retain Laravel's mail notification channel so existing local and automated test mail fakes remain usable.
 
 ## Current Render configuration finding
