@@ -153,10 +153,13 @@ void main() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          called = true;
-          lastPath = options.path;
-          if (options.data is Map) {
-            lastData = Map<String, dynamic>.from(options.data as Map);
+          if (options.method == 'POST' &&
+              options.path.endsWith('/subscription/payment')) {
+            called = true;
+            lastPath = options.path;
+            if (options.data is Map) {
+              lastData = Map<String, dynamic>.from(options.data as Map);
+            }
           }
           handler.resolve(
             Response(
