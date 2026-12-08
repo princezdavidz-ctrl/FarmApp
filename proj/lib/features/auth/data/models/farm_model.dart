@@ -14,6 +14,9 @@ class FarmModel extends Farm {
     super.subscriptionPlan,
     super.farmingType,
     super.productionTypes,
+    super.verificationStatus,
+    super.accountStatus,
+    super.accountStatusReason,
   });
 
   factory FarmModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +42,9 @@ class FarmModel extends Farm {
       productionTypes: (json['production_types'] as List<dynamic>? ?? const [])
           .whereType<String>()
           .toList(),
+      verificationStatus: json['verification_status'] as String? ?? 'pending',
+      accountStatus: json['account_status'] as String? ?? 'active',
+      accountStatusReason: json['account_status_reason'] as String?,
     );
   }
 
@@ -57,5 +63,8 @@ class FarmModel extends Farm {
     'subscription_plan': subscriptionPlan,
     'farming_type': farmingType,
     'production_types': productionTypes,
+    'verification_status': verificationStatus,
+    'account_status': accountStatus,
+    'account_status_reason': accountStatusReason,
   };
 }
