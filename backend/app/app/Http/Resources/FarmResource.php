@@ -28,6 +28,9 @@ class FarmResource extends JsonResource
             'subscription_plan' => $this->subscription_plan,
             'farming_type' => $this->farming_type ?? 'mixed',
             'production_types' => $this->production_types ?? [],
+            'verification_status' => $this->verification_status ?? 'pending',
+            'account_status' => $this->account_status ?? 'active',
+            'account_status_reason' => $this->account_status_reason,
         ];
     }
 }
