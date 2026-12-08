@@ -85,7 +85,11 @@ class FarmSubscriptionController extends Controller
             abort(422, 'This subscription plan is not available.');
         }
 
-        $paymentSince = $farm->subscription_started_at ?? $farm->created_at;
+        $subscriptionTermEnded = $farm->subscription_grace_ends_at !== null
+            && now()->greaterThan($farm->subscription_grace_ends_at);
+        $paymentSince = $subscriptionTermEnded
+            ? now()
+            : ($farm->subscription_started_at ?? $farm->created_at);
         $latestPaidPayment = Payment::query()
             ->where('farm_id', $farm->id)
             ->where('status', 'paid')
