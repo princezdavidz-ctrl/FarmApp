@@ -51,7 +51,7 @@ export function GlobalFarmManagement() {
       </div>
 
       {error && <div className="global-farm-error" role="alert">{error}<button type="button" onClick={loadFarms}>Retry</button></div>}
-      {loading && farms.length === 0 ? <div className="panel-card global-farm-empty">Loading registered farms…</div> : farms.length === 0 ? <div className="panel-card global-farm-empty"><h2>No farms found</h2><p>Try another search term or clear the account-type filter.</p></div> : (
+      {loading && farms.length === 0 ? <div className="panel-card global-farm-empty" role="status" aria-live="polite">Loading registered farms…</div> : error && farms.length === 0 ? null : farms.length === 0 ? <div className="panel-card global-farm-empty"><h2>No farms found</h2><p>Try another search term or clear the account-type filter.</p></div> : (
         <div className="global-farm-list">
           {farms.map((farm) => <article className="panel-card global-farm-card" key={farm.id}>
             <div className="global-farm-card-top">
