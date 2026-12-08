@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Buyer;
+use App\Models\SupplierProduct;
+use App\Models\SupplierProductOrder;
+use App\Models\SupplierProfile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class SupplierProductOrderController extends Controller
+{
+    public function buyerOrders(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'buyer', 403, 'Only buyer accounts can view these orders.');
+        $buyer = $request->user()->buyer()->firstOrCreate([]);
+        $orders = SupplierProductOrder::query()
+            ->where('buyer_id', $buyer->id)
+            ->with(['product', 'supplierProfile:id,business_name,county'])
+            ->latest()
+            ->limit(200)
+            ->get();
+
+        return response()->json(['data' => $orders->map(fn (SupplierProductOrder $order) => $this->orderData($order))]);
+    }
+
+    public function store(Request $request, SupplierProduct $product): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'buyer', 403, 'Only buyer accounts can place supplier product requests.');
+        $data = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'message' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $buyer = $request->user()->buyer()->firstOrCreate([]);
+
+        $order = DB::transaction(function () use ($product, $buyer, $data): SupplierProductOrder {
+            $lockedProduct = SupplierProduct::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $profile = SupplierProfile::query()->whereKey($lockedProduct->supplier_profile_id)->firstOrFail();
+            abort_unless(
+                $lockedProduct->active && $profile->status === 'approved' && $profile->subscription_expires_at?->isFuture(),
+                404,
+                'This supplier product is no longer available.',
+            );
+            abort_unless(
+                $lockedProduct->stock_quantity >= $data['quantity'],
+                422,
+                'The requested quantity is greater than the supplier stock currently available.',
+            );
+
+            return SupplierProductOrder::query()->create([
+                'supplier_profile_id' => $profile->id,
+                'supplier_product_id' => $lockedProduct->id,
+                'buyer_id' => $buyer->id,
+                'quantity' => $data['quantity'],
+                'unit_price' => $lockedProduct->price,
+                'currency' => $lockedProduct->currency,
+                'unit' => $lockedProduct->unit,
+                'status' => 'pending',
+                'message' => $data['message'] ?? null,
+            ]);
+        });
+
+        return response()->json([
+            'data' => $this->orderData($order->fresh()->load(['product', 'supplierProfile:id,business_name,county'])),
+            'message' => 'Your purchase request has been sent to the supplier. Stock is not reserved until the supplier accepts.',
+        ], 201);
+    }
+
+    public function cancelBuyerOrder(Request $request, SupplierProductOrder $order): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'buyer', 403);
+        $buyer = $request->user()->buyer()->firstOrCreate([]);
+        abort_unless((int) $order->buyer_id === (int) $buyer->id, 404);
+
+        $updated = DB::transaction(function () use ($order): SupplierProductOrder {
+            $locked = SupplierProductOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending', 409, 'Only requests awaiting supplier acceptance can be cancelled.');
+            $locked->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+            return $locked->fresh();
+        });
+
+        return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
+    }
+
+    public function supplierOrders(Request $request): JsonResponse
+    {
+        $profile = $this->supplierProfileFor($request);
+        $orders = SupplierProductOrder::query()
+            ->where('supplier_profile_id', $profile->id)
+            ->with(['product', 'buyer.user:id,name,email,phone'])
+            ->latest()
+            ->limit(200)
+            ->get();
+
+        return response()->json(['data' => $orders->map(fn (SupplierProductOrder $order) => $this->orderData($order))]);
+    }
+
+    public function updateSupplierOrderStatus(Request $request, SupplierProductOrder $order): JsonResponse
+    {
+        $profile = $this->supplierProfileFor($request);
+        abort_unless((int) $order->supplier_profile_id === (int) $profile->id, 404);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['accepted', 'rejected', 'completed', 'cancelled'])],
+        ]);
+
+        $updated = DB::transaction(function () use ($order, $profile, $data): SupplierProductOrder {
+            $lockedOrder = SupplierProductOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $lockedOrder->supplier_profile_id === (int) $profile->id, 404);
+            $lockedProduct = SupplierProduct::query()->whereKey($lockedOrder->supplier_product_id)->lockForUpdate()->firstOrFail();
+            $previous = $lockedOrder->status;
+            $next = $data['status'];
+
+            if ($previous === $next) {
+                return $lockedOrder->fresh();
+            }
+
+            $allowed = match ($previous) {
+                'pending' => ['accepted', 'rejected'],
+                'accepted' => ['completed', 'cancelled'],
+                default => [],
+            };
+            abort_unless(in_array($next, $allowed, true), 409, 'This order has already reached a final status or the requested transition is not allowed.');
+
+            if ($next === 'accepted') {
+                abort_unless(
+                    $lockedProduct->active && $lockedProduct->stock_quantity >= $lockedOrder->quantity,
+                    409,
+                    'There is not enough available stock to accept this order.',
+                );
+                $lockedProduct->decrement('stock_quantity', $lockedOrder->quantity);
+                $lockedOrder->update(['status' => 'accepted', 'accepted_at' => now()]);
+            } elseif ($previous === 'accepted' && $next === 'cancelled') {
+                $lockedProduct->increment('stock_quantity', $lockedOrder->quantity);
+                $lockedOrder->update(['status' => 'cancelled', 'cancelled_at' => now()]);
+            } elseif ($next === 'completed') {
+                $lockedOrder->update(['status' => 'completed', 'completed_at' => now()]);
+            } else {
+                $lockedOrder->update(['status' => 'rejected']);
+            }
+
+            return $lockedOrder->fresh();
+        });
+
+        return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
+    }
+
+    private function supplierProfileFor(Request $request): SupplierProfile
+    {
+        abort_unless($request->user()?->role === 'animalSupplier', 403, 'Only supplier accounts can manage supplier product orders.');
+        $profile = $request->user()->supplierProfile()->firstOrFail();
+        abort_unless(
+            $profile->status === 'approved' && $profile->subscription_expires_at?->isFuture(),
+            403,
+            'An approved supplier account with an active subscription is required.',
+        );
+
+        return $profile;
+    }
+
+    private function orderData(SupplierProductOrder $order): array
+    {
+        return [
+            'id' => (string) $order->id,
+            'quantity' => $order->quantity,
+            'unit_price' => (float) $order->unit_price,
+            'currency' => $order->currency,
+            'unit' => $order->unit,
+            'total' => round((float) $order->unit_price * $order->quantity, 2),
+            'status' => $order->status,
+            'message' => $order->message,
+            'accepted_at' => $order->accepted_at?->toIso8601String(),
+            'completed_at' => $order->completed_at?->toIso8601String(),
+            'cancelled_at' => $order->cancelled_at?->toIso8601String(),
+            'created_at' => $order->created_at?->toIso8601String(),
+            'product' => $order->product === null ? null : [
+                'id' => (string) $order->product->id,
+                'name' => $order->product->name,
+                'category' => $order->product->category,
+                'active' => $order->product->active,
+                'current_stock' => $order->product->stock_quantity,
+            ],
+            'supplier' => $order->supplierProfile === null ? null : [
+                'name' => $order->supplierProfile->business_name,
+                'county' => $order->supplierProfile->county,
+            ],
+            'buyer' => $order->relationLoaded('buyer') && $order->buyer !== null ? [
+                'name' => $order->buyer->user?->name,
+                'email' => $order->buyer->user?->email,
+                'phone' => $order->buyer->user?->phone,
+            ] : null,
+        ];
+    }
+}
