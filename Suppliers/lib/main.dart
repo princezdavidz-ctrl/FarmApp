@@ -42,6 +42,18 @@ class AppController extends ChangeNotifier {
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> products = [];
   List<Map<String, dynamic>> transportRequests = [];
+
+  static const int lowStockThreshold = 5;
+
+  int stockFor(Map<String, dynamic> product) =>
+      int.tryParse((product['stock_quantity'] ?? product['stock'] ?? 0).toString()) ?? 0;
+
+  List<Map<String, dynamic>> get lowStockProducts => products
+      .where((product) => stockFor(product) > 0 && stockFor(product) <= lowStockThreshold)
+      .toList();
+
+  List<Map<String, dynamic>> get outOfStockProducts =>
+      products.where((product) => stockFor(product) <= 0).toList();
   Map<String, dynamic>? editingProduct;
   String? applicationReference;
   String? challengeId;
@@ -1232,6 +1244,9 @@ class SupplierProductsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
+        _SupplierStockNotice(controller: controller),
+        const SizedBox(height: 8),
+        _SupplierStockNotice(controller: controller),
         if (controller.products.isEmpty)
           Container(
             width: double.infinity,
@@ -1526,6 +1541,26 @@ class HomePage extends StatelessWidget {
                 icon: Icons.local_shipping_outlined,
                 label: 'Transport',
                 value: controller.transportRequests.length.toString(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _SupplierMetricCard(
+                icon: Icons.warning_amber_rounded,
+                label: 'Low stock',
+                value: controller.lowStockProducts.length.toString(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SupplierMetricCard(
+                icon: Icons.remove_shopping_cart_outlined,
+                label: 'Out of stock',
+                value: controller.outOfStockProducts.length.toString(),
               ),
             ),
           ],
@@ -1954,6 +1989,54 @@ Future<void> _showSupplierTransportDialog(
   }
 }
 
+class _SupplierStockNotice extends StatelessWidget {
+  const _SupplierStockNotice({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final low = controller.lowStockProducts.length;
+    final empty = controller.outOfStockProducts.length;
+    if (low == 0 && empty == 0) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8E8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE9D49B)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFF9A6700)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Stock needs attention', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                const SizedBox(height: 3),
+                Text(
+                  [
+                    if (empty > 0) '$empty product(s) out of stock',
+                    if (low > 0) '$low product(s) at 5 units or fewer',
+                  ].join(' · '),
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+                const SizedBox(height: 3),
+                const Text('Review product quantities and update availability before accepting new orders.', style: TextStyle(fontSize: 11, color: _muted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ProductTile extends StatelessWidget {
   const ProductTile({
     required this.product,
@@ -1987,8 +2070,17 @@ class ProductTile extends StatelessWidget {
         product['name']?.toString() ?? 'Product',
         style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
       ),
-      subtitle: Text(
-        '${product['category'] ?? 'Animal product'} · ${product['currency'] ?? 'KES'} ${product['price'] ?? '—'} / ${product['unit'] ?? 'unit'} · Stock ${product['stock_quantity'] ?? 0}',
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${product['category'] ?? 'Animal product'} · ${product['currency'] ?? 'KES'} ${product['price'] ?? '—'} / ${product['unit'] ?? 'unit'} · Stock ${product['stock_quantity'] ?? product['stock'] ?? 0}',
+          ),
+          if ((int.tryParse((product['stock_quantity'] ?? product['stock'] ?? 0).toString()) ?? 0) <= 0)
+            const Text('Out of stock · Update quantity before accepting orders', style: TextStyle(color: Color(0xFFB54747), fontSize: 11, fontWeight: FontWeight.w700))
+          else if ((int.tryParse((product['stock_quantity'] ?? product['stock'] ?? 0).toString()) ?? 0) <= AppController.lowStockThreshold)
+            const Text('Low stock · Consider replenishing soon', style: TextStyle(color: Color(0xFF9A6700), fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
       ),
       trailing: Switch(
         value: product['active'] == true,
