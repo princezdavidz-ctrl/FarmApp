@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\V1\TransportRequestController;
 use App\Http\Controllers\Api\V1\VeterinaryRequestController;
 use App\Http\Controllers\Api\V1\FarmJobController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Middleware\EnsureFarmAccountAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -81,7 +82,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureFarmAccountAccess::class])->group(function () {
         Route::get('marketplace/buyer/deliveries', [PigMarketplaceController::class, 'buyerDeliveries']);
         Route::get('marketplace/buyer/notifications', [BuyerNotificationController::class, 'index']);
         Route::patch('marketplace/buyer/notifications/{notification}/read', [BuyerNotificationController::class, 'markAsRead']);
