@@ -10,6 +10,9 @@ class Farm {
     this.registeredPigletCount = 0,
     this.pregnantPigCount = 0,
     this.subscriptionPlan,
+    this.subscriptionStartedAt,
+    this.subscriptionExpiresAt,
+    this.subscriptionGraceEndsAt,
     this.farmingType = 'mixed',
     this.productionTypes = const [],
     this.verificationStatus = 'pending',
@@ -27,6 +30,9 @@ class Farm {
   final int registeredPigletCount;
   final int pregnantPigCount;
   final String? subscriptionPlan;
+  final DateTime? subscriptionStartedAt;
+  final DateTime? subscriptionExpiresAt;
+  final DateTime? subscriptionGraceEndsAt;
   final String farmingType;
   final List<String> productionTypes;
   final String verificationStatus;
