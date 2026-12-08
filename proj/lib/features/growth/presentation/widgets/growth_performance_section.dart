@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../domain/entities/growth_record.dart';
 import '../providers/growth_providers.dart';
@@ -55,8 +56,8 @@ class GrowthPerformanceSection extends ConsumerWidget {
               },
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Center(child: Text('Error: $e')),
+          loading: () => const FarmStateView.loading(message: 'Calculating growth performance…'),
+          error: (e, st) => FarmStateView.error(),
         );
   }
 }
