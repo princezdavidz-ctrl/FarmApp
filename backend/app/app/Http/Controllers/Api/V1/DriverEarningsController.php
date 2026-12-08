@@ -121,7 +121,7 @@ class DriverEarningsController extends Controller
             $locked = TransportRequest::query()->whereKey($transportRequest->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'completed' && $locked->driver_profile_id !== null, 409, 'The delivery is no longer eligible for an earning record.');
             abort_if(DriverEarning::query()->where('transport_request_id', $locked->id)->exists(), 409, 'An earning record already exists for this delivery.');
-            return DriverEarning::query()->create([
+            $earning = DriverEarning::query()->create([
                 'transport_request_id' => $locked->id,
                 'driver_profile_id' => $locked->driver_profile_id,
                 'gross_amount' => $gross,
@@ -132,14 +132,14 @@ class DriverEarningsController extends Controller
                 'created_by' => $request->user()->id,
                 'finance_note' => $data['finance_note'] ?? null,
             ]);
+            DriverEarningAudit::query()->create([
+                'driver_earning_id' => $earning->id,
+                'actor_user_id' => $request->user()->id,
+                'action' => 'earning_recorded',
+                'metadata' => ['transport_request_id' => $transportRequest->id, 'gross_amount' => $gross, 'commission_amount' => $commission, 'net_amount' => $earning->net_amount],
+            ]);
+            return $earning;
         });
-
-        DriverEarningAudit::query()->create([
-            'driver_earning_id' => $earning->id,
-            'actor_user_id' => $request->user()->id,
-            'action' => 'earning_recorded',
-            'metadata' => ['transport_request_id' => $transportRequest->id, 'gross_amount' => $gross, 'commission_amount' => $commission, 'net_amount' => $earning->net_amount],
-        ]);
 
         return response()->json(['earning' => $this->earningData($earning)], 201);
     }
@@ -151,9 +151,10 @@ class DriverEarningsController extends Controller
             $locked = DriverEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'pending_review', 409, 'Only earnings awaiting review can be approved.');
             $locked->update(['status' => 'approved', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
-            return $locked->fresh();
+            $updated = $locked->fresh();
+            DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_approved', 'metadata' => ['net_amount' => $updated->net_amount]]);
+            return $updated;
         });
-        DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_approved', 'metadata' => ['net_amount' => $updated->net_amount]]);
         return response()->json(['earning' => $this->earningData($updated)]);
     }
 
@@ -174,9 +175,10 @@ class DriverEarningsController extends Controller
                 'payout_reference' => trim($data['payout_reference']),
                 'finance_note' => $data['finance_note'] ?? $locked->finance_note,
             ]);
-            return $locked->fresh();
+            $updated = $locked->fresh();
+            DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_marked_paid', 'metadata' => ['payout_reference' => $updated->payout_reference, 'net_amount' => $updated->net_amount]]);
+            return $updated;
         });
-        DriverEarningAudit::query()->create(['driver_earning_id' => $updated->id, 'actor_user_id' => $request->user()->id, 'action' => 'earning_marked_paid', 'metadata' => ['payout_reference' => $updated->payout_reference, 'net_amount' => $updated->net_amount]]);
         return response()->json(['earning' => $this->earningData($updated)]);
     }
 
