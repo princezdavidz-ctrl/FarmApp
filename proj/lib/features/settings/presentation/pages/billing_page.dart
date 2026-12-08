@@ -263,6 +263,8 @@ class _PaymentTile extends StatelessWidget {
         subtitle: Text(
           [
             payment['plan_code']?.toString() ?? 'Subscription',
+            if (payment['duration_days'] != null)
+              'Term ${payment['duration_days']} days · grace ${payment['grace_period_days'] ?? 0} days',
             if (date != null) _formatDate(date),
             if (receipt != null && receipt.isNotEmpty) 'Receipt $receipt',
             if (description != null && description.isNotEmpty) description,
