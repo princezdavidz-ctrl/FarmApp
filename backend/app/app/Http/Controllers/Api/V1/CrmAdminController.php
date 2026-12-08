@@ -8,6 +8,7 @@ use App\Models\CrmNotificationTemplate;
 use App\Models\CustomerOrder;
 use App\Models\Farm;
 use App\Models\Payment;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +67,87 @@ class CrmAdminController extends Controller
                 'pending' => Payment::query()->whereIn('status', ['pending', 'initiated'])->count(),
                 'failed' => Payment::query()->where('status', 'failed')->count(),
             ],
+        ]]);
+    }
+
+
+    public function subscriptions(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $plans = SubscriptionPlan::query()->orderBy('amount')->get();
+        $planNames = $plans->keyBy('code');
+
+        $farms = Farm::query()
+            ->with(['users' => fn ($query) => $query
+                ->where('users.role', 'farmOwner')
+                ->select('users.id', 'users.name', 'users.email')])
+            ->withCount('payments')
+            ->withSum(['payments as paid_amount_kes' => fn ($query) => $query
+                ->where('status', 'paid')
+                ->where('currency', 'KES')], 'amount')
+            ->withCount(['payments as pending_payments_count' => fn ($query) => $query
+                ->whereIn('status', ['pending', 'initiated'])])
+            ->withCount(['payments as failed_payments_count' => fn ($query) => $query
+                ->where('status', 'failed')])
+            ->latest()
+            ->get()
+            ->map(function (Farm $farm) use ($planNames): array {
+                $plan = $farm->subscription_plan
+                    ? $planNames->get($farm->subscription_plan)
+                    : null;
+
+                $latestPayment = Payment::query()
+                    ->where('farm_id', $farm->id)
+                    ->latest()
+                    ->first();
+
+                return [
+                    'farm_id' => (string) $farm->id,
+                    'farm_name' => $farm->name,
+                    'owner' => $farm->users->first() ? [
+                        'name' => $farm->users->first()->name,
+                        'email' => $farm->users->first()->email,
+                    ] : null,
+                    'assigned_plan_code' => $farm->subscription_plan,
+                    'assigned_plan_name' => $plan?->name,
+                    'assigned_plan_active' => $plan?->active,
+                    'assignment_status' => $farm->subscription_plan ? 'assigned' : 'unassigned',
+                    'payments_count' => (int) $farm->payments_count,
+                    'paid_amount_kes' => (float) ($farm->paid_amount_kes ?? 0),
+                    'pending_payments_count' => (int) $farm->pending_payments_count,
+                    'failed_payments_count' => (int) $farm->failed_payments_count,
+                    'latest_payment' => $latestPayment ? [
+                        'amount' => (float) $latestPayment->amount,
+                        'currency' => $latestPayment->currency,
+                        'status' => $latestPayment->status,
+                        'created_at' => $latestPayment->created_at?->toIso8601String(),
+                        'paid_at' => $latestPayment->paid_at?->toIso8601String(),
+                    ] : null,
+                ];
+            });
+
+        return response()->json(['data' => [
+            'generated_at' => now()->toIso8601String(),
+            'plans' => $plans->map(fn (SubscriptionPlan $plan): array => [
+                'id' => (string) $plan->id,
+                'code' => $plan->code,
+                'name' => $plan->name,
+                'amount' => (float) $plan->amount,
+                'currency' => $plan->currency,
+                'active' => (bool) $plan->active,
+            ]),
+            'summary' => [
+                'farms_total' => $farms->count(),
+                'farms_with_plan' => $farms->where('assignment_status', 'assigned')->count(),
+                'farms_without_plan' => $farms->where('assignment_status', 'unassigned')->count(),
+                'active_plans' => $plans->where('active', true)->count(),
+                'inactive_plans' => $plans->where('active', false)->count(),
+                'pending_payments' => $farms->sum('pending_payments_count'),
+                'failed_payments' => $farms->sum('failed_payments_count'),
+                'paid_revenue_kes' => $farms->sum('paid_amount_kes'),
+            ],
+            'farms' => $farms,
         ]]);
     }
 
