@@ -423,11 +423,18 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     _refreshingDeliveries = true;
     try {
       final deliveries = await widget.api.fetchBuyerDeliveries();
-      final supplierOrders = await widget.api.fetchSupplierOrders();
+      List<SupplierProductOrder>? supplierOrders;
+      try {
+        supplierOrders = await widget.api.fetchSupplierOrders();
+      } catch (_) {
+        // Keep supplier order history independent from livestock delivery refresh.
+      }
       if (!mounted) return;
       setState(() {
         _deliveriesFuture = Future.value(deliveries);
-        _supplierOrdersFuture = Future.value(supplierOrders);
+        if (supplierOrders != null) {
+          _supplierOrdersFuture = Future.value(supplierOrders);
+        }
         _deliveriesUpdatedAt = DateTime.now();
       });
     } catch (error) {
