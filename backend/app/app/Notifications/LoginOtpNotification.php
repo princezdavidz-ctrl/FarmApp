@@ -30,7 +30,7 @@ class LoginOtpNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your FarmApp sign-in code')
+            ->subject('Your Agricore sign-in code')
             ->greeting('Sign-in verification')
             ->line('Use this one-time code to finish signing in:')
             ->line($this->code)
