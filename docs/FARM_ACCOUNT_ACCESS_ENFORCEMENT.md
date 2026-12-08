@@ -93,3 +93,4 @@ No production migration, environment change or deployment has been performed.
 - Final QA must cover catalogue price/currency/active-state changes between payment initiation and confirmation, multiple plan payments in one term, and free-plan renewal after grace expiry.
 
 - Subscription plan codes are now immutable once a farm is assigned to the plan or a payment references it; the CRM can deactivate a plan without breaking historical payment and farm references.
+- Farmer billing history and CRM billing overview now display the term and grace period purchased with each payment, rather than implying that the current catalogue settings were the historical purchase terms.
