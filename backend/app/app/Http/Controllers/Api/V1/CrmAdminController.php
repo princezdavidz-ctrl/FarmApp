@@ -62,7 +62,7 @@ class CrmAdminController extends Controller
                 'pending_orders' => CustomerOrder::query()->where('status', 'pending')->count(),
             ],
             'payments' => [
-                'collected' => (float) Payment::query()->where('status', 'paid')->sum('amount'),
+                'collected_kes' => (float) Payment::query()->where('status', 'paid')->where('currency', 'KES')->sum('amount'),
                 'pending' => Payment::query()->whereIn('status', ['pending', 'initiated'])->count(),
                 'failed' => Payment::query()->where('status', 'failed')->count(),
             ],
