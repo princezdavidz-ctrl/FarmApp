@@ -137,7 +137,7 @@ void main() {
     expect(find.text('M-PESA'), findsOneWidget);
     expect(find.text('Airtel Money'), findsNothing);
     expect(find.text('Bank transfer'), findsNothing);
-    expect(find.text('Proceed'), findsOneWidget);
+    expect(find.text('Pay Now'), findsOneWidget);
   });
 
   testWidgets('calls the M-Pesa subscription endpoint before continuing', (
