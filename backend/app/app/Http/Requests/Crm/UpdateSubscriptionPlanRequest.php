@@ -24,6 +24,8 @@ class UpdateSubscriptionPlanRequest extends FormRequest
             'amount' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['sometimes', 'string', 'size:3'],
             'pig_limit' => ['nullable', 'integer', 'min:1'],
+            'duration_days' => ['sometimes', 'integer', 'min:1', 'max:3650'],
+            'grace_period_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'active' => ['sometimes', 'boolean'],
         ];
     }
