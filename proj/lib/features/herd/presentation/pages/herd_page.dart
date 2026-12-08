@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../shared/components/bottom_navigation.dart';
 import '../../../../shared/widgets/farm_app_mark.dart';
@@ -84,13 +85,9 @@ class HerdPage extends ConsumerWidget {
         ],
       ),
       body: herd.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: FilledButton.icon(
-            onPressed: () => ref.invalidate(herdProvider),
-            icon: const Icon(Icons.refresh),
-            label: Text('Could not load herd: $error'),
-          ),
+        loading: () => const FarmStateView.loading(message: 'Loading your herd…'),
+        error: (error, _) => FarmStateView.error(
+          onRetry: () => ref.invalidate(herdProvider),
         ),
         data: (animals) {
           var searchQuery = '';
