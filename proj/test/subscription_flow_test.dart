@@ -223,7 +223,10 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextField), '0746933820');
-    await tester.tap(find.text('Pay Now'));
+    final payNowButton = find.text('Pay Now');
+    await tester.ensureVisible(payNowButton);
+    await tester.pumpAndSettle();
+    await tester.tap(payNowButton);
     await tester.pump();
     await tester.pumpAndSettle();
 
