@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\DriverEarningAudit;
 use App\Models\DriverEarning;
-use App\Models\DriverProfile;
 use App\Models\TransportRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
