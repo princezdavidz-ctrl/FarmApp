@@ -17,7 +17,14 @@ class LoginOtpNotification extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return app()->environment('production')
+            ? [ResendOtpChannel::class]
+            : ['mail'];
+    }
+
+    public function code(): string
+    {
+        return $this->code;
     }
 
     public function toMail(object $notifiable): MailMessage
