@@ -114,7 +114,7 @@ class FarmSubscriptionController extends Controller
             // extend the term a second time from this selection endpoint.
         } elseif ((float) $plan->amount > 0) {
             abort(422, 'A successful payment for this subscription term is required.');
-        } elseif ($farm->subscription_plan !== $plan->code || $farm->subscription_expires_at === null) {
+        } elseif ($farm->subscription_plan !== $plan->code || $farm->subscription_expires_at === null || $subscriptionTermEnded) {
             $now = now();
             $expiresAt = $now->copy()->addDays(max((int) $plan->duration_days, 1));
             $farm->forceFill([
