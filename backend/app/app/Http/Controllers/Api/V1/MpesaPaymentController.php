@@ -238,13 +238,16 @@ class MpesaPaymentController extends Controller
 
                 if ($farm !== null) {
                     $now = now();
+                    $paidAt = $lockedPayment->paid_at ?? $now;
                     $currentExpiry = $farm->subscription_expires_at;
-                    $base = $currentExpiry !== null && $currentExpiry->isFuture()
-                        ? $currentExpiry->copy()
-                        : $now->copy();
-                    $startedAt = $currentExpiry !== null && $currentExpiry->isFuture()
-                        ? ($farm->subscription_started_at ?? $now)
-                        : $now;
+                    $stillRenewable = $currentExpiry !== null && (
+                        $currentExpiry->isFuture()
+                        || ($farm->subscription_grace_ends_at?->isFuture() ?? false)
+                    );
+                    $base = $stillRenewable ? $currentExpiry->copy() : $paidAt->copy();
+                    $startedAt = $stillRenewable
+                        ? ($farm->subscription_started_at ?? $paidAt)
+                        : $paidAt;
                     $durationDays = max((int) ($plan?->duration_days ?? 30), 1);
                     $graceDays = max((int) ($plan?->grace_period_days ?? 7), 0);
                     $expiresAt = $base->addDays($durationDays);
