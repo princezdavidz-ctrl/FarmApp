@@ -20,7 +20,7 @@ class SupplierProductOrderController extends Controller
         $buyer = $request->user()->buyer()->firstOrCreate([]);
         $orders = SupplierProductOrder::query()
             ->where('buyer_id', $buyer->id)
-            ->with(['product', 'supplierProfile:id,business_name,county'])
+            ->with(['product', 'supplierProfile:id,business_name,county', 'transportRequest.driver.user:id,name,phone'])
             ->latest()
             ->limit(200)
             ->get();
@@ -91,7 +91,7 @@ class SupplierProductOrderController extends Controller
         $profile = $this->supplierProfileFor($request);
         $orders = SupplierProductOrder::query()
             ->where('supplier_profile_id', $profile->id)
-            ->with(['product', 'buyer.user:id,name,email,phone'])
+            ->with(['product', 'buyer.user:id,name,email,phone', 'transportRequest.driver.user:id,name,phone'])
             ->latest()
             ->limit(200)
             ->get();
@@ -192,6 +192,29 @@ class SupplierProductOrderController extends Controller
                 'email' => $order->buyer->user?->email,
                 'phone' => $order->buyer->user?->phone,
             ] : null,
+            'transport' => $order->relationLoaded('transportRequest') && $order->transportRequest !== null
+                ? [
+                    'id' => (string) $order->transportRequest->id,
+                    'status' => $order->transportRequest->status,
+                    'service_type' => $order->transportRequest->service_type,
+                    'vehicle_type' => $order->transportRequest->vehicle_type,
+                    'pickup_address' => $order->transportRequest->pickup_address,
+                    'destination_address' => $order->transportRequest->destination_address,
+                    'arrived_at' => $order->transportRequest->arrived_at?->toIso8601String(),
+                    'completed_at' => $order->transportRequest->completed_at?->toIso8601String(),
+                    'delivery_confirmation' => $order->transportRequest->delivery_confirmation,
+                    'driver_name' => $order->transportRequest->driver?->user?->name,
+                    'driver_phone' => $order->transportRequest->driver?->user?->phone,
+                    'driver_latitude' => in_array($order->transportRequest->status, ['accepted', 'in_transit'], true)
+                        && $order->transportRequest->driver?->location_updated_at?->greaterThanOrEqualTo(now()->subMinutes(5))
+                            ? $order->transportRequest->driver?->latitude
+                            : null,
+                    'driver_longitude' => in_array($order->transportRequest->status, ['accepted', 'in_transit'], true)
+                        && $order->transportRequest->driver?->location_updated_at?->greaterThanOrEqualTo(now()->subMinutes(5))
+                            ? $order->transportRequest->driver?->longitude
+                            : null,
+                ]
+                : null,
         ];
     }
 }
