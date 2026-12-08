@@ -13,6 +13,7 @@ use App\Models\PigInquiry;
 use App\Models\PigListing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -154,22 +155,63 @@ class PigMarketplaceController extends Controller
         $this->authorizeFarmSales($request, $farm, write: true);
         abort_unless((int) $listing->farm_id === (int) $farm->id, 404);
         abort_unless((int) $inquiry->pig_listing_id === (int) $listing->id, 404);
-        $data = $request->validate(['status' => ['required', Rule::in(['pending', 'accepted', 'rejected', 'completed'])]]);
-        $inquiry->update($data);
-        if ($inquiry->buyer_user_id !== null) {
-            $accepted = $data['status'] === 'accepted';
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['pending', 'accepted', 'rejected', 'completed'])],
+        ]);
+
+        $result = DB::transaction(function () use ($listing, $inquiry, $data): array {
+            $lockedListing = PigListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            $lockedInquiry = PigInquiry::query()->whereKey($inquiry->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $lockedInquiry->pig_listing_id === (int) $lockedListing->id, 404);
+
+            $previous = $lockedInquiry->status;
+            $next = $data['status'];
+            if ($previous === $next) {
+                return ['inquiry' => $lockedInquiry, 'changed' => false];
+            }
+
+            $allowed = match ($previous) {
+                'pending' => ['accepted', 'rejected'],
+                'accepted' => ['rejected', 'completed'],
+                default => [],
+            };
+            abort_unless(in_array($next, $allowed, true), 409, 'This purchase request has already reached a final status or the requested transition is not allowed.');
+
+            if ($next === 'accepted') {
+                abort_unless(
+                    $lockedListing->status === 'available' && $lockedListing->quantity >= $lockedInquiry->quantity,
+                    409,
+                    'There is not enough available stock to accept this purchase request.',
+                );
+                $lockedListing->decrement('quantity', $lockedInquiry->quantity);
+            } elseif ($previous === 'accepted' && $next === 'rejected') {
+                // Release the quantity reserved when this request was accepted.
+                $lockedListing->increment('quantity', $lockedInquiry->quantity);
+            }
+
+            $lockedInquiry->update(['status' => $next]);
+
+            return ['inquiry' => $lockedInquiry->fresh(), 'changed' => true];
+        });
+
+        $updatedInquiry = $result['inquiry'];
+        if ($result['changed'] && $updatedInquiry->buyer_user_id !== null) {
+            $accepted = $updatedInquiry->status === 'accepted';
             BuyerNotification::notifyInquiry(
-                $inquiry->fresh(),
+                $updatedInquiry,
                 $accepted ? 'inquiry_accepted' : 'inquiry_status',
                 $accepted ? 'Farm accepted your request' : 'Request status updated',
-                $accepted
-                    ? 'The farm accepted your purchase request. Delivery arrangements can now be made.'
-                    : 'The farm updated the status of your purchase request to '.$data['status'].'.',
+                match ($updatedInquiry->status) {
+                    'accepted' => 'The farm accepted your purchase request. The requested quantity has been reserved.',
+                    'rejected' => 'The farm declined or cancelled your purchase request. Any reserved quantity has been returned to available stock.',
+                    'completed' => 'The farm marked your purchase request as completed.',
+                    default => 'The farm updated your purchase request.',
+                },
                 'delivery',
             );
         }
 
-        return response()->json(['data' => $this->inquiryData($inquiry->fresh())]);
+        return response()->json(['data' => $this->inquiryData($updatedInquiry)]);
     }
 
     private function authorizeFarmSales(Request $request, Farm $farm, bool $write = false): void
