@@ -48,6 +48,8 @@ class MpesaPaymentController extends Controller
             'mother_pig_count' => $count,
             'amount' => $plan->amount,
             'currency' => $plan->currency,
+            'duration_days' => max((int) $plan->duration_days, 1),
+            'grace_period_days' => max((int) $plan->grace_period_days, 0),
             'phone' => $phone,
             'status' => 'pending',
         ]);
@@ -248,8 +250,10 @@ class MpesaPaymentController extends Controller
                     $startedAt = $stillRenewable
                         ? ($farm->subscription_started_at ?? $paidAt)
                         : $paidAt;
-                    $durationDays = max((int) ($plan?->duration_days ?? 30), 1);
-                    $graceDays = max((int) ($plan?->grace_period_days ?? 7), 0);
+                    // New payments carry immutable term snapshots. Legacy payment rows fall back
+                    // to the plan catalogue because those columns were added later.
+                    $durationDays = max((int) ($lockedPayment->duration_days ?? $plan?->duration_days ?? 30), 1);
+                    $graceDays = max((int) ($lockedPayment->grace_period_days ?? $plan?->grace_period_days ?? 7), 0);
                     $expiresAt = $base->addDays($durationDays);
 
                     $farm->update([
