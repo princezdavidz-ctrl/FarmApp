@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../domain/entities/growth_record.dart';
 import '../providers/growth_providers.dart';
@@ -141,13 +142,9 @@ class _GrowthPageState extends ConsumerState<GrowthPage>
               ),
             ],
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => Center(
-            child: TextButton.icon(
-              onPressed: () => ref.invalidate(growthOverviewProvider),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Could not load growth overview. Retry'),
-            ),
+          loading: () => const FarmStateView.loading(message: 'Loading growth overview…'),
+          error: (e, st) => FarmStateView.error(
+            onRetry: () => ref.invalidate(growthOverviewProvider),
           ),
         );
   }
@@ -182,25 +179,10 @@ class _GrowthPageState extends ConsumerState<GrowthPage>
                     final sortedRecords = [...records]
                       ..sort((a, b) => b.measurementDate.compareTo(a.measurementDate));
                     if (sortedRecords.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.scale,
-                              size: 64,
-                              color: AppColors.outline,
-                            ),
-                            const SizedBox(height: AppDimensions.spacingMedium),
-                            Text(
-                              'No weight records',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: AppColors.mutedText,
-                              ),
-                            ),
-                          ],
-                        ),
+                      return const FarmStateView.empty(
+                        icon: Icons.scale_outlined,
+                        title: 'No weight records yet',
+                        message: 'Add an animal weight measurement to start tracking growth over time.',
                       );
                     }
                     return ListView.builder(
@@ -214,9 +196,10 @@ class _GrowthPageState extends ConsumerState<GrowthPage>
                       },
                     );
                   },
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, st) => Center(child: Text('Error: $e')),
+                  loading: () => const FarmStateView.loading(message: 'Loading weight records…'),
+                  error: (e, st) => FarmStateView.error(
+                    onRetry: () => ref.invalidate(filteredGrowthRecordsProvider),
+                  ),
                 ),
           ),
         ],
