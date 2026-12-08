@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BuyerNotificationController;
 use App\Http\Controllers\Api\V1\CrmAdminController;
+use App\Http\Controllers\Api\V1\DriverEarningsController;
 use App\Http\Controllers\Api\V1\CrmAuditLogController;
 use App\Http\Controllers\Api\V1\CrmCustomerEventController;
 use App\Http\Controllers\Api\V1\CrmDashboardController;
@@ -119,6 +120,7 @@ Route::prefix('v1')->group(function () {
         Route::post('animal-drivers/location', [AnimalDriverController::class, 'updateLocation']);
         Route::get('animal-drivers/requests', [TransportRequestController::class, 'availableForDriver']);
         Route::get('animal-drivers/delivery-history', [TransportRequestController::class, 'driverHistory']);
+        Route::get('animal-drivers/earnings', [DriverEarningsController::class, 'mine']);
         Route::post('animal-drivers/requests/{transportRequest}/accept', [TransportRequestController::class, 'accept']);
         Route::post('transport-requests/{transportRequest}/status', [TransportRequestController::class, 'updateStatus']);
         Route::get('animal-suppliers/transport-requests', [TransportRequestController::class, 'supplierRequests']);
@@ -223,6 +225,10 @@ Route::prefix('v1')->group(function () {
         Route::post('crm/notifications', [CrmNotificationController::class, 'store']);
         Route::get('crm/broadcasts', [CrmNotificationController::class, 'broadcasts']);
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
+        Route::get('crm/admin/driver-earnings', [DriverEarningsController::class, 'adminIndex']);
+        Route::post('crm/admin/driver-earnings/deliveries/{transportRequest}', [DriverEarningsController::class, 'record']);
+        Route::patch('crm/admin/driver-earnings/{earning}/approve', [DriverEarningsController::class, 'approve']);
+        Route::patch('crm/admin/driver-earnings/{earning}/mark-paid', [DriverEarningsController::class, 'markPaid']);
         Route::get('crm/admin/subscriptions', [CrmAdminController::class, 'subscriptions']);
         Route::get('crm/admin/farms', [CrmAdminController::class, 'farms']);
         Route::get('crm/admin/farm-directory', [CrmAdminController::class, 'farmDirectory']);
