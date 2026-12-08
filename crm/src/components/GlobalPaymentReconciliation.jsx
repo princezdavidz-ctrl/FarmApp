@@ -82,7 +82,7 @@ export function GlobalPaymentReconciliation() {
       </div>
 
       <div className="global-admin-kpis">
-        <article className="panel-card global-admin-kpi"><span>Pending / initiated</span><strong>{summary.pending}</strong><small>Awaiting verified provider outcome</small></article>
+        <article className="panel-card global-admin-kpi"><span>Pending / initiated</span><strong>{summary.pending}</strong><small>{summary.pending_over_15m || 0} over 15m · {summary.pending_over_1h || 0} over 1h · {summary.pending_over_24h || 0} over 24h</small></article>
         <article className="panel-card global-admin-kpi"><span>Failed</span><strong>{summary.failed}</strong><small>Provider rejection or audited resolution</small></article>
         <article className="panel-card global-admin-kpi"><span>Paid</span><strong>{summary.paid}</strong><small>Settled through verified payment flow</small></article>
       </div>
@@ -110,6 +110,7 @@ export function GlobalPaymentReconciliation() {
               <div><small>Plan</small><strong>{payment.plan_code || "Not recorded"}</strong></div>
               <div><small>Initiated</small><strong>{payment.created_at ? new Date(payment.created_at).toLocaleString() : "Unknown"}</strong></div>
               <div><small>Payment ID</small><strong>{payment.id}</strong></div>
+              <div><small>Age</small><strong>{payment.age_minutes == null ? "Unknown" : payment.age_minutes < 60 ? `${payment.age_minutes} min` : payment.age_minutes < 1440 ? `${Math.floor(payment.age_minutes / 60)}h ${payment.age_minutes % 60}m` : `${Math.floor(payment.age_minutes / 1440)}d ${Math.floor((payment.age_minutes % 1440) / 60)}h`}</strong></div>
             </div>
             <dl className="global-payment-references">
               <div><dt>Checkout request</dt><dd>{payment.checkout_request_id || "Not returned"}</dd></div>
