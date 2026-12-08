@@ -214,4 +214,83 @@ class CrmAdminApiTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_global_admin_can_review_farm_verification_with_audit_history(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $admin->forceFill(['is_global_crm_admin' => true])->save();
+        $farm = Farm::create(['name' => 'Verification Test Farm']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/crm/admin/farms/{$farm->id}/verification", [
+                'status' => 'verified',
+                'note' => 'Registration documents reviewed.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.verification_status', 'verified');
+
+        $this->assertDatabaseHas('farms', [
+            'id' => $farm->id,
+            'verification_status' => 'verified',
+            'verification_reviewed_by' => $admin->id,
+        ]);
+        $this->assertDatabaseHas('crm_audit_logs', [
+            'farm_id' => $farm->id,
+            'user_id' => $admin->id,
+            'module' => 'farm_verification',
+            'action' => 'Farm verification status changed',
+        ]);
+    }
+
+    public function test_global_admin_can_change_farm_account_status_with_required_reason(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $admin->forceFill(['is_global_crm_admin' => true])->save();
+        $farm = Farm::create(['name' => 'Account Status Test Farm']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/crm/admin/farms/{$farm->id}/account-status", [
+                'status' => 'suspended',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['reason']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/crm/admin/farms/{$farm->id}/account-status", [
+                'status' => 'suspended',
+                'reason' => 'Pending compliance review.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.account_status', 'suspended');
+
+        $this->assertDatabaseHas('farms', [
+            'id' => $farm->id,
+            'account_status' => 'suspended',
+            'account_status_reason' => 'Pending compliance review.',
+            'account_status_changed_by' => $admin->id,
+        ]);
+        $this->assertDatabaseHas('crm_audit_logs', [
+            'farm_id' => $farm->id,
+            'user_id' => $admin->id,
+            'module' => 'farm_account',
+            'action' => 'Farm account status changed',
+        ]);
+    }
+
+    public function test_farm_admin_cannot_change_global_farm_verification_or_account_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $farm = Farm::create(['name' => 'Protected Farm']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/crm/admin/farms/{$farm->id}/verification", ['status' => 'verified'])
+            ->assertForbidden();
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/crm/admin/farms/{$farm->id}/account-status", [
+                'status' => 'suspended',
+                'reason' => 'Not authorized.',
+            ])
+            ->assertForbidden();
+    }
+
 }
