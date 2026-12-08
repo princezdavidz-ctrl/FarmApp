@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../shared/components/bottom_navigation.dart';
 import '../../../herd/domain/entities/animal.dart';
 import '../../../herd/presentation/providers/herd_provider.dart';
@@ -44,28 +45,9 @@ class _BreedingPageState extends ConsumerState<BreedingPage> {
         label: const Text('Record insemination'),
       ),
       body: records.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off_outlined, size: 40),
-                const SizedBox(height: 12),
-                const Text(
-                  'The breeding calendar could not be loaded.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(pregnancyProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
-                ),
-              ],
-            ),
-          ),
+        loading: () => const FarmStateView.loading(message: 'Loading breeding calendar…'),
+        error: (error, _) => FarmStateView.error(
+          onRetry: () => ref.invalidate(pregnancyProvider),
         ),
         data: (items) {
           final events = _eventsFor(items);
