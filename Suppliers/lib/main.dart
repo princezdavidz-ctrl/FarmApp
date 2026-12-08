@@ -324,6 +324,8 @@ class AppController extends ChangeNotifier {
       await api.createTransportRequest(data);
       transportRequests = await api.transportRequests();
       transportRequestsUpdatedAt = DateTime.now();
+      supplierOrders = await api.supplierOrders();
+      supplierOrdersUpdatedAt = DateTime.now();
     });
   }
 
@@ -1399,6 +1401,7 @@ class SupplierOrdersPage extends StatelessWidget {
             final unit = order['unit']?.toString() ?? 'unit';
             final currency = order['currency']?.toString() ?? 'KES';
             final total = order['total']?.toString() ?? '—';
+            final transport = order['transport'] is Map ? Map<String, dynamic>.from(order['transport'] as Map) : null;
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               elevation: 0,
@@ -2058,8 +2061,9 @@ Future<void> _confirmCancelTransportRequest(
 
 Future<void> _showSupplierTransportDialog(
   BuildContext context,
-  AppController controller,
-) async {
+  AppController controller, {
+  Map<String, dynamic>? order,
+}) async {
   final formKey = GlobalKey<FormState>();
   final vehicle = TextEditingController();
   final pickupAddress = TextEditingController(
@@ -2070,7 +2074,8 @@ Future<void> _showSupplierTransportDialog(
   final destinationAddress = TextEditingController();
   final destinationLat = TextEditingController();
   final destinationLng = TextEditingController();
-  final load = TextEditingController();
+  final product = order?['product'] is Map ? Map<String, dynamic>.from(order!['product'] as Map) : <String, dynamic>{};
+  final load = TextEditingController(text: order == null ? '' : '${product['name'] ?? 'Farm supplies'} · ${order['quantity'] ?? ''} ${order['unit'] ?? 'units'} · Order #${order['id']}');
 
   final confirmed = await showDialog<bool>(
     context: context,
@@ -2145,6 +2150,7 @@ Future<void> _showSupplierTransportDialog(
   if (confirmed == true) {
     await controller.createTransportRequest({
       'service_type': 'supplies',
+      if (order != null) 'supplier_product_order_id': order['id'],
       'vehicle_type': vehicle.text.trim(),
       'pickup_address': pickupAddress.text.trim(),
       'pickup_latitude': double.parse(pickupLat.text.trim()),
