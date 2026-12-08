@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\MpesaGatewayException;
 use App\Http\Controllers\Controller;
 use App\Models\Buyer;
 use App\Models\BuyerOrderPayment;
@@ -232,6 +233,19 @@ class SupplierProductOrderController extends Controller
                 'result_description' => $response['CustomerMessage'] ?? 'STK push sent.',
                 'status' => 'initiated',
             ]);
+        } catch (MpesaGatewayException $exception) {
+            if ($exception->upstreamStatus !== null && $exception->upstreamStatus < 500) {
+                $payment->update(['status' => 'failed', 'result_description' => 'Safaricom rejected the payment request.']);
+                return response()->json([
+                    'payment' => $this->paymentData($payment->fresh()),
+                    'message' => 'Safaricom rejected the payment request. You can review the details and try again.',
+                ], 502);
+            }
+            Log::warning('Buyer marketplace M-Pesa gateway outcome is uncertain.', ['buyer_order_payment_id' => $payment->id]);
+            return response()->json([
+                'payment' => $this->paymentData($payment),
+                'message' => 'Payment initiation could not be confirmed. Do not retry yet; check payment status first.',
+            ], 202);
         } catch (ConnectionException $exception) {
             Log::warning('Buyer marketplace M-Pesa initiation outcome is uncertain.', ['buyer_order_payment_id' => $payment->id]);
             return response()->json([
