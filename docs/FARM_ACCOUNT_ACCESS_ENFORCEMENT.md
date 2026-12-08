@@ -64,7 +64,7 @@ No production migration, environment change or deployment has been performed.
 
 ## Farm subscription lifecycle
 
-- Subscription plans now carry configurable `duration_days` (default 30) and `grace_period_days` (default 7); CRM plan create/update validation accepts 1–3,650 term days and 0–90 grace days.
+- Subscription plans now carry configurable `duration_days` (default 30) and `grace_period_days` (default 7); CRM plan create/update validation accepts 1–3,650 term days and 0–90 grace days. CRM super-admin/finance users can edit these values in the subscription dashboard; changes apply to future terms and do not retroactively rewrite already-issued expiry dates.
 - Farms record subscription start, expiry and grace-end timestamps independently from administrative `account_status`.
 - A verified successful M-Pesa callback starts a new paid term or extends the current term. Renewal during an active term or its grace window extends from the prior expiry; renewal after grace starts a new term from the verified payment time.
 - The subscription selection endpoint checks for a successful payment belonging to the current subscription term and does not extend dates a second time. Free plans receive a configured term when selected.
