@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../providers/growth_providers.dart';
 
@@ -69,8 +70,8 @@ class GrowthChartsSection extends ConsumerWidget {
                       (analytics['total_records'] as num?)?.toInt() ?? 0,
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, st) => Center(child: Text('Error: $e')),
+              loading: () => const FarmStateView.loading(message: 'Loading growth analytics…'),
+              error: (e, st) => FarmStateView.error(),
             ),
       ],
     );
