@@ -15,7 +15,16 @@ function FarmAdminControls({ farm, onUpdated }) {
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
+  useEffect(() => {
+    setVerificationStatus(farm.verification_status || "pending");
+    setVerificationNote(farm.verification_note || "");
+    setAccountStatus(farm.account_status || "active");
+    setAccountReason(farm.account_status_reason || "");
+    setError("");
+  }, [farm.id, farm.verification_status, farm.verification_note, farm.account_status, farm.account_status_reason]);
+
   const loadAudit = async () => {
+    setError("");
     setAuditLoading(true);
     try {
       const response = await api.get(`/crm/admin/farms/${farm.id}/audit-logs`);
@@ -47,12 +56,31 @@ function FarmAdminControls({ farm, onUpdated }) {
       setError("A reason is required for suspension or restriction.");
       return;
     }
+
+    const currentStatus = farm.account_status || "active";
+    const action = accountStatus === "active" && currentStatus !== "active"
+      ? "reinstate"
+      : accountStatus === "suspended"
+        ? "suspend"
+        : accountStatus === "restricted"
+          ? "restrict"
+          : "change";
+    const confirmation = action === "reinstate"
+      ? "Reinstate this farm? Its normal access will be restored."
+      : action === "suspend"
+        ? "Suspend this farm? Normal farm operations will be blocked."
+        : action === "restrict"
+          ? "Restrict this farm? It will retain read-only access and billing/support recovery."
+          : "Save this account-status change?";
+    if (!window.confirm(confirmation)) return;
+
     setSaving(true); setError("");
     try {
       await api.patch(`/crm/admin/farms/${farm.id}/account-status`, {
         status: accountStatus, reason: accountReason.trim() || null,
       });
-      onUpdated();
+      if (accountStatus === "active") setAccountReason("");
+      await onUpdated();
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to update account status.");
     } finally { setSaving(false); }
@@ -71,7 +99,7 @@ function FarmAdminControls({ farm, onUpdated }) {
         <option value="active">Active</option><option value="restricted">Restricted</option><option value="suspended">Suspended</option>
       </select></label>
       <label className="global-farm-control-note"><span>Reason {accountStatus !== "active" ? "(required)" : "(optional)"}</span><input value={accountReason} onChange={(event) => setAccountReason(event.target.value)} maxLength={1000} placeholder="Explain the account status change" disabled={saving}/></label>
-      <button className="secondary-button" type="button" disabled={saving || accountStatus === (farm.account_status || "active") && accountReason === (farm.account_status_reason || "")} onClick={saveAccountStatus}>Save access</button>
+      <button className="secondary-button" type="button" disabled={saving || accountStatus === (farm.account_status || "active") && accountReason === (farm.account_status_reason || "")} onClick={saveAccountStatus}>{accountStatus === "active" && (farm.account_status || "active") !== "active" ? "Reinstate farm" : accountStatus === "suspended" ? "Suspend farm" : accountStatus === "restricted" ? "Restrict access" : "Save access"}</button>
     </div>
     {error && <p className="global-farm-control-error" role="alert">{error}</p>}
     <div className="global-farm-audit-header"><span className="global-farm-audit-hint">Administrative changes are recorded in the farm audit history.</span><button className="text-button" type="button" onClick={auditOpen ? () => setAuditOpen(false) : loadAudit} disabled={auditLoading}>{auditLoading ? "Loading history…" : auditOpen ? "Hide audit history" : "View audit history"}</button></div>
