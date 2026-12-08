@@ -1303,6 +1303,186 @@ class SupplierProductsPage extends StatelessWidget {
   );
 }
 
+class SupplierOrdersPage extends StatelessWidget {
+  const SupplierOrdersPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  Future<void> _update(
+    BuildContext context,
+    Map<String, dynamic> order,
+    String status,
+  ) async {
+    final id = order['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    final action = switch (status) {
+      'accepted' => 'Accept this request and reserve the requested stock?',
+      'rejected' => 'Decline this purchase request?',
+      'completed' => 'Mark this order as completed?',
+      'cancelled' => 'Cancel this accepted order and return its reserved stock?',
+      _ => 'Update this order?',
+    };
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm order update'),
+        content: Text(action),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep order')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await controller.updateSupplierOrderStatus(id, status);
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Buyer orders',
+    subtitle: 'Review purchase requests and reserve stock when accepting.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                controller.supplierOrdersUpdatedAt == null
+                    ? 'Incoming purchase requests'
+                    : 'Updated ${TimeOfDay.fromDateTime(controller.supplierOrdersUpdatedAt!).format(context)}',
+                style: const TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh buyer orders',
+              onPressed: controller.busy ? null : controller.refreshSupplierOrders,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        if (controller.supplierOrders.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE3EAE4)),
+            ),
+            child: const Column(
+              children: [
+                Icon(Icons.shopping_bag_outlined, size: 38, color: Color(0xFF8A9A90)),
+                SizedBox(height: 10),
+                Text('No buyer orders yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                SizedBox(height: 4),
+                Text('Purchase requests for your active products will appear here.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+              ],
+            ),
+          )
+        else
+          ...controller.supplierOrders.map((order) {
+            final buyer = order['buyer'] is Map ? Map<String, dynamic>.from(order['buyer'] as Map) : <String, dynamic>{};
+            final product = order['product'] is Map ? Map<String, dynamic>.from(order['product'] as Map) : <String, dynamic>{};
+            final status = order['status']?.toString() ?? 'pending';
+            final id = order['id']?.toString() ?? '';
+            final quantity = order['quantity'] ?? 0;
+            final unit = order['unit']?.toString() ?? 'unit';
+            final currency = order['currency']?.toString() ?? 'KES';
+            final total = order['total']?.toString() ?? '—';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: Color(0xFFE3EAE4)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: Color(0xFFE7F0E8),
+                          child: Icon(Icons.shopping_bag_outlined, color: _brand),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(product['name']?.toString() ?? 'Product order', style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+                              Text('Order #$id · $status', style: const TextStyle(fontSize: 11, color: _muted)),
+                            ],
+                          ),
+                        ),
+                        Text('$currency $total', style: const TextStyle(fontWeight: FontWeight.w900, color: _brand)),
+                      ],
+                    ),
+                    const Divider(height: 22),
+                    Text('Buyer: ${buyer['name'] ?? 'Buyer'}'),
+                    if (buyer['phone'] != null) Text('Phone: ${buyer['phone']}'),
+                    if (buyer['email'] != null) Text('Email: ${buyer['email']}'),
+                    Text('Requested: $quantity $unit'),
+                    if ((order['message'] ?? '').toString().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('Message: ${order['message']}', style: const TextStyle(color: _muted)),
+                      ),
+                    if (status == 'pending') ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: controller.busy ? null : () => _update(context, order, 'rejected'),
+                              child: const Text('Decline'),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: controller.busy ? null : () => _update(context, order, 'accepted'),
+                              icon: const Icon(Icons.check),
+                              label: const Text('Accept & reserve'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text('Stock is deducted only after acceptance.', style: TextStyle(fontSize: 11, color: _muted)),
+                    ] else if (status == 'accepted') ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'),
+                              child: const Text('Cancel & restock'),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: controller.busy ? null : () => _update(context, order, 'completed'),
+                              child: const Text('Mark completed'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    ),
+  );
+}
+
 class SupplierTransportPage extends StatelessWidget {
   const SupplierTransportPage({required this.controller, super.key});
 
