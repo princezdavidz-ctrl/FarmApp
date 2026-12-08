@@ -315,23 +315,37 @@ class CrmAdminController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $farm, $data): void {
-            $previous = $farm->account_status ?? 'active';
-            $farm->forceFill([
-                'account_status' => $data['status'],
-                'account_status_reason' => $data['reason'] ?? null,
+            $lockedFarm = Farm::query()->lockForUpdate()->findOrFail($farm->id);
+            $previous = $lockedFarm->account_status ?? 'active';
+            $next = $data['status'];
+            $reason = $next === 'active' ? null : trim((string) ($data['reason'] ?? ''));
+
+            if ($previous === $next && ($lockedFarm->account_status_reason ?? null) === $reason) {
+                return;
+            }
+
+            $lockedFarm->forceFill([
+                'account_status' => $next,
+                'account_status_reason' => $reason,
                 'account_status_changed_at' => now(),
                 'account_status_changed_by' => $request->user()->id,
             ])->save();
 
+            $action = $next === 'active' && $previous !== 'active'
+                ? 'Farm account reinstated'
+                : ($previous === 'active' && $next !== 'active'
+                    ? 'Farm account access restricted'
+                    : 'Farm account status changed');
+
             CrmAuditLog::create([
-                'farm_id' => $farm->id,
+                'farm_id' => $lockedFarm->id,
                 'user_id' => $request->user()->id,
-                'action' => 'Farm account status changed',
+                'action' => $action,
                 'module' => 'farm_account',
                 'metadata' => [
                     'from' => $previous,
-                    'to' => $data['status'],
-                    'reason' => $data['reason'] ?? null,
+                    'to' => $next,
+                    'reason' => $reason,
                 ],
             ]);
         });
