@@ -8,7 +8,7 @@ It deliberately does not invent a fare schedule, commission percentage, distance
 
 ## Data model
 
-The `driver_earnings` ledger stores one immutable delivery reference per completed transport request:
+The `driver_earnings` ledger stores one immutable delivery reference per completed transport request. A separate `driver_earning_audits` table records the actor, action and metadata for each finance state change. The earning ledger stores:
 - Transport request and assigned driver.
 - Gross fare, commission amount and net driver amount.
 - Currency (KES for the initial release).
@@ -28,13 +28,14 @@ The unique transport-request constraint prevents a delivery being paid twice thr
 6. Finance performs the payout using the separately approved payment process, then records the confirmed M-Pesa transaction reference. The entry becomes `paid`.
 7. The driver app displays gross, commission, net, status and payout reference.
 
-All finance actions are restricted to the global CRM administrator and are written to the CRM audit log. Drivers can read only records belonging to their own driver profile.
+All finance actions are restricted to the global CRM administrator and are written atomically to the dedicated `driver_earning_audits` ledger. Drivers can read only records belonging to their own driver profile.
 
 ## API
 
 - `GET /api/v1/animal-drivers/earnings` — driver summary and paginated personal ledger.
 - `GET /api/v1/crm/admin/driver-earnings/eligible-deliveries` — completed deliveries awaiting fare entry.
 - `GET /api/v1/crm/admin/driver-earnings` — ledger and finance totals.
+- `GET /api/v1/crm/admin/driver-earnings/eligible-deliveries` — completed jobs without an earning entry.
 - `POST /api/v1/crm/admin/driver-earnings/deliveries/{transportRequest}` — record agreed gross fare and commission.
 - `PATCH /api/v1/crm/admin/driver-earnings/{earning}/approve` — approve a pending entry.
 - `PATCH /api/v1/crm/admin/driver-earnings/{earning}/mark-paid` — record payout reference after an actual successful transfer.
