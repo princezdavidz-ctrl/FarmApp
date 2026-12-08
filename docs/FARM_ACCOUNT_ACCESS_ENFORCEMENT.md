@@ -132,3 +132,33 @@ No production migration, environment change or deployment has been performed.
 - A new `mpesa_callback_receipts` table enforces globally unique Safaricom receipt claims across Agricore payment types, including concurrent callbacks. Existing payment-table receipt values are checked before a new claim is recorded.
 - The migration `2026_12_08_000004_create_mpesa_callback_receipts_table.php` must be applied through the approved deployment/migration process before the updated callback handler is deployed. No production migration has been run.
 - Final QA must cover global-admin authorization, queue filters/search/pagination, duplicate and concurrent receipt claims, already-paid and already-failed payments, concurrent manual resolution/callback, evidence validation, audit-log attribution, and CRM mobile layout.
+
+
+## M-Pesa operational monitoring
+
+The global CRM Payment Reconciliation workspace exposes pending-payment age in minutes and
+human-readable age in each queue record. Its summary counts pending payments older than
+15 minutes, one hour, and 24 hours. These are triage thresholds, not automatic failure
+decisions: a delayed callback or an unavailable provider query must never be treated as proof
+that a customer was not charged.
+
+The queue supports searching by internal payment ID as well as checkout and merchant request
+references, receipt, payer phone, farm, and payer identity. Global administrators should
+prioritise records older than one hour and escalate records older than 24 hours for a provider
+transaction query. Any manual unsuccessful resolution must continue to use the evidence-only
+workflow and retain its audit entry.
+
+No email, SMS, WhatsApp, or external alert integration is configured by this change. Callback
+verification failures and receipt-collision events continue to be written to application logs;
+a future monitoring phase should add a durable, privacy-minimised callback event ledger and
+a CRM exception view before external alert delivery is enabled.
+
+### Final QA additions
+
+- Pending payment age uses the payment creation timestamp and never changes payment status.
+- Queue counters for 15-minute, one-hour, and 24-hour thresholds match the pending/initiated
+  records returned by database queries.
+- Payment ID search works alongside provider reference and payer/farm searches.
+- Time display handles null timestamps and long-running pending records.
+- Provider callback failures, callback retries, and receipt collisions remain visible in
+  operational logs without storing raw callback payloads, OTPs, credentials, or access tokens.
