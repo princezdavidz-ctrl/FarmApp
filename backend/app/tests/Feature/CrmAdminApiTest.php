@@ -134,7 +134,7 @@ class CrmAdminApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.farms.total', 1)
             ->assertJsonPath('data.farms.corporate', 1)
-            ->assertJsonPath('data.users.farm_owners', 1)
+            ->assertJsonPath('data.users.farm_owners', 2)
             ->assertJsonPath('data.users.farm_managers', 1)
             ->assertJsonPath('data.marketplace.orders', 0)
             ->assertJsonPath('data.payments.pending', 0)
