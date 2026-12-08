@@ -2633,6 +2633,42 @@ class ProfilePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
+          Card(
+            child: ExpansionTile(
+              leading: const Icon(Icons.help_outline, color: _brand),
+              title: const Text('Driver help and getting started'),
+              subtitle: const Text('Trips, delivery and safety guidance'),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: const [
+                ListTile(
+                  dense: true,
+                  title: Text('1. Keep your driver profile current'),
+                  subtitle: Text('Check your phone, county, vehicle registration, type and load capacity.'),
+                ),
+                ListTile(
+                  dense: true,
+                  title: Text('2. Review trip requests carefully'),
+                  subtitle: Text('Confirm pickup, destination, cargo details and agreed terms before accepting a trip.'),
+                ),
+                ListTile(
+                  dense: true,
+                  title: Text('3. Keep trip status updated'),
+                  subtitle: Text('Use the app to reflect accepted, in-progress and completed deliveries accurately.'),
+                ),
+                ListTile(
+                  dense: true,
+                  title: Text('4. Prioritize safe transport'),
+                  subtitle: Text('Follow road rules, secure livestock or goods appropriately and report delays or incidents promptly.'),
+                ),
+                ListTile(
+                  dense: true,
+                  title: Text('5. Protect your account'),
+                  subtitle: Text('Never share your password, OTP or M-Pesa PIN.'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () {
               controller.openPage(DriverPage.home);
