@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\MpesaGatewayException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\StoreMpesaPaymentRequest;
+use App\Models\BuyerOrderPayment;
+use App\Models\BuyerNotification;
 use App\Models\DriverPayment;
 use App\Models\Farm;
 use App\Models\Payment;
@@ -125,6 +127,7 @@ class MpesaPaymentController extends Controller
             ? (Payment::where('checkout_request_id', $checkoutId)->first()
                 ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? DriverPayment::where('checkout_request_id', $checkoutId)->first()
+                ?? BuyerOrderPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? SupplierPayment::where('checkout_request_id', $checkoutId)->first())
             : null;
 
@@ -197,7 +200,19 @@ class MpesaPaymentController extends Controller
                 'result_description' => $callback['ResultDesc'] ?? 'Payment received.',
                 'paid_at' => now(),
             ]);
-            if ($lockedPayment instanceof DriverPayment) {
+            if ($lockedPayment instanceof BuyerOrderPayment) {
+                $order = $lockedPayment->supplierProductOrder()->lockForUpdate()->first();
+                if ($order !== null) {
+                    $buyerUserId = $order->buyer()->value('user_id');
+                    BuyerNotification::create([
+                        'buyer_user_id' => $buyerUserId,
+                        'type' => 'supplier_order_payment_paid',
+                        'title' => 'Payment received',
+                        'body' => 'Your M-Pesa payment for supplier order #'.$order->id.' has been verified.',
+                        'action_route' => '/buyer/orders',
+                    ]);
+                }
+            } elseif ($lockedPayment instanceof DriverPayment) {
                 $profile = $lockedPayment->driverProfile;
                 $now = now();
                 $base = $profile->subscription_expires_at?->isFuture()
