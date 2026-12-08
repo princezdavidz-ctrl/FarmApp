@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../app/widgets/farm_state_view.dart';
 import '../providers/health_providers.dart';
 
 class HealthAlertsSection extends ConsumerWidget {
@@ -51,18 +52,9 @@ class HealthAlertsSection extends ConsumerWidget {
             itemBuilder: (context, index) => _AlertCard(alert: alerts[index]),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Card(
-          color: AppColors.dangerContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.spacingMedium),
-            child: Row(children: [
-              const Icon(Icons.cloud_off_outlined, color: AppColors.danger),
-              const SizedBox(width: AppDimensions.spacingMedium),
-              const Expanded(child: Text('Could not load health alerts.')),
-              TextButton(onPressed: () => ref.invalidate(healthAlertsProvider), child: const Text('Retry')),
-            ]),
-          ),
+        loading: () => const FarmStateView.loading(message: 'Checking health alerts…'),
+        error: (error, stackTrace) => FarmStateView.error(
+          onRetry: () => ref.invalidate(healthAlertsProvider),
         ),
       );
 }
