@@ -86,6 +86,8 @@ class PigMarketplaceController extends Controller
         $inquiry = $listing->inquiries()->create($request->validated() + [
             'buyer_id' => $buyer?->id,
             'buyer_user_id' => $buyer?->user_id,
+            'unit_price' => $listing->price_per_pig,
+            'currency' => $listing->currency,
         ]);
         $inquiry->refresh();
 
@@ -282,6 +284,8 @@ class PigMarketplaceController extends Controller
             'phone' => $inquiry->phone,
             'email' => $inquiry->email,
             'quantity' => $inquiry->quantity,
+            'unit_price' => $inquiry->unit_price === null ? null : (float) $inquiry->unit_price,
+            'currency' => $inquiry->currency,
             'message' => $inquiry->message,
             'status' => $inquiry->status,
             'created_at' => $inquiry->created_at?->toIso8601String(),
@@ -304,8 +308,8 @@ class PigMarketplaceController extends Controller
                 'breed' => $listing->breed,
                 'age_weeks' => $listing->age_weeks,
                 'weight_kg' => $listing->weight_kg ?? $listing->animal?->weight_kg,
-                'price_per_pig' => $listing->price_per_pig,
-                'currency' => $listing->currency,
+                'price_per_pig' => $inquiry->unit_price ?? $listing->price_per_pig,
+                'currency' => $inquiry->currency ?? $listing->currency,
                 'image_url' => $listing->animal?->image_path === null
                     ? null
                     : Storage::disk('public')->url($listing->animal->image_path),
