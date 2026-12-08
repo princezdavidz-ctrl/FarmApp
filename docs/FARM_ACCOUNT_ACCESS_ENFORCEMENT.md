@@ -39,3 +39,12 @@ No production migration, environment change or deployment has been performed.
 - A PATCH that omits `permissions` now preserves the member's current permission set. Sending `permissions: null` intentionally restores role defaults.
 - The app-defined `manageCrops` permission is now accepted by the API request validator.
 - Final test phase must cover owner and delegated-manager behavior, permission delegation boundaries, omitted vs null permission payloads, dashboard visibility, and farm settings updates.
+
+
+## Subscription and payment recovery follow-up
+
+- Suspended and restricted farms retain access to the farm subscription, payment initiation, and payment-history routes so billing recovery remains possible.
+- Suspended farms remain blocked from ordinary farm operations and retain the support-contact exception.
+- Farm subscription payment initiation is limited to the farm owner. A regular member or delegated farm manager cannot start a charge against the farm.
+- A successful payment does not automatically remove an administrative suspension; account reinstatement remains an explicit CRM account-control action.
+- Final test phase must verify owner-only payment initiation, blocked member payment initiation, payment history visibility, suspended/restricted recovery routes, and ordinary operation denial.
