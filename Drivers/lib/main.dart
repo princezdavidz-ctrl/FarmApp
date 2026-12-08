@@ -183,6 +183,7 @@ class DriverController extends ChangeNotifier {
       plans = [];
       transportRequests = [];
       activeTransportRequest = null;
+      deliverySummary = {'completed_deliveries': 0, 'completed_last_30_days': 0, 'active_deliveries': 0};
       page = DriverPage.home;
       error = null;
       notifyListeners();
@@ -557,6 +558,7 @@ class DriverController extends ChangeNotifier {
           page = DriverPage.home;
           if (isAvailable) _startLocationUpdates();
           _syncRequestPolling();
+          unawaited(loadDeliveryHistory());
         } else {
           plans = await api.plans();
           page = DriverPage.plans;
@@ -2239,7 +2241,9 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: _ink,
       ),
-      body: RefreshIndicator(
+      body: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) => RefreshIndicator(
         onRefresh: controller.loadDeliveryHistory,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -2299,6 +2303,7 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
               }),
           ],
         ),
+      ),
       ),
     );
   }
