@@ -107,3 +107,4 @@ No production migration, environment change or deployment has been performed.
 - The command is scheduled daily at 08:00 using the configured application timezone. The host must run Laravel's scheduler (schedule:run each minute or a continuously running schedule:work process) for reminders to be generated.
 - Email/SMS reminders are intentionally not enabled in this change: production sender-domain and delivery configuration have not been approved. In-app reminders remain available through the existing notification API.
 - Final QA must cover each reminder threshold, duplicate scheduler runs, changed renewal dates, timezone boundaries, and suspended/restricted farms.
+- Tapping a subscription reminder in the Farmer notification inbox marks it read and opens the billing screen; other notification types retain their existing behavior.
