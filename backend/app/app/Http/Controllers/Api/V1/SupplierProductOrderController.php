@@ -84,26 +84,6 @@ class SupplierProductOrderController extends Controller
             return $locked->fresh();
         });
 
-        if ($previousStatus !== $updated->status) {
-            $buyerUserId = $updated->buyer()->value('user_id');
-            if ($buyerUserId !== null) {
-                [$type, $title, $body] = match ($updated->status) {
-                    'accepted' => ['supplier_order_accepted', 'Supplier accepted your request', 'Your requested quantity has been reserved by the supplier. Delivery arrangements can now begin.'],
-                    'rejected' => ['supplier_order_rejected', 'Supplier declined your request', 'The supplier could not fulfil this purchase request. No stock was reserved.'],
-                    'cancelled' => ['supplier_order_cancelled', 'Supplier order cancelled', 'The supplier cancelled this order and released its reserved stock.'],
-                    'completed' => ['supplier_order_completed', 'Supplier order completed', 'Your supplier order and its linked delivery have been completed.'],
-                    default => ['supplier_order_update', 'Supplier order updated', 'Your supplier order status has changed.'],
-                };
-                BuyerNotification::create([
-                    'buyer_user_id' => $buyerUserId,
-                    'type' => $type,
-                    'title' => $title,
-                    'body' => $body,
-                    'action_route' => '/buyer/orders',
-                ]);
-            }
-        }
-
         return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
     }
 
@@ -174,6 +154,26 @@ class SupplierProductOrderController extends Controller
 
             return $lockedOrder->fresh();
         });
+
+        if ($previousStatus !== $updated->status) {
+            $buyerUserId = $updated->buyer()->value('user_id');
+            if ($buyerUserId !== null) {
+                [$type, $title, $body] = match ($updated->status) {
+                    'accepted' => ['supplier_order_accepted', 'Supplier accepted your request', 'Your requested quantity has been reserved by the supplier. Delivery arrangements can now begin.'],
+                    'rejected' => ['supplier_order_rejected', 'Supplier declined your request', 'The supplier could not fulfil this purchase request. No stock was reserved.'],
+                    'cancelled' => ['supplier_order_cancelled', 'Supplier order cancelled', 'The supplier cancelled this order and released its reserved stock.'],
+                    'completed' => ['supplier_order_completed', 'Supplier order completed', 'Your supplier order and its linked delivery have been completed.'],
+                    default => ['supplier_order_update', 'Supplier order updated', 'Your supplier order status has changed.'],
+                };
+                BuyerNotification::create([
+                    'buyer_user_id' => $buyerUserId,
+                    'type' => $type,
+                    'title' => $title,
+                    'body' => $body,
+                    'action_route' => '/buyer/orders',
+                ]);
+            }
+        }
 
         return response()->json(['data' => $this->orderData($updated->load(['product', 'supplierProfile:id,business_name,county']))]);
     }
