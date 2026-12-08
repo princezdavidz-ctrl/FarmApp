@@ -650,7 +650,7 @@ class _FarmAppDriverAppState extends State<FarmAppDriverApp>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: Colors.white),
+                    const Semantics(liveRegion: true, label: 'Updating driver workspace', child: CircularProgressIndicator(color: Colors.white)),
                     const SizedBox(height: 14),
                     const Text(
                       'Updating driver workspace…',
