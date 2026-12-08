@@ -9,7 +9,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'farm_id', 'user_id', 'plan_code', 'mother_pig_count', 'amount', 'currency',
-        'phone', 'status', 'merchant_request_id', 'checkout_request_id',
+        'phone', 'status', 'duration_days', 'grace_period_days', 'merchant_request_id', 'checkout_request_id',
         'mpesa_receipt', 'result_description', 'paid_at',
     ];
 
@@ -18,6 +18,8 @@ class Payment extends Model
         return [
             'amount' => 'decimal:2',
             'mother_pig_count' => 'integer',
+            'duration_days' => 'integer',
+            'grace_period_days' => 'integer',
             'paid_at' => 'datetime',
         ];
     }
