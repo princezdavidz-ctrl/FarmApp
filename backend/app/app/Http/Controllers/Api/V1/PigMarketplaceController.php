@@ -186,12 +186,17 @@ class PigMarketplaceController extends Controller
                     'There is not enough available stock to accept this purchase request.',
                 );
                 $lockedListing->decrement('quantity', $lockedInquiry->quantity);
+                $lockedInquiry->stock_reserved_at = now();
             } elseif ($previous === 'accepted' && $next === 'rejected') {
-                // Release the quantity reserved when this request was accepted.
-                $lockedListing->increment('quantity', $lockedInquiry->quantity);
+                // Only release stock when this code path actually reserved it; legacy accepted requests predate reservation tracking.
+                if ($lockedInquiry->stock_reserved_at !== null) {
+                    $lockedListing->increment('quantity', $lockedInquiry->quantity);
+                    $lockedInquiry->stock_reserved_at = null;
+                }
             }
 
-            $lockedInquiry->update(['status' => $next]);
+            $lockedInquiry->status = $next;
+            $lockedInquiry->save();
 
             return ['inquiry' => $lockedInquiry->fresh(), 'changed' => true];
         });
