@@ -1041,6 +1041,34 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                       Text('Reference #${order.id} · ${order.quantity} ${order.unit}'),
                       const SizedBox(height: 4),
                       Text('Total: ${order.currency} ${order.total.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
+                      if (order.status == 'accepted' && order.transportStatus == null)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('The supplier is preparing delivery arrangements.', style: TextStyle(fontSize: 12, color: _muted)),
+                        ),
+                      if (order.transportStatus != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(color: const Color(0xFFEFF5F0), borderRadius: BorderRadius.circular(12)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Delivery · ${order.transportStatus!.replaceAll('_', ' ')}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
+                              if (order.driverName != null) Text('Driver: ${order.driverName}'),
+                              if (order.driverPhone != null) Text('Driver phone: ${order.driverPhone}'),
+                              if (order.pickupAddress != null) Text('Pickup: ${order.pickupAddress}'),
+                              if (order.destinationAddress != null) Text('Destination: ${order.destinationAddress}'),
+                              if (order.transportStatus == 'completed' && order.deliveryConfirmation != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: Text('Delivery confirmation: ${order.deliveryConfirmation}', style: const TextStyle(fontSize: 12)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (order.status == 'pending') ...[
                         const SizedBox(height: 10),
                         Align(
@@ -2665,6 +2693,7 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
     }
     if (!mounted) return;
     if (item.type.startsWith('delivery') ||
+        item.type.startsWith('supplier_delivery') ||
         item.type == 'driver_assigned' ||
         item.type.startsWith('inquiry_')) {
       Navigator.of(context).pop(true);
@@ -3027,6 +3056,12 @@ class SupplierProductOrder {
     required this.total,
     required this.status,
     this.createdAt,
+    this.transportStatus,
+    this.driverName,
+    this.driverPhone,
+    this.pickupAddress,
+    this.destinationAddress,
+    this.deliveryConfirmation,
   });
 
   final String id;
@@ -3040,10 +3075,17 @@ class SupplierProductOrder {
   final double total;
   final String status;
   final DateTime? createdAt;
+  final String? transportStatus;
+  final String? driverName;
+  final String? driverPhone;
+  final String? pickupAddress;
+  final String? destinationAddress;
+  final String? deliveryConfirmation;
 
   factory SupplierProductOrder.fromJson(Map<String, dynamic> json) {
     final product = json['product'] as Map<String, dynamic>? ?? const {};
     final supplier = json['supplier'] as Map<String, dynamic>? ?? const {};
+    final transport = json['transport'] as Map<String, dynamic>? ?? const {};
     return SupplierProductOrder(
       id: '${json['id'] ?? ''}',
       productName: '${product['name'] ?? 'Supplier product'}',
@@ -3056,6 +3098,12 @@ class SupplierProductOrder {
       total: double.tryParse('${json['total'] ?? 0}') ?? 0,
       status: '${json['status'] ?? 'pending'}',
       createdAt: DateTime.tryParse('${json['created_at'] ?? ''}'),
+      transportStatus: transport['status'] as String?,
+      driverName: transport['driver_name'] as String?,
+      driverPhone: transport['driver_phone'] as String?,
+      pickupAddress: transport['pickup_address'] as String?,
+      destinationAddress: transport['destination_address'] as String?,
+      deliveryConfirmation: transport['delivery_confirmation'] as String?,
     );
   }
 }
