@@ -680,11 +680,10 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting &&
                 !snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const _BuyerLoadingState();
             }
             if (snapshot.hasError) {
               return _LoadError(
-                error: snapshot.error!,
                 onRetry: () => setState(
                   () => _listingsFuture = widget.api.fetchListings(),
                 ),
@@ -1447,7 +1446,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const _BuyerLoadingState();
         }
         if (snapshot.hasError) {
           return ListView(
@@ -2287,7 +2286,7 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const _BuyerLoadingState();
           }
           if (snapshot.hasError) {
             return ListView(
@@ -2297,7 +2296,7 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
                 const SizedBox(height: 100),
                 const Icon(Icons.cloud_off_outlined, size: 44),
                 const SizedBox(height: 12),
-                Center(child: Text('${snapshot.error}')),
+                const Center(child: Text('Could not load notifications. Check your connection and try again.')),
                 Center(
                   child: TextButton(
                     onPressed: _refresh,
@@ -2797,9 +2796,27 @@ class _DetailLine extends StatelessWidget {
   );
 }
 
+class _BuyerLoadingState extends StatelessWidget {
+  const _BuyerLoadingState();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: _brand),
+          SizedBox(height: 12),
+          Text('Loading…', style: TextStyle(color: _marketInk)),
+        ],
+      ),
+    ),
+  );
+}
+
 class _LoadError extends StatelessWidget {
-  const _LoadError({required this.error, required this.onRetry});
-  final Object error;
+  const _LoadError({required this.onRetry});
   final VoidCallback onRetry;
 
   @override
@@ -2813,7 +2830,7 @@ class _LoadError extends StatelessWidget {
           const SizedBox(height: 12),
           const Text('Could not load pigs from the marketplace.'),
           const SizedBox(height: 6),
-          Text('$error', textAlign: TextAlign.center),
+          const Text('Check your connection and try again.'),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: onRetry,
