@@ -15,7 +15,8 @@ class EnsureFarmAccountAccess
     {
         // Global CRM farm-control endpoints must remain available so administrators
         // can review and restore accounts that have been restricted or suspended.
-        if ($request->is('api/v1/crm/admin/*')) {
+        if ($request->is('api/v1/crm/admin/*')
+            || ($request->user()?->is_global_crm_admin && $request->is('api/v1/crm/*'))) {
             return $next($request);
         }
 
