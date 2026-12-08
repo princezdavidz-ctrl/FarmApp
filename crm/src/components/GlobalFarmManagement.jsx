@@ -38,15 +38,15 @@ export function GlobalFarmManagement() {
   const changeType = (value) => { setAccountType(value); setPage(1); };
 
   return (
-    <section className="global-farm-management">
+    <section className="global-farm-management" aria-labelledby="global-farm-title">
       <div className="global-farm-heading">
-        <div><span className="eyebrow">Agricore · Global administration</span><h1>Farm management</h1><p>Search registered farms and review ownership, registration details and platform activity.</p></div>
+        <div><span className="eyebrow">Agricore · Global administration</span><h1 id="global-farm-title">Farm management</h1><p>Search registered farms and review ownership, registration details and platform activity.</p></div>
         <div className="global-farm-total"><strong>{number(meta.total)}</strong><span>farms found</span></div>
       </div>
 
       <div className="global-farm-filters panel-card">
-        <label className="global-farm-search"><span>Search farms</span><input value={search} onChange={(event) => changeSearch(event.target.value)} placeholder="Farm, owner, email or location" /></label>
-        <label><span>Account type</span><select value={accountType} onChange={(event) => changeType(event.target.value)}><option value="">All account types</option><option value="individual">Individual</option><option value="corporate">Corporate</option></select></label>
+        <label className="global-farm-search"><span>Search farms</span><input type="search" aria-label="Search farms by farm, owner, email or location" value={search} onChange={(event) => changeSearch(event.target.value)} placeholder="Farm, owner, email or location" /></label>
+        <label><span>Account type</span><select aria-label="Filter farms by account type" value={accountType} onChange={(event) => changeType(event.target.value)}><option value="">All account types</option><option value="individual">Individual</option><option value="corporate">Corporate</option></select></label>
         <button className="secondary-button" type="button" onClick={loadFarms} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
       </div>
 
@@ -69,7 +69,7 @@ export function GlobalFarmManagement() {
           </article>)}
         </div>
       )}
-      <div className="global-farm-pagination"><span>Page {meta.current_page || 1} of {meta.last_page || 1}</span><div><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><button className="secondary-button" type="button" disabled={loading || page >= (meta.last_page || 1)} onClick={() => setPage((current) => current + 1)}>Next</button></div></div>
+      <nav className="global-farm-pagination" aria-label="Farm directory pagination"><span aria-live="polite">Page {meta.current_page || 1} of {meta.last_page || 1}</span><div><button className="secondary-button" type="button" disabled={loading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button><button className="secondary-button" type="button" disabled={loading || page >= (meta.last_page || 1)} onClick={() => setPage((current) => current + 1)}>Next</button></div></nav>
     </section>
   );
 }
