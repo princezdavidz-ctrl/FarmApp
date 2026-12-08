@@ -29,7 +29,7 @@ class SupportSection extends StatelessWidget {
                   icon: Icons.help_outline,
                   title: 'Help Center',
                   subtitle: 'Browse FAQs and guides',
-                  onTap: () => context.go(AppRoutes.about),
+                  onTap: () => context.go(AppRoutes.support),
                 ),
                 const Divider(),
                 _SupportTile(
