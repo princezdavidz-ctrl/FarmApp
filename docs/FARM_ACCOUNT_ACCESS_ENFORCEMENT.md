@@ -82,3 +82,12 @@ No production migration, environment change or deployment has been performed.
 - Historical payments retain nullable snapshot columns and use the legacy plan-catalogue fallback when their callback is processed.
 - Farm billing history and CRM subscription reporting expose the saved term values for reconciliation.
 - Final QA must cover a plan edit between payment initiation and callback, as well as callback retries and historical payment rows.
+
+
+## Subscription payment confirmation safeguards
+
+- Plan confirmation now uses the latest verified successful payment for the current term instead of comparing against the plan's current catalogue price or currency. A catalogue edit after payment initiation therefore cannot invalidate an already-verified charge.
+- If the latest successful payment belongs to a different plan, the selection endpoint rejects the mismatch rather than reusing an older payment.
+- A paid plan that is deactivated after a customer has paid can still be confirmed against that verified payment. An inactive plan cannot be newly selected without a matching paid transaction.
+- After the previous grace period has ended, old successful payments are excluded from the next term; paid plans require a new payment, while a free plan starts a fresh configured term.
+- Final QA must cover catalogue price/currency/active-state changes between payment initiation and confirmation, multiple plan payments in one term, and free-plan renewal after grace expiry.
