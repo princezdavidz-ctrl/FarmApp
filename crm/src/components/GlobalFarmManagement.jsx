@@ -38,7 +38,7 @@ export function GlobalFarmManagement() {
   const changeType = (value) => { setAccountType(value); setPage(1); };
 
   return (
-    <section className="global-farm-management" aria-labelledby="global-farm-title">
+    <section className="global-farm-management" aria-labelledby="global-farm-title" aria-busy={loading}>
       <div className="global-farm-heading">
         <div><span className="eyebrow">Agricore · Global administration</span><h1 id="global-farm-title">Farm management</h1><p>Search registered farms and review ownership, registration details and platform activity.</p></div>
         <div className="global-farm-total"><strong>{number(meta.total)}</strong><span>farms found</span></div>
