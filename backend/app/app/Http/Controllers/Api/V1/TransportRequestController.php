@@ -292,9 +292,10 @@ class TransportRequestController extends Controller
                 abort_unless(
                     (int) $order->supplier_profile_id === (int) $owner['supplier_profile_id']
                         && $order->status === 'accepted'
+                        && $order->payments()->where('status', 'paid')->exists()
                         && ! $order->transportRequest()->exists(),
                     409,
-                    'Only an accepted order belonging to this supplier without an existing delivery request can be dispatched.',
+                    'Only a paid, accepted order belonging to this supplier without an existing delivery request can be dispatched.',
                 );
             }
 
