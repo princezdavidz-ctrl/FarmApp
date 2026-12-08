@@ -93,8 +93,23 @@ class EnsureFarmAccountAccess
             ], 403);
         }
 
+        $safeMethod = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
+        $subscriptionGraceEnded = $farm->subscription_grace_ends_at !== null
+            && now()->greaterThan($farm->subscription_grace_ends_at);
+
+        // Subscription expiry is a billing state, not an administrative account
+        // suspension. Keep reads, support and payment recovery available.
+        if ($status === 'active' && $subscriptionGraceEnded
+            && ! $safeMethod && ! $supportRoute && ! $subscriptionRecoveryRoute) {
+            return response()->json([
+                'message' => 'The farm subscription has expired beyond its grace period. Renew the subscription to resume changes.',
+                'code' => 'farm_subscription_expired',
+                'subscription_expires_at' => $farm->subscription_expires_at?->toIso8601String(),
+                'subscription_grace_ends_at' => $farm->subscription_grace_ends_at?->toIso8601String(),
+            ], 402);
+        }
+
         if ($status === 'restricted') {
-            $safeMethod = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true);
 
             if (! $safeMethod && ! $supportRoute && ! $subscriptionRecoveryRoute) {
                 return response()->json([
