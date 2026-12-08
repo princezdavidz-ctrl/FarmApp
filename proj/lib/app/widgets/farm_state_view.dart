@@ -59,10 +59,14 @@ class FarmStateView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
+            const Semantics(
+              label: 'Loading',
+              liveRegion: true,
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
             ),
             const SizedBox(height: 12),
             Text(message, style: theme.textTheme.bodyMedium),
