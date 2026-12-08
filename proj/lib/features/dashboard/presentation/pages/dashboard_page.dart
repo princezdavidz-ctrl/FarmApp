@@ -51,6 +51,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final l10n = AppLocalizations.of(context);
     final session = ref.watch(authProvider).valueOrNull;
     final role = session?.user.role;
+    final accountStatus = session?.selectedFarm?.accountStatus ?? 'active';
+    final accountStatusReason = session?.selectedFarm?.accountStatusReason;
+    final isFarmSuspended = accountStatus == 'suspended';
+    final isFarmRestricted = accountStatus == 'restricted';
     final access = ref.watch(farmAccessProvider);
     final permissions =
         access.valueOrNull?.permissionsFor(session?.user.id ?? '') ??
@@ -64,7 +68,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         allows(AppPermission.manageCrops) ||
         allows(AppPermission.manageFeed) ||
         allows(AppPermission.viewTasks) ||
-        allows(AppPermission.viewSales);
+        allows(AppPermission.viewSales)) &&
+        !isFarmSuspended;
     final farmId = session?.selectedFarm?.id;
     final overview = farmId == null || !canViewOverview
         ? const AsyncValue<Map<String, dynamic>>.data({})
@@ -85,7 +90,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         : liveHerdCount.toInt() > registeredHerdCount
         ? liveHerdCount.toInt()
         : registeredHerdCount;
-    final healthOverview = allows(AppPermission.manageHerd) && hasPigOperations
+    final healthOverview = !isFarmSuspended && allows(AppPermission.manageHerd) && hasPigOperations
         ? ref.watch(healthOverviewProvider)
         : const AsyncValue<Map<String, dynamic>>.data({});
     final pregnantCount = session?.selectedFarm?.pregnantPigCount ?? 0;
@@ -195,6 +200,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     message: crmMessage?.body ?? l10n.farmRunningSmoothly,
                     onFarmTap: () => context.go(AppRoutes.farmSelection),
                   ),
+                  if (isFarmSuspended || isFarmRestricted) ...[
+                    const SizedBox(height: 12),
+                    _FarmAccountStatusBanner(
+                      status: accountStatus,
+                      reason: accountStatusReason,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   if (overview.isLoading)
                     const Padding(
@@ -817,4 +829,71 @@ class _CropMetric extends StatelessWidget {
       ],
     ),
   );
+}
+
+
+class _FarmAccountStatusBanner extends StatelessWidget {
+  const _FarmAccountStatusBanner({
+    required this.status,
+    required this.reason,
+  });
+
+  final String status;
+  final String? reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final suspended = status == 'suspended';
+    final foreground = suspended
+        ? const Color(0xFF8F2823)
+        : const Color(0xFF80550A);
+    final background = suspended
+        ? const Color(0xFFFFE9E7)
+        : const Color(0xFFFFF4D6);
+    final title = suspended ? 'Farm account suspended' : 'Farm account restricted';
+    final message = suspended
+        ? 'Farm workspace actions are unavailable. Open Help & Support to contact Agricore.'
+        : 'Your farm is in read-only mode. You can review records and contact support or review subscription options.';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: foreground.withValues(alpha: .2)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            suspended ? Icons.lock_outline : Icons.info_outline,
+            color: foreground,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  reason == null || reason!.trim().isEmpty
+                      ? message
+                      : '$message\nReason: $reason',
+                  style: TextStyle(color: foreground, fontSize: 12, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
