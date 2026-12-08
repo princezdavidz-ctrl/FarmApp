@@ -71,29 +71,45 @@ class FarmSubscriptionController extends Controller
     public function update(UpdateSubscriptionRequest $request, Farm $farm): JsonResponse
     {
         $user = $request->user();
-        $isOwner = $user->role === 'farmOwner'
-            && $user->farms()->where('farms.id', $farm->id)->exists();
+        abort_unless($this->isFarmOwner($user, $farm), 403, 'Only the farm owner can choose a subscription.');
 
-        if (! $isOwner) {
-            abort(403, 'Only the farm owner can choose a subscription.');
-        }
+        $plan = SubscriptionPlan::query()
+            ->where('code', $request->string('plan')->toString())
+            ->where('active', true)
+            ->first();
 
-        $plan = SubscriptionPlan::where('code', $request->string('plan')->toString())
-            ->where('active', true)->first();
         if ($plan === null) {
             abort(422, 'This subscription plan is not available.');
         }
 
         if ((float) $plan->amount > 0) {
-            $hasSuccessfulPayment = Payment::query()
+            $paymentSince = $farm->subscription_started_at ?? $farm->created_at;
+            $hasCurrentSuccessfulPayment = Payment::query()
                 ->where('farm_id', $farm->id)
                 ->where('plan_code', $plan->code)
                 ->where('status', 'paid')
                 ->where('currency', $plan->currency)
                 ->where('amount', '>=', $plan->amount)
+                ->whereNotNull('paid_at')
+                ->where('paid_at', '>=', $paymentSince)
                 ->exists();
 
-            abort_unless($hasSuccessfulPayment, 422, 'A successful payment is required for this subscription plan.');
+            abort_unless(
+                $hasCurrentSuccessfulPayment,
+                422,
+                'A successful payment for this subscription term is required.'
+            );
+
+            // The verified M-Pesa callback owns the paid-term dates. This endpoint
+            // only confirms the selected plan and must never extend a term twice.
+        } elseif ($farm->subscription_plan !== $plan->code || $farm->subscription_expires_at === null) {
+            $now = now();
+            $expiresAt = $now->copy()->addDays(max((int) $plan->duration_days, 1));
+            $farm->forceFill([
+                'subscription_started_at' => $now,
+                'subscription_expires_at' => $expiresAt,
+                'subscription_grace_ends_at' => $expiresAt->copy()->addDays(max((int) $plan->grace_period_days, 0)),
+            ])->save();
         }
 
         $farm->update(['subscription_plan' => $plan->code]);
