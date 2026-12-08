@@ -54,6 +54,7 @@ No production migration, environment change or deployment has been performed.
 
 - CRM account-status changes now lock the farm row during the transition so concurrent administrator actions do not silently overwrite one another.
 - Repeating the same status and reason does not create a duplicate audit event.
+- The API rejects whitespace-only reasons for suspension and restriction, even if a client bypasses the CRM form.
 - Restoring a non-active farm to active is recorded as the explicit action `Farm account reinstated`; moving from active to restricted/suspended is recorded as `Farm account access restricted`.
 - Reinstatement clears the previous restriction/suspension reason. A successful subscription payment alone does not reinstate an account.
 - The CRM requires a browser confirmation before restricting, suspending, or reinstating a farm, with different explanatory text for each action.
