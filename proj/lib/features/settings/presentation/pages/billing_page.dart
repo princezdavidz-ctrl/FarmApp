@@ -321,9 +321,11 @@ class _PaymentTile extends StatelessWidget {
       '${date.month.toString().padLeft(2, '0')}/${date.year}';
 }
 
-String _formatBillingDate(DateTime date) =>
-    '${date.day.toString().padLeft(2, '0')}/'
-    '${date.month.toString().padLeft(2, '0')}/${date.year}';
+String _formatBillingDate(DateTime date) {
+  final local = date.toLocal();
+  return '${local.day.toString().padLeft(2, '0')}/'
+      '${local.month.toString().padLeft(2, '0')}/${local.year}';
+}
 
 Color _paymentStatusColor(String? status) => switch (status?.toLowerCase()) {
   'paid' => AppColors.success,
