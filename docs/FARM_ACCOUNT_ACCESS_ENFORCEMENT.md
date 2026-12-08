@@ -96,3 +96,14 @@ No production migration, environment change or deployment has been performed.
 - Farmer billing history and CRM billing overview now display the term and grace period purchased with each payment, rather than implying that the current catalogue settings were the historical purchase terms.
 - The Farmer billing screen now reads subscription start/expiry/grace timestamps from the farm resource and distinguishes active, grace, expired, and legacy billing states. These billing labels remain separate from administrative account suspension/restriction status.
 - Final QA must cover subscription-date parsing through login/session persistence and local-timezone date display in the Farmer billing screen.
+
+
+## Subscription renewal reminders
+
+- A scheduled Laravel command creates in-app notifications for the farm owner at 7, 3, and 1 day before expiry, on the expiry date, and at 3, 1, and 0 days before the grace deadline.
+- Reminders are delivered through the existing farm notification inbox and link to the Farmer billing screen. They do not depend on SMTP or an unverified email sender.
+- Each reminder is idempotent for a given farm, expiry date, grace deadline and reminder stage. A renewal that changes the term dates can therefore produce reminders for the new term without duplicating notifications for the previous term.
+- The command rechecks the farm under a row lock before creating a reminder, and skips farms that have become administratively restricted/suspended or whose subscription dates changed during processing.
+- The command is scheduled daily at 08:00 using the configured application timezone. The host must run Laravel's scheduler (schedule:run each minute or a continuously running schedule:work process) for reminders to be generated.
+- Email/SMS reminders are intentionally not enabled in this change: production sender-domain and delivery configuration have not been approved. In-app reminders remain available through the existing notification API.
+- Final QA must cover each reminder threshold, duplicate scheduler runs, changed renewal dates, timezone boundaries, and suspended/restricted farms.
