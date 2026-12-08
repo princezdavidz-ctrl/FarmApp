@@ -317,7 +317,8 @@ class CrmAdminController extends Controller
             ->when(! empty($data['search']), function ($builder) use ($data) {
                 $term = trim($data['search']);
                 $builder->where(function ($search) use ($term) {
-                    $search->where('checkout_request_id', 'like', "%{$term}%")
+                    $search->where('id', 'like', "%{$term}%")
+                        ->orWhere('checkout_request_id', 'like', "%{$term}%")
                         ->orWhere('merchant_request_id', 'like', "%{$term}%")
                         ->orWhere('mpesa_receipt', 'like', "%{$term}%")
                         ->orWhere('phone', 'like', "%{$term}%")
@@ -345,6 +346,8 @@ class CrmAdminController extends Controller
             'mpesa_receipt' => $payment->mpesa_receipt,
             'result_description' => $payment->result_description,
             'created_at' => $payment->created_at?->toIso8601String(),
+            'age_minutes' => $payment->created_at ? max(0, (int) $payment->created_at->diffInMinutes(now())) : null,
+            'age_bucket' => ! $payment->created_at ? 'unknown' : ($payment->created_at->lte(now()->subDay()) ? 'over_24h' : ($payment->created_at->lte(now()->subHour()) ? 'over_1h' : ($payment->created_at->lte(now()->subMinutes(15)) ? 'over_15m' : 'recent'))),
             'paid_at' => $payment->paid_at?->toIso8601String(),
         ];
 
@@ -358,6 +361,9 @@ class CrmAdminController extends Controller
             ],
             'summary' => [
                 'pending' => Payment::whereIn('status', ['pending', 'initiated'])->count(),
+                'pending_over_15m' => Payment::whereIn('status', ['pending', 'initiated'])->where('created_at', '<=', now()->subMinutes(15))->count(),
+                'pending_over_1h' => Payment::whereIn('status', ['pending', 'initiated'])->where('created_at', '<=', now()->subHour())->count(),
+                'pending_over_24h' => Payment::whereIn('status', ['pending', 'initiated'])->where('created_at', '<=', now()->subDay())->count(),
                 'failed' => Payment::where('status', 'failed')->count(),
                 'paid' => Payment::where('status', 'paid')->count(),
             ],
