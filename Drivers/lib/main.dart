@@ -2245,7 +2245,6 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final deliveries = controller.deliveryHistory;
     return Scaffold(
       backgroundColor: const Color(0xFFF5F8F5),
       appBar: AppBar(
@@ -2255,8 +2254,10 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
       ),
       body: AnimatedBuilder(
         animation: controller,
-        builder: (context, _) => RefreshIndicator(
-        onRefresh: controller.loadDeliveryHistory,
+        builder: (context, _) {
+          final deliveries = controller.deliveryHistory;
+          return RefreshIndicator(
+        onRefresh: () => controller.loadDeliveryHistory(),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -2325,7 +2326,8 @@ class DriverDeliveryHistoryPage extends StatelessWidget {
               ),
           ],
         ),
-      ),
+      );
+        },
       ),
     );
   }
