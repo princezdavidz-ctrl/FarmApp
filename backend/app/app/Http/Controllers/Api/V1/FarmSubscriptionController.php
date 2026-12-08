@@ -8,6 +8,7 @@ use App\Http\Resources\FarmResource;
 use App\Models\Farm;
 use App\Models\Payment;
 use App\Models\SubscriptionPlan;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
