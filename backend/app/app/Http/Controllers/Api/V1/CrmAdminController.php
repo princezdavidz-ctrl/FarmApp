@@ -299,6 +299,59 @@ class CrmAdminController extends Controller
         return response()->json(['data' => $logs]);
     }
 
+    public function mpesaCallbackEvents(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $filters = $request->validate([
+            'outcome' => ['sometimes', Rule::in(['all', 'received', 'retryable_failure', 'rejected', 'manual_review', 'paid', 'settled_failed', 'unmatched', 'already_settled'])],
+            'search' => ['sometimes', 'string', 'max:255'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = DB::table('mpesa_callback_events')
+            ->when(($filters['outcome'] ?? 'all') !== 'all', fn ($builder) => $builder->where('outcome', $filters['outcome']))
+            ->when(! empty($filters['search']), function ($builder) use ($filters): void {
+                $term = trim($filters['search']);
+                $builder->where(function ($search) use ($term): void {
+                    $search->where('checkout_request_id', 'like', "%{$term}%")
+                        ->orWhere('receipt_reference', 'like', "%{$term}%")
+                        ->orWhere('event_type', 'like', "%{$term}%")
+                        ->orWhere('message', 'like', "%{$term}%")
+                        ->when(ctype_digit($term), fn ($numeric) => $numeric->orWhere('payment_id', (int) $term));
+                });
+            })
+            ->orderByDesc('created_at');
+
+        $events = $query->paginate($filters['per_page'] ?? 25);
+
+        return response()->json(['data' => [
+            'items' => $events->getCollection()->map(fn ($event): array => [
+                'id' => (string) $event->id,
+                'event_type' => $event->event_type,
+                'outcome' => $event->outcome,
+                'payment_type' => $event->payment_type,
+                'payment_id' => $event->payment_id === null ? null : (string) $event->payment_id,
+                'checkout_request_id' => $event->checkout_request_id,
+                'provider_result_code' => $event->provider_result_code,
+                'receipt_reference' => $event->receipt_reference,
+                'message' => $event->message,
+                'created_at' => $event->created_at,
+            ])->values(),
+            'meta' => [
+                'current_page' => $events->currentPage(),
+                'last_page' => $events->lastPage(),
+                'per_page' => $events->perPage(),
+                'total' => $events->total(),
+            ],
+            'summary' => [
+                'received' => DB::table('mpesa_callback_events')->where('event_type', 'callback_received')->count(),
+                'retryable_failures' => DB::table('mpesa_callback_events')->where('outcome', 'retryable_failure')->count(),
+                'manual_review' => DB::table('mpesa_callback_events')->where('outcome', 'manual_review')->count(),
+                'paid' => DB::table('mpesa_callback_events')->where('outcome', 'paid')->count(),
+            ],
+        ]]);
+    }
+
     public function paymentReconciliationQueue(Request $request): JsonResponse
     {
         $this->authorizeGlobal($request);
