@@ -2492,6 +2492,61 @@ class BuyerMarketplaceApi {
     }
   }
 
+  Future<List<SupplierMarketplaceProduct>> fetchSupplierProducts() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/animal-products');
+      final rows = response.data?['data'] as List<dynamic>? ?? const [];
+      return rows
+          .map((row) => SupplierMarketplaceProduct.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<String> createSupplierOrder({
+    required String productId,
+    required int quantity,
+    required String message,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/marketplace/animal-products/$productId/orders',
+        data: {
+          'quantity': quantity,
+          if (message.isNotEmpty) 'message': message,
+        },
+      );
+      final id = response.data?['data']?['id']?.toString();
+      if (id == null || id.isEmpty) {
+        throw StateError('The supplier request was submitted but no reference was returned.');
+      }
+      return id;
+    } on DioException catch (error) {
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<List<SupplierProductOrder>> fetchSupplierOrders() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/marketplace/buyer/supplier-orders');
+      final rows = response.data?['data'] as List<dynamic>? ?? const [];
+      return rows
+          .map((row) => SupplierProductOrder.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (error) {
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<void> cancelSupplierOrder(String orderId) async {
+    try {
+      await _dio.post('/marketplace/buyer/supplier-orders/$orderId/cancel');
+    } on DioException catch (error) {
+      throw StateError(_errorMessage(error));
+    }
+  }
+
   Future<List<BuyerNotificationItem>> fetchBuyerNotifications() async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
@@ -2902,6 +2957,115 @@ class PigListing {
     location: json['location'] as String? ?? json['farm_location'] as String?,
     description: json['description'] as String?,
   );
+}
+
+class SupplierMarketplaceProduct {
+  const SupplierMarketplaceProduct({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.price,
+    required this.currency,
+    required this.unit,
+    required this.stockQuantity,
+    required this.supplierName,
+    required this.county,
+    this.description,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String? description;
+  final double price;
+  final String currency;
+  final String unit;
+  final int stockQuantity;
+  final String supplierName;
+  final String county;
+
+  String get searchableText => '$name $category $supplierName $county ${description ?? ''}'.toLowerCase();
+
+  factory SupplierMarketplaceProduct.fromJson(Map<String, dynamic> json) =>
+      SupplierMarketplaceProduct(
+        id: '${json['id'] ?? ''}',
+        name: '${json['name'] ?? 'Supplier product'}',
+        category: '${json['category'] ?? 'Farm supplies'}',
+        description: json['description'] as String?,
+        price: double.tryParse('${json['price'] ?? 0}') ?? 0,
+        currency: '${json['currency'] ?? 'KES'}',
+        unit: '${json['unit'] ?? 'unit'}',
+        stockQuantity: (json['stock_quantity'] as num?)?.toInt() ?? 0,
+        supplierName: '${json['supplier_name'] ?? 'Supplier'}',
+        county: '${json['county'] ?? ''}',
+      );
+}
+
+class SupplierProductOrder {
+  const SupplierProductOrder({
+    required this.id,
+    required this.productName,
+    required this.supplierName,
+    required this.county,
+    required this.quantity,
+    required this.unit,
+    required this.unitPrice,
+    required this.currency,
+    required this.total,
+    required this.status,
+    this.createdAt,
+  });
+
+  final String id;
+  final String productName;
+  final String supplierName;
+  final String county;
+  final int quantity;
+  final String unit;
+  final double unitPrice;
+  final String currency;
+  final double total;
+  final String status;
+  final DateTime? createdAt;
+
+  factory SupplierProductOrder.fromJson(Map<String, dynamic> json) {
+    final product = json['product'] as Map<String, dynamic>? ?? const {};
+    final supplier = json['supplier'] as Map<String, dynamic>? ?? const {};
+    return SupplierProductOrder(
+      id: '${json['id'] ?? ''}',
+      productName: '${product['name'] ?? 'Supplier product'}',
+      supplierName: '${supplier['name'] ?? 'Supplier'}',
+      county: '${supplier['county'] ?? ''}',
+      quantity: (json['quantity'] as num?)?.toInt() ?? 0,
+      unit: '${json['unit'] ?? 'unit'}',
+      unitPrice: double.tryParse('${json['unit_price'] ?? 0}') ?? 0,
+      currency: '${json['currency'] ?? 'KES'}',
+      total: double.tryParse('${json['total'] ?? 0}') ?? 0,
+      status: '${json['status'] ?? 'pending'}',
+      createdAt: DateTime.tryParse('${json['created_at'] ?? ''}'),
+    );
+  }
+}
+
+class _OrderStatusPill extends StatelessWidget {
+  const _OrderStatusPill({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (status) {
+      'accepted' => ('Accepted', const Color(0xFF246B4B)),
+      'completed' => ('Completed', const Color(0xFF246B4B)),
+      'rejected' => ('Declined', const Color(0xFFB54747)),
+      'cancelled' => ('Cancelled', const Color(0xFF66756B)),
+      _ => ('Awaiting supplier', const Color(0xFF986B16)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
+      child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+    );
+  }
 }
 
 class MarketplaceFilters {
