@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:proj/app/theme/app_colors.dart';
 import 'package:proj/app/theme/app_dimensions.dart';
+import 'package:proj/app/widgets/farm_state_view.dart';
 import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/breeding/domain/entities/pregnancy.dart';
 import 'package:proj/features/breeding/presentation/providers/pregnancy_provider.dart';
@@ -262,12 +263,14 @@ class _HerdReportsBrowserState extends ConsumerState<HerdReportsBrowser> {
           if (pregnancyState.hasError ||
               healthState.hasError ||
               feedState.hasError)
-            Padding(
-              padding: const EdgeInsets.only(top: AppDimensions.spacingMedium),
-              child: Text(
-                'Some report categories could not load. Refresh and try again.',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+            FarmStateView.error(
+              title: 'Some report categories could not load',
+              message: 'Check your connection and try again.',
+              onRetry: () {
+                ref.invalidate(pregnancyProvider);
+                ref.invalidate(healthRecordsProvider);
+                ref.invalidate(feedProvider);
+              },
             ),
         ] else if (_category == null) ...[
           Text(
@@ -278,7 +281,7 @@ class _HerdReportsBrowserState extends ConsumerState<HerdReportsBrowser> {
           if (pregnancyState.isLoading ||
               healthState.isLoading ||
               feedState.isLoading)
-            const Center(child: CircularProgressIndicator())
+            const FarmStateView.loading(message: 'Loading herd reports…')
           else if (allEntries.isEmpty)
             const Card(
               child: Padding(
