@@ -16,8 +16,7 @@ class FarmSubscriptionController extends Controller
     public function payments(Request $request, Farm $farm): JsonResponse
     {
         $user = $request->user();
-        $isOwner = $user->role === 'farmOwner'
-            && $user->farms()->where('farms.id', $farm->id)->exists();
+        $isOwner = $this->isFarmOwner($user, $farm);
 
         if (! $isOwner) {
             abort(403, 'Only the farm owner can view billing history.');
@@ -48,8 +47,7 @@ class FarmSubscriptionController extends Controller
         abort_unless((int) $payment->farm_id === (int) $farm->id, 404);
 
         $user = $request->user();
-        $isOwner = $user->role === 'farmOwner'
-            && $user->farms()->where('farms.id', $farm->id)->exists();
+        $isOwner = $this->isFarmOwner($user, $farm);
         $isInitiator = (int) $payment->user_id === (int) $user->id;
 
         abort_unless($isOwner || $isInitiator, 403, 'You cannot view this payment.');
@@ -100,5 +98,18 @@ class FarmSubscriptionController extends Controller
         $farm->update(['subscription_plan' => $plan->code]);
 
         return response()->json(['farm' => new FarmResource($farm->fresh())]);
+    }
+
+    private function isFarmOwner(User $user, Farm $farm): bool
+    {
+        if ($user->role !== 'farmOwner') {
+            return false;
+        }
+
+        $membership = $user->farms()->where('farms.id', $farm->id)->first();
+
+        return $membership !== null
+            && ((int) $farm->created_by === (int) $user->id
+                || ($membership->pivot->role ?? null) === 'farmOwner');
     }
 }
