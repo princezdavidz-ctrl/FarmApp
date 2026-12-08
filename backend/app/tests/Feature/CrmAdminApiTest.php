@@ -115,4 +115,39 @@ class CrmAdminApiTest extends TestCase
             ->assertJsonPath('data.0.title', 'Service update')
             ->assertJsonPath('data.0.recipient_count', 2);
     }
+
+    public function test_global_admin_can_view_platform_wide_dashboard_metrics(): void
+    {
+        $admin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+        $admin->forceFill(['is_global_crm_admin' => true])->save();
+        $owner = User::factory()->create(['role' => 'farmOwner']);
+        $manager = User::factory()->create(['role' => 'farmManager']);
+        $farm = Farm::create([
+            'name' => 'Agricore Demo Farm',
+            'account_type' => 'corporate',
+            'location' => 'Nakuru',
+        ]);
+        $farm->users()->attach([$owner->id, $manager->id]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/overview')
+            ->assertOk()
+            ->assertJsonPath('data.farms.total', 1)
+            ->assertJsonPath('data.farms.corporate', 1)
+            ->assertJsonPath('data.users.farm_owners', 1)
+            ->assertJsonPath('data.users.farm_managers', 1)
+            ->assertJsonPath('data.marketplace.orders', 0)
+            ->assertJsonPath('data.payments.pending', 0)
+            ->assertJsonPath('data.farms.recent.0.name', 'Agricore Demo Farm')
+            ->assertJsonPath('data.farms.recent.0.owner.name', $owner->name);
+    }
+
+    public function test_farm_admin_cannot_access_platform_wide_dashboard_metrics(): void
+    {
+        $farmAdmin = User::factory()->create(['role' => 'farmOwner', 'crm_role' => 'admin']);
+
+        $this->actingAs($farmAdmin, 'sanctum')
+            ->getJson('/api/v1/crm/admin/overview')
+            ->assertForbidden();
+    }
 }
