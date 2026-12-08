@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Exceptions\MpesaGatewayException;
+use App\Models\BuyerOrderPayment;
 use App\Models\DriverPayment;
 use App\Models\Payment;
 use App\Models\SupplierPayment;
@@ -13,7 +14,7 @@ use RuntimeException;
 
 class MpesaService
 {
-    public function initiate(Payment|DriverPayment|SupplierPayment|VeterinaryPayment $payment): array
+    public function initiate(Payment|BuyerOrderPayment|DriverPayment|SupplierPayment|VeterinaryPayment $payment): array
     {
         $environment = config('services.mpesa.environment');
         $baseUrl = $environment === 'production'
@@ -68,12 +69,14 @@ class MpesaService
                 'PhoneNumber' => $payment->phone,
                 'CallBackURL' => $this->callbackUrlWithSecret($callbackUrl, $callbackSecret),
                 'AccountReference' => match (true) {
+                    $payment instanceof BuyerOrderPayment => 'BuyerOrder-'.$payment->supplier_product_order_id,
                     $payment instanceof VeterinaryPayment => 'Vet-'.$payment->veterinarian_profile_id,
                     $payment instanceof DriverPayment => 'Driver-'.$payment->driver_profile_id,
                     $payment instanceof SupplierPayment => 'Supplier-'.$payment->supplier_profile_id,
                     default => 'Farm-'.$payment->farm_id,
                 },
                 'TransactionDesc' => match (true) {
+                    $payment instanceof BuyerOrderPayment => 'Agricore buyer marketplace order',
                     $payment instanceof VeterinaryPayment => 'FarmApp veterinary subscription',
                     $payment instanceof DriverPayment => 'FarmApp driver subscription',
                     $payment instanceof SupplierPayment => 'FarmApp animal supplier subscription',
