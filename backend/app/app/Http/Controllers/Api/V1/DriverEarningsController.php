@@ -43,6 +43,32 @@ class DriverEarningsController extends Controller
         ]);
     }
 
+    public function eligibleDeliveries(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $items = TransportRequest::query()
+            ->with('driver.user:id,name,phone')
+            ->where('status', 'completed')
+            ->whereNotNull('driver_profile_id')
+            ->whereDoesntHave('driverEarning')
+            ->latest('completed_at')
+            ->paginate(25);
+
+        return response()->json([
+            'data' => $items->getCollection()->map(fn (TransportRequest $transport): array => [
+                'id' => (string) $transport->id,
+                'driver_profile_id' => (string) $transport->driver_profile_id,
+                'driver_name' => $transport->driver?->user?->name,
+                'driver_phone' => $transport->driver?->user?->phone,
+                'service_type' => $transport->service_type,
+                'pickup_address' => $transport->pickup_address,
+                'destination_address' => $transport->destination_address,
+                'completed_at' => $transport->completed_at?->toIso8601String(),
+            ])->values(),
+            'meta' => ['current_page' => $items->currentPage(), 'last_page' => $items->lastPage(), 'total' => $items->total()],
+        ]);
+    }
+
     public function adminIndex(Request $request): JsonResponse
     {
         $this->authorizeGlobal($request);
@@ -94,6 +120,7 @@ class DriverEarningsController extends Controller
         $earning = DB::transaction(function () use ($request, $transportRequest, $data, $gross, $commission): DriverEarning {
             $locked = TransportRequest::query()->whereKey($transportRequest->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'completed' && $locked->driver_profile_id !== null, 409, 'The delivery is no longer eligible for an earning record.');
+            abort_if(DriverEarning::query()->where('transport_request_id', $locked->id)->exists(), 409, 'An earning record already exists for this delivery.');
             return DriverEarning::query()->create([
                 'transport_request_id' => $locked->id,
                 'driver_profile_id' => $locked->driver_profile_id,
