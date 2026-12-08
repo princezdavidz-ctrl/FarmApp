@@ -226,6 +226,7 @@ Route::prefix('v1')->group(function () {
         Route::get('crm/broadcasts', [CrmNotificationController::class, 'broadcasts']);
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
         Route::get('crm/admin/driver-earnings', [DriverEarningsController::class, 'adminIndex']);
+        Route::get('crm/admin/driver-earnings/eligible-deliveries', [DriverEarningsController::class, 'eligibleDeliveries']);
         Route::post('crm/admin/driver-earnings/deliveries/{transportRequest}', [DriverEarningsController::class, 'record']);
         Route::patch('crm/admin/driver-earnings/{earning}/approve', [DriverEarningsController::class, 'approve']);
         Route::patch('crm/admin/driver-earnings/{earning}/mark-paid', [DriverEarningsController::class, 'markPaid']);
