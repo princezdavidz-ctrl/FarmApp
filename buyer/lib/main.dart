@@ -383,14 +383,17 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
   }
 
   Future<void> _openNotifications() async {
-    final openDeliveries = await Navigator.of(context).push<bool>(
+    final openDeliveries = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) =>
             BuyerNotificationsPage(api: widget.api, language: widget.language),
       ),
     );
     if (!mounted) return;
-    if (openDeliveries == true) _selectPage(1);
+    if (openDeliveries != null) {
+      setState(() => _orderHistoryType = openDeliveries);
+      _selectPage(1);
+    }
     unawaited(_refreshDeliveries(showError: false));
   }
 
@@ -2692,12 +2695,13 @@ class _BuyerNotificationsPageState extends State<BuyerNotificationsPage> {
       });
     }
     if (!mounted) return;
-    if (item.type.startsWith('delivery') ||
-        item.type.startsWith('supplier_delivery') ||
-        item.type.startsWith('supplier_order_') ||
+    if (item.type.startsWith('supplier_delivery') ||
+        item.type.startsWith('supplier_order_')) {
+      Navigator.of(context).pop('supplies');
+    } else if (item.type.startsWith('delivery') ||
         item.type == 'driver_assigned' ||
         item.type.startsWith('inquiry_')) {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop('livestock');
     }
   }
 
