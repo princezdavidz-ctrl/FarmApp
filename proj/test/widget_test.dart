@@ -20,7 +20,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MyApp());
 
-    expect(find.byType(Image), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/images/logo.png',
+      ),
+      findsOneWidget,
+    );
 
     await tester.pump(const Duration(seconds: 2));
     expect(find.byType(Scaffold), findsOneWidget);

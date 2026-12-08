@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets(
-    'otp verification page asks for the code sent to the registered email',
+    'otp verification page asks for the code sent to the registered contact',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const ProviderScope(
@@ -56,7 +56,7 @@ void main() {
         ),
       );
 
-      expect(find.text('OTP verification'), findsOneWidget);
+      expect(find.text('OTP Verification'), findsOneWidget);
       expect(find.textContaining('u***@example.test'), findsOneWidget);
       expect(find.text('Verify Account'), findsOneWidget);
     },
@@ -94,7 +94,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
 
-    expect(find.text('OTP verification'), findsOneWidget);
+    expect(find.text('OTP Verification'), findsOneWidget);
     expect(find.byKey(const ValueKey('login-otp-code')), findsOneWidget);
     expect(find.text('123456'), findsOneWidget);
   });

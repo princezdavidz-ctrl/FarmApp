@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:proj/features/auth/domain/entities/farm.dart';
 import 'package:proj/features/auth/domain/entities/session.dart';
 import 'package:proj/features/auth/domain/entities/user.dart';
@@ -9,6 +10,7 @@ import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
 import 'package:proj/features/auth/presentation/providers/auth_providers.dart';
 import 'package:proj/features/onboarding/presentation/pages/payment_method_page.dart';
 import 'package:proj/features/onboarding/presentation/pages/subscription_page.dart';
+import 'package:proj/features/subscription/presentation/pages/payment_status_page.dart';
 import 'package:proj/security/authorization/roles.dart';
 
 class _TestAuthNotifier extends AuthNotifier {
@@ -45,9 +47,10 @@ void main() {
         child: const MaterialApp(home: SubscriptionPage()),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.textContaining('Could not load subscriptions'), findsOneWidget);
+    expect(find.textContaining('Could not load subscription plans'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -113,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows payment method options for the recommended plan', (
+  testWidgets('shows the supported M-Pesa payment method and phone field', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -133,11 +136,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('How would you like to pay?'), findsOneWidget);
-    expect(find.text('M-Pesa'), findsOneWidget);
-    expect(find.text('Airtel Money'), findsOneWidget);
-    expect(find.text('Bank transfer'), findsOneWidget);
-    expect(find.text('Proceed'), findsOneWidget);
+    expect(find.text('Payment Method'), findsOneWidget);
+    expect(find.text('M-PESA'), findsOneWidget);
+    expect(find.text('M-Pesa phone number'), findsOneWidget);
+    expect(find.text('Pay Now'), findsOneWidget);
   });
 
   testWidgets('calls the M-Pesa subscription endpoint before continuing', (
@@ -151,17 +153,19 @@ void main() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          called = true;
-          lastPath = options.path;
-          if (options.data is Map<String, dynamic>) {
-            lastData = Map<String, dynamic>.from(options.data as Map);
-          } else if (options.data is Map) {
-            lastData = Map<String, dynamic>.from(options.data as Map);
+          if (options.method == 'POST' &&
+              options.path.endsWith('/subscription/payment')) {
+            called = true;
+            lastPath = options.path;
+            if (options.data is Map) {
+              lastData = Map<String, dynamic>.from(options.data as Map);
+            }
           }
           handler.resolve(
             Response(
               data: {
                 'payment': {
+                  'id': 'payment-1',
                   'merchant_request_id': 'MR123',
                   'checkout_request_id': 'QC123',
                   'result_description':
@@ -190,14 +194,12 @@ void main() {
       selectedFarm: null,
     );
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          dioProvider.overrideWithValue(dio),
-          authProvider.overrideWith(() => _TestAuthNotifier(session)),
-        ],
-        child: MaterialApp(
-          home: const PaymentMethodPage(
+    final router = GoRouter(
+      initialLocation: '/payment-method',
+      routes: [
+        GoRoute(
+          path: '/payment-method',
+          builder: (_, _) => const PaymentMethodPage(
             selectedPlan: {
               'code': 'starter',
               'name': 'Starter',
@@ -206,16 +208,35 @@ void main() {
             },
           ),
         ),
+        GoRoute(
+          path: '/payment-status',
+          builder: (_, state) => PaymentStatusPage.fromExtra(state.extra),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dioProvider.overrideWithValue(dio),
+          authProvider.overrideWith(() => _TestAuthNotifier(session)),
+        ],
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
 
-    await tester.ensureVisible(find.text('Proceed'));
-    await tester.tap(find.text('Proceed'));
+    await tester.enterText(find.byType(TextField), '0746933820');
+    final payNowButton = find.text('Pay Now');
+    await tester.ensureVisible(payNowButton);
+    await tester.pumpAndSettle();
+    await tester.tap(payNowButton);
     await tester.pump();
     await tester.pumpAndSettle();
 
     expect(called, isTrue);
     expect(lastPath, '/farms/farm-1/subscription/payment');
     expect(lastData, {'plan': 'starter', 'phone': '254746933820'});
+    expect(find.text('M-Pesa payment requested'), findsOneWidget);
+    router.dispose();
   });
 }
