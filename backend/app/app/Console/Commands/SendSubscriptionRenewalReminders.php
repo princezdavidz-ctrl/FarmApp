@@ -31,13 +31,13 @@ class SendSubscriptionRenewalReminders extends Command
                     $daysToGraceEnd = $today->diffInDays($farm->subscription_grace_ends_at->copy()->startOfDay(), false);
 
                     $reminder = match (true) {
-                        $daysToExpiry === 7 => ['expiry_7d', 'Subscription renewal in 7 days', 'Your farm subscription expires in 7 days. Renew early to avoid interruption.', '/settings/billing'],
-                        $daysToExpiry === 3 => ['expiry_3d', 'Subscription renewal in 3 days', 'Your farm subscription expires in 3 days. Review your plan and payment options.', '/settings/billing'],
-                        $daysToExpiry === 1 => ['expiry_1d', 'Subscription expires tomorrow', 'Your farm subscription expires tomorrow. Renew now to keep farm updates available.', '/settings/billing'],
-                        $daysToExpiry === 0 => ['expiry_today', 'Subscription expires today', 'Your farm subscription expires today. Renew to avoid entering the grace period.', '/settings/billing'],
-                        $daysToExpiry < 0 && $daysToGraceEnd === 3 => ['grace_3d', 'Grace period ends in 3 days', 'Your subscription grace period ends in 3 days. Renew now to restore uninterrupted farm updates.', '/settings/billing'],
-                        $daysToExpiry < 0 && $daysToGraceEnd === 1 => ['grace_1d', 'Grace period ends tomorrow', 'Your subscription grace period ends tomorrow. Renew now to avoid restricted farm access.', '/settings/billing'],
-                        $daysToExpiry < 0 && $daysToGraceEnd === 0 => ['grace_today', 'Grace period ends today', 'Your subscription grace period ends today. Renew now to restore farm updates.', '/settings/billing'],
+                        $daysToExpiry === 7 => ['expiry_7d', 'Subscription renewal in 7 days', 'Your farm subscription expires in 7 days. Renew early to avoid interruption.', '/billing'],
+                        $daysToExpiry === 3 => ['expiry_3d', 'Subscription renewal in 3 days', 'Your farm subscription expires in 3 days. Review your plan and payment options.', '/billing'],
+                        $daysToExpiry === 1 => ['expiry_1d', 'Subscription expires tomorrow', 'Your farm subscription expires tomorrow. Renew now to keep farm updates available.', '/billing'],
+                        $daysToExpiry === 0 => ['expiry_today', 'Subscription expires today', 'Your farm subscription expires today. Renew to avoid entering the grace period.', '/billing'],
+                        $daysToExpiry < 0 && $daysToGraceEnd === 3 => ['grace_3d', 'Grace period ends in 3 days', 'Your subscription grace period ends in 3 days. Renew now to restore uninterrupted farm updates.', '/billing'],
+                        $daysToExpiry < 0 && $daysToGraceEnd === 1 => ['grace_1d', 'Grace period ends tomorrow', 'Your subscription grace period ends tomorrow. Renew now to avoid restricted farm access.', '/billing'],
+                        $daysToExpiry < 0 && $daysToGraceEnd === 0 => ['grace_today', 'Grace period ends today', 'Your subscription grace period ends today. Renew now to restore farm updates.', '/billing'],
                         default => null,
                     };
 
