@@ -7,11 +7,11 @@ const financeLinks = [
   { id: "finance-reporting", label: "Revenue reporting", icon: "⌁" },
 ];
 
-export function FinanceSidebar({ activeView, setActiveView }) {
+export function FinanceSidebar({ activeView, setActiveView, isGlobalAdmin = false }) {
   return (
     <nav className="side-nav finance-side-nav" aria-label="Finance navigation">
       <div className="side-caption">Finance workspace</div>
-      {financeLinks.map((link) => (
+      {[...financeLinks, ...(isGlobalAdmin ? [{ id: "finance-driver-earnings", label: "Driver earnings & payouts", icon: "₵" }] : [])].map((link) => (
         <button
           key={link.id}
           className={`nav-item ${activeView === link.id ? "active" : ""}`}
