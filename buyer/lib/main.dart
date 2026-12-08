@@ -1354,7 +1354,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                                       error = null;
                                     });
                                     try {
-                                      await widget.api.sendInquiry(
+                                      final requestId = await widget.api.sendInquiry(
                                         listingId: listing.id,
                                         buyerName: name.text.trim(),
                                         phone: phone.text.trim(),
@@ -1365,10 +1365,11 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                                         message: message.text.trim(),
                                       );
                                       if (mounted) {
-                                        setState(
-                                          () => _deliveriesFuture = widget.api
-                                              .fetchBuyerDeliveries(),
-                                        );
+                                        setState(() {
+                                          _deliveriesFuture = widget.api.fetchBuyerDeliveries();
+                                          _page = 1;
+                                        });
+                                        _startDeliveryPolling();
                                       }
                                       if (sheetContext.mounted) {
                                         Navigator.pop(sheetContext);
@@ -1379,10 +1380,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                                         ).showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              _copy(
-                                                widget.language,
-                                                'requestSent',
-                                              ),
+                                              '${_copy(widget.language, 'requestSent')} · Reference #$requestId',
                                             ),
                                           ),
                                         );
@@ -2128,7 +2126,7 @@ class BuyerMarketplaceApi {
     }
   }
 
-  Future<void> sendInquiry({
+  Future<String> sendInquiry({
     required String listingId,
     required String buyerName,
     required String phone,
@@ -2137,7 +2135,7 @@ class BuyerMarketplaceApi {
     required String message,
   }) async {
     try {
-      await _dio.post<Map<String, dynamic>>(
+      final response = await _dio.post<Map<String, dynamic>>(
         '/marketplace/pigs/$listingId/buyer-inquiries',
         data: {
           'buyer_name': buyerName,
@@ -2147,6 +2145,11 @@ class BuyerMarketplaceApi {
           if (message.isNotEmpty) 'message': message,
         },
       );
+      final requestId = response.data?['data']?['id']?.toString();
+      if (requestId == null || requestId.isEmpty) {
+        throw StateError('The request was submitted but no reference was returned. Refresh your order history to confirm it.');
+      }
+      return requestId;
     } on DioException catch (error) {
       throw StateError(_errorMessage(error));
     }
@@ -3396,6 +3399,63 @@ class _FormMessage extends StatelessWidget {
   );
 }
 
+class _PurchaseRequestMilestones extends StatelessWidget {
+  const _PurchaseRequestMilestones({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'rejected') {
+      return const Padding(
+        padding: EdgeInsets.only(top: 10),
+        child: Row(
+          children: [
+            Icon(Icons.cancel_outlined, color: Color(0xFFB54747), size: 18),
+            SizedBox(width: 8),
+            Expanded(child: Text('Request declined by the farm. No stock was reserved, or a previous reservation was released.', style: TextStyle(color: Color(0xFFB54747), fontWeight: FontWeight.w600))),
+          ],
+        ),
+      );
+    }
+    const stages = ['pending', 'accepted', 'completed'];
+    final current = stages.indexOf(status);
+    if (current < 0) return const SizedBox.shrink();
+    const labels = ['Submitted', 'Accepted', 'Completed'];
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Purchase request progress', style: TextStyle(fontWeight: FontWeight.w700, color: _marketInk)),
+          const SizedBox(height: 9),
+          Row(
+            children: List.generate(stages.length, (index) {
+              final done = index <= current;
+              return Expanded(
+                child: Column(
+                  children: [
+                    Container(
+                      height: 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: done ? _brand : const Color(0xFFDCE7DC),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(labels[index], textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: done ? _brand : Colors.black45, fontWeight: done ? FontWeight.w700 : FontWeight.normal)),
+                  ],
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DeliveryMilestones extends StatelessWidget {
   const _DeliveryMilestones({required this.status});
   final String? status;
@@ -3688,6 +3748,32 @@ class _DeliveryCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (delivery.pricePerPig != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E8),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFEEDFB7)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.calculate_outlined, color: Color(0xFF946B1C)),
+                    const SizedBox(width: 9),
+                    const Expanded(child: Text('Estimated request value', style: TextStyle(fontWeight: FontWeight.w700))),
+                    Text(
+                      '${delivery.currency ?? ''} ${(delivery.pricePerPig! * delivery.quantity).toStringAsFixed(0)}',
+                      style: const TextStyle(color: _marketInk, fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            detail(Icons.confirmation_number_outlined, 'Request reference', '#${delivery.id}'),
+            _PurchaseRequestMilestones(status: delivery.status),
             if (delivery.hasTransport) ...[
               const SizedBox(height: 16),
               Row(
