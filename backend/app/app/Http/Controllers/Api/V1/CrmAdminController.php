@@ -348,8 +348,85 @@ class CrmAdminController extends Controller
                 'retryable_failures' => DB::table('mpesa_callback_events')->where('outcome', 'retryable_failure')->count(),
                 'manual_review' => DB::table('mpesa_callback_events')->where('outcome', 'manual_review')->count(),
                 'paid' => DB::table('mpesa_callback_events')->where('outcome', 'paid')->count(),
+                'retryable_failures_last_15m' => DB::table('mpesa_callback_events')->where('outcome', 'retryable_failure')->where('created_at', '>=', now()->subMinutes(15))->count(),
+                'retryable_failures_last_hour' => DB::table('mpesa_callback_events')->where('outcome', 'retryable_failure')->where('created_at', '>=', now()->subHour())->count(),
+                'manual_review_last_hour' => DB::table('mpesa_callback_events')->where('outcome', 'manual_review')->where('created_at', '>=', now()->subHour())->count(),
+                'rejected_last_hour' => DB::table('mpesa_callback_events')->where('outcome', 'rejected')->where('created_at', '>=', now()->subHour())->count(),
             ],
+            'alerts' => $this->mpesaCallbackAlerts(),
         ]]);
+    }
+
+    /**
+     * Internal, threshold-based operational alerts. These are advisory and never
+     * alter payment state or trigger external notifications.
+     */
+    private function mpesaCallbackAlerts(): array
+    {
+        $now = now();
+        $retryable15m = DB::table('mpesa_callback_events')
+            ->where('outcome', 'retryable_failure')
+            ->where('created_at', '>=', $now->copy()->subMinutes(15))
+            ->count();
+        $retryableHour = DB::table('mpesa_callback_events')
+            ->where('outcome', 'retryable_failure')
+            ->where('created_at', '>=', $now->copy()->subHour())
+            ->count();
+        $manualReviewHour = DB::table('mpesa_callback_events')
+            ->where('outcome', 'manual_review')
+            ->where('created_at', '>=', $now->copy()->subHour())
+            ->count();
+        $rejectedHour = DB::table('mpesa_callback_events')
+            ->where('outcome', 'rejected')
+            ->where('created_at', '>=', $now->copy()->subHour())
+            ->count();
+
+        $alerts = [];
+        if ($retryable15m >= 5) {
+            $alerts[] = [
+                'code' => 'mpesa_verification_failures_spike',
+                'severity' => 'critical',
+                'title' => 'Safaricom verification failures are spiking',
+                'message' => "{$retryable15m} verification failures were recorded in the last 15 minutes.",
+                'count' => $retryable15m,
+                'window' => '15 minutes',
+                'recommended_action' => 'Check Safaricom API availability and credentials, then retry reconciliation for affected payments.',
+            ];
+        } elseif ($retryableHour >= 5) {
+            $alerts[] = [
+                'code' => 'mpesa_verification_failures_elevated',
+                'severity' => 'warning',
+                'title' => 'Elevated Safaricom verification failures',
+                'message' => "{$retryableHour} verification failures were recorded in the last hour.",
+                'count' => $retryableHour,
+                'window' => '1 hour',
+                'recommended_action' => 'Review callback events and provider connectivity before resolving pending payments.',
+            ];
+        }
+        if ($manualReviewHour >= 1) {
+            $alerts[] = [
+                'code' => 'mpesa_receipt_manual_review',
+                'severity' => 'critical',
+                'title' => 'M-Pesa receipt exception requires review',
+                'message' => "{$manualReviewHour} receipt collision or claim conflict event(s) were recorded in the last hour.",
+                'count' => $manualReviewHour,
+                'window' => '1 hour',
+                'recommended_action' => 'Investigate the receipt reference and payment records. Do not manually mark either payment as paid.',
+            ];
+        }
+        if ($rejectedHour >= 3) {
+            $alerts[] = [
+                'code' => 'mpesa_callback_verification_rejections',
+                'severity' => 'warning',
+                'title' => 'Repeated callback verification rejections',
+                'message' => "{$rejectedHour} callback verification rejection(s) were recorded in the last hour.",
+                'count' => $rejectedHour,
+                'window' => '1 hour',
+                'recommended_action' => 'Inspect rejected callback events and confirm callback/provider result consistency.',
+            ];
+        }
+
+        return $alerts;
     }
 
     public function paymentReconciliationQueue(Request $request): JsonResponse
