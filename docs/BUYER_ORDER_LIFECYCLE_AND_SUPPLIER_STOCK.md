@@ -92,3 +92,18 @@ Accepted supplier product orders can now be linked to the existing Driver transp
 - Supplier order cancellation is rejected until its linked transport has been cancelled.
 - Existing livestock inquiry delivery linkage and unlinked supplier transport requests continue to work.
 - Verify Driver matching, job acceptance, delivery milestones, Buyer refresh, and notification navigation end-to-end.
+
+
+## Supplier preparation and ready-for-pickup stages
+
+Supplier product orders now have an explicit operational handoff between acceptance and driver dispatch:
+
+1. `pending` → supplier accepts; stock is reserved.
+2. `accepted` → supplier starts preparation and packing (`preparing`).
+3. `preparing` → supplier confirms packing is complete (`ready_for_pickup`).
+4. `ready_for_pickup` → supplier can arrange the linked Driver delivery.
+5. Driver completes delivery; supplier closes the order as `completed`.
+
+The backend enforces the allowed transitions and requires a linked supplier order to be `ready_for_pickup` before creating a new transport request. Buyer notifications are emitted for preparation and ready-for-pickup changes. Cancelling an accepted, preparing, or ready-for-pickup order restores the reserved stock transactionally, provided any linked transport request has already been cancelled. Existing accepted orders that already have a transport request retain a completion path for backward compatibility.
+
+This is implementation-only documentation. Formal tests and end-to-end verification remain in the final QA phase.
