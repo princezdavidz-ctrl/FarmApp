@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Use a private persistent S3-compatible bucket in production; local storage is for development only.
+    'veterinary_attachments_disk' => env('VETERINARY_ATTACHMENTS_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
