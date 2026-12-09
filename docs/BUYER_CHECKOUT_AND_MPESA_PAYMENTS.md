@@ -11,7 +11,7 @@ This change adds M-Pesa checkout for accepted supplier-product orders. It does n
 3. Buyer opens the accepted order and chooses **Pay with M-Pesa**.
 4. Buyer enters a Kenyan phone number and receives an STK push.
 5. The backend verifies the callback result against Safaricom's STK query endpoint, validates the amount and receipt, and records the payment.
-6. Supplier can arrange a Driver transport request only after a verified payment is recorded.
+6. Supplier prepares and packs the order, marks it ready for pickup, then arranges a Driver transport request only after verified payment is recorded.
 7. Driver delivery and supplier order completion remain separate status transitions.
 
 ## Payment model
@@ -30,7 +30,10 @@ This change adds M-Pesa checkout for accepted supplier-product orders. It does n
 - Existing pending/initiated attempts are returned rather than creating another charge.
 - Ambiguous gateway outcomes remain pending and return HTTP 202 with explicit instructions not to retry. They require reconciliation; no automatic second charge is triggered.
 - Callback settlement verifies the callback token, queries Safaricom for the result code, validates the amount and receipt, and locks the payment row before settlement.
-- A supplier cannot create a delivery request for an order until a verified payment is paid.
+- A supplier cannot create a delivery request until the order is marked `ready_for_pickup` and a verified payment is paid.
+- Supplier order states progress through `pending`, `accepted`, `preparing`, `ready_for_pickup`, then `completed` after linked delivery completion.
+- Buyer receives an in-app notification for verified payment success and callback-confirmed payment failure. Duplicate failure callbacks do not create repeated failure notifications.
+- Buyer order history exposes the payment state and a manual refresh action while payment is pending or initiated.
 - Payment success does not automatically complete the supplier order; driver delivery completion and supplier closure remain separate.
 
 ## Current limitations and follow-up
@@ -39,7 +42,7 @@ This change adds M-Pesa checkout for accepted supplier-product orders. It does n
 - Ambiguous STK initiation without a CheckoutRequestID needs a dedicated reconciliation workflow before retry can be safely offered.
 - The existing cross-payment-type receipt registry and durable callback event ledger live on a separate FarmApp branch and must be integrated during the final branch-consolidation phase.
 - Refunds, partial payments, split payments, chargebacks and automated payment reminders are not implemented.
-- The Buyer app refreshes order history to display the latest payment state; background push notifications for payment outcomes remain follow-up work.
+- The Buyer app refreshes order history to display the latest payment state; dedicated background push notifications for payment outcomes remain follow-up work.
 
 ## Deferred final QA
 
