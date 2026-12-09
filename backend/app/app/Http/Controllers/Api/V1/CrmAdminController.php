@@ -282,7 +282,10 @@ class CrmAdminController extends Controller
                 } elseif ($filters['subscription'] === 'expired') {
                     $query->whereNotNull('subscription_expires_at')->where('subscription_expires_at', '<=', now());
                 } else {
-                    $query->whereNull('subscription_expires_at')->orWhereHas('payments', fn ($payments) => $payments->where('status', '!=', 'paid'));
+                    $query->where(function ($subscriptionQuery): void {
+                        $subscriptionQuery->whereNull('subscription_expires_at')
+                            ->orWhereDoesntHave('payments', fn ($payments) => $payments->where('status', 'paid'));
+                    });
                 }
             })
             ->when(! empty($filters['search']), function ($query) use ($filters): void {
@@ -306,6 +309,7 @@ class CrmAdminController extends Controller
                 'farm:id,name,location',
                 'requester:id,name,phone',
                 'veterinarian.user:id,name,email',
+                'medicalRecord:id,veterinary_appointment_id',
             ])
             ->when(! empty($filters['appointment_status']) && $filters['appointment_status'] !== 'all', fn ($query) => $query->where('status', $filters['appointment_status']))
             ->when(! empty($filters['from']), fn ($query) => $query->whereDate('scheduled_at', '>=', $filters['from']))
