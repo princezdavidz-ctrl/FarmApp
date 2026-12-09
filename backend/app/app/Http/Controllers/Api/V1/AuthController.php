@@ -59,19 +59,42 @@ class AuthController extends Controller
 
             $user = $matches->first();
             $isNewUser = $user === null;
+            $existingOwnedFarm = null;
+
             if ($user !== null) {
                 if (! Hash::check($data['password'], $user->password)) {
                     throw ValidationException::withMessages([
                         'password' => ['Enter the existing account password to add another farm.'],
                     ]);
                 }
-                if ($role === 'farmOwner' && (
-                    $user->farms()->exists()
-                    || Farm::query()->where('created_by', $user->id)->exists()
-                )) {
-                    throw ValidationException::withMessages([
-                        'farm_name' => ['Each account can register only one farm. Staff can still join other farms.'],
-                    ]);
+
+                if ($role === 'farmOwner') {
+                    $existingOwnedFarm = Farm::query()
+                        ->where('created_by', $user->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($existingOwnedFarm !== null) {
+                        // A previous request may have committed the account and farm but
+                        // timed out while the OTP email was being delivered. Reuse that
+                        // exact farm on retry instead of creating a duplicate or blocking
+                        // the owner from receiving a fresh verification challenge.
+                        $sameRegistration = $existingOwnedFarm->name === $data['farm_name']
+                            && ($existingOwnedFarm->account_type ?? 'individual') === ($data['account_type'] ?? 'individual')
+                            && ($existingOwnedFarm->organization_name ?? null) === ($data['organization_name'] ?? null)
+                            && ($existingOwnedFarm->organization_registration_number ?? null) === ($data['organization_registration_number'] ?? null)
+                            && ($existingOwnedFarm->organization_type ?? null) === ($data['organization_type'] ?? null);
+
+                        if (! $sameRegistration) {
+                            throw ValidationException::withMessages([
+                                'farm_name' => ['This account already has a registered farm. Use the same farm details to resume registration.'],
+                            ]);
+                        }
+                    } elseif ($user->farms()->exists()) {
+                        throw ValidationException::withMessages([
+                            'farm_name' => ['Each account can register only one farm. Staff can still join other farms.'],
+                        ]);
+                    }
                 }
             } else {
                 $user = User::create([
@@ -87,21 +110,25 @@ class AuthController extends Controller
                 $user->buyer()->firstOrCreate([]);
             }
 
-            $organization = $role === 'farmOwner' && ($data['account_type'] ?? 'individual') === 'corporate'
-                ? Organization::create([
+            $organization = $existingOwnedFarm?->organization;
+
+            if ($existingOwnedFarm === null
+                && $role === 'farmOwner'
+                && ($data['account_type'] ?? 'individual') === 'corporate') {
+                $organization = Organization::create([
                     'name' => $data['organization_name'],
                     'registration_number' => $data['organization_registration_number'] ?? null,
                     'organization_type' => $data['organization_type'],
                     'created_by' => $user->id,
-                ])
-                : null;
+                ]);
+            }
 
-            if ($organization !== null) {
+            if ($organization !== null && $existingOwnedFarm === null) {
                 $organization->users()->attach($user->id, ['role' => 'owner']);
             }
 
             $farm = $role === 'farmOwner'
-                ? Farm::create([
+                ? ($existingOwnedFarm ?? Farm::create([
                     'name' => $data['farm_name'],
                     'location' => $data['farm_location'] ?? null,
                     'created_by' => $user->id,
@@ -115,13 +142,19 @@ class AuthController extends Controller
                     'mother_pig_count' => $data['mother_pig_count'] ?? 0,
                     'piglet_groups' => $data['piglet_groups'] ?? [],
                     'pregnant_pig_count' => $data['pregnant_pig_count'] ?? 0,
-                ])
+                ]))
                 : (isset($data['invite_code'])
                     ? Farm::where('invite_code', $data['invite_code'])->firstOrFail()
                     : null);
 
             if ($farm === null && $role !== 'farmOwner') {
                 $farm = $user->farms()->oldest('farms.id')->first();
+            }
+
+            if ($farm !== null && $role !== 'farmOwner' && ($farm->account_status ?? 'active') !== 'active') {
+                throw ValidationException::withMessages([
+                    'invite_code' => ['This farm is not accepting new members right now. Contact the farm owner or support.'],
+                ]);
             }
 
             if ($farm !== null && ! $user->farms()->whereKey($farm->id)->exists()) {
