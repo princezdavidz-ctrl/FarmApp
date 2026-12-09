@@ -68,8 +68,6 @@ The Laravel scheduler registers this command every 15 minutes. Production delive
 ## Not yet implemented
 - Medical attachment upload/storage and document preview for consultation records.
 - Appointment-specific consultation payments, refunds and invoice handling.
-- Appointment-specific consultation payments, refunds and invoice handling.
-- CRM provider management and appointment reporting.
 - CRM provider management and appointment reporting.
 
 ## Final QA checklist (deferred)
