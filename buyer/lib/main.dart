@@ -1058,7 +1058,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             Wrap(
               spacing: 8,
               children: [
-                for (final status in ['all', 'pending', 'accepted', 'completed', 'rejected', 'cancelled'])
+                for (final status in ['all', 'pending', 'accepted', 'preparing', 'ready_for_pickup', 'completed', 'rejected', 'cancelled'])
                   FilterChip(
                     label: Text(status == 'all' ? 'All' : status[0].toUpperCase() + status.substring(1)),
                     selected: _supplierOrderStatusFilter == status,
@@ -1111,11 +1111,20 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                           ),
                         ),
                       ],
-                      if (order.status == 'accepted' && (order.paymentStatus == 'pending' || order.paymentStatus == 'initiated'))
+                      if (order.status == 'accepted' && (order.paymentStatus == 'pending' || order.paymentStatus == 'initiated')) ...[
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text('M-Pesa payment is awaiting confirmation. Do not start another payment.', style: TextStyle(fontSize: 12, color: _muted)),
                         ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: () => setState(() => _supplierOrdersFuture = widget.api.fetchSupplierOrders()),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Refresh payment status'),
+                          ),
+                        ),
+                      ],
                       if (order.status == 'accepted' && order.transportStatus == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
@@ -3217,6 +3226,8 @@ class _OrderStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
       'accepted' => ('Accepted', const Color(0xFF246B4B)),
+      'preparing' => ('Preparing', const Color(0xFF986B16)),
+      'ready_for_pickup' => ('Ready for pickup', const Color(0xFF246B4B)),
       'completed' => ('Completed', const Color(0xFF246B4B)),
       'rejected' => ('Declined', const Color(0xFFB54747)),
       'cancelled' => ('Cancelled', const Color(0xFF66756B)),
