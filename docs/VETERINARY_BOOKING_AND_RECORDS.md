@@ -85,7 +85,6 @@ Endpoints (authenticated):
 ## Not yet implemented
 - Medical attachment upload/storage and document preview for consultation records.
 - Appointment-specific consultation payments, refunds and invoice handling.
-- CRM provider management and appointment reporting.
 
 ## Final QA checklist (deferred)
 - Validate migrations and PostgreSQL foreign keys/indexes.
