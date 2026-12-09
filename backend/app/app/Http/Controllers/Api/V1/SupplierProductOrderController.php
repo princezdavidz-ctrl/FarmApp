@@ -130,7 +130,7 @@ class SupplierProductOrderController extends Controller
 
             $allowed = match ($previous) {
                 'pending' => ['accepted', 'rejected'],
-                'accepted' => ['preparing', 'cancelled'],
+                'accepted' => ['preparing', 'completed', 'cancelled'],
                 'preparing' => ['ready_for_pickup', 'cancelled'],
                 'ready_for_pickup' => ['completed', 'cancelled'],
                 default => [],
