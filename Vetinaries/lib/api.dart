@@ -122,6 +122,13 @@ class VetApi {
     Map<String, dynamic> data,
   ) => _patch('/veterinary-appointments/$id', data);
 
+  Future<Map<String, dynamic>> reviewAppointmentRefund(
+    String paymentId, String decision, String note,
+  ) => _patch('/veterinary-appointment-payments/$paymentId/refund-review', {
+    'decision': decision,
+    'note': note,
+  });
+
   Future<List<Map<String, dynamic>>> appointmentAttachments(String appointmentId) async {
     final response = await _get('/veterinary-appointments/$appointmentId/attachments');
     return _mapList(response['data']);
