@@ -93,6 +93,7 @@ export function VeterinaryReportingWorkspace() {
             ))}
           </div>
         )}
+        {(report?.providers_meta?.last_page || 1) > 1 && <div className="vet-report-pagination"><button className="ghost-button" type="button" disabled={providerPage <= 1 || loading} onClick={() => setProviderPage((page) => page - 1)}>Previous providers</button><span>Page {report.providers_meta.current_page} of {report.providers_meta.last_page}</span><button className="ghost-button" type="button" disabled={providerPage >= report.providers_meta.last_page || loading} onClick={() => setProviderPage((page) => page + 1)}>Next providers</button></div>}
       </section>
 
       <section className="vet-report-panel">
@@ -113,6 +114,7 @@ export function VeterinaryReportingWorkspace() {
             </table>
           </div>
         )}
+        {(report?.appointments_meta?.last_page || 1) > 1 && <div className="vet-report-pagination"><button className="ghost-button" type="button" disabled={appointmentPage <= 1 || loading} onClick={() => setAppointmentPage((page) => page - 1)}>Previous appointments</button><span>Page {report.appointments_meta.current_page} of {report.appointments_meta.last_page}</span><button className="ghost-button" type="button" disabled={appointmentPage >= report.appointments_meta.last_page || loading} onClick={() => setAppointmentPage((page) => page + 1)}>Next appointments</button></div>}
       </section>
       <p className="vet-report-footnote">Provider and subscription metrics are current snapshots. Appointment date filters apply to scheduled appointments. Subscription revenue includes paid KES veterinary subscription transactions only.</p>
     </section>
