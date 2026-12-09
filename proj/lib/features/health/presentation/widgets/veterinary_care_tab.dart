@@ -140,7 +140,7 @@ class _VeterinaryCareTabState extends State<VeterinaryCareTab> {
                   Text('${provider['clinic_name']} · ${service['currency'] ?? 'KES'} ${service['price']} · ${service['duration_minutes']} min'),
                   const SizedBox(height: 12),
                   TextFormField(controller: animalType, decoration: const InputDecoration(labelText: 'Animal type'), validator: _required),
-                  TextFormField(controller: animalName, decoration: const InputDecoration(labelText: 'Animal/group name (optional)')),
+                  TextFormField(controller: animalName, decoration: const InputDecoration(labelText: 'Registered animal name or tag (optional)', helperText: 'Use the exact name/tag from your Herd records to link the completed visit to that animal’s medical history.')),
                   TextFormField(controller: reason, maxLines: 3, decoration: const InputDecoration(labelText: 'Reason for visit'), validator: _required),
                   TextFormField(controller: location, decoration: const InputDecoration(labelText: 'Farm/visit location'), validator: _required),
                   const SizedBox(height: 12),
