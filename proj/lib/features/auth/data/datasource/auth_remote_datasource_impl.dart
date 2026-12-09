@@ -59,9 +59,23 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final response = await _dio.post<Map<String, dynamic>>(
         '/auth/register',
         data: request.toJson(),
+        options: Options(
+          // Render may need time to wake a sleeping service and registration
+          // completes account creation plus OTP delivery before responding.
+          connectTimeout: const Duration(seconds: 60),
+          sendTimeout: const Duration(seconds: 60),
+          receiveTimeout: const Duration(seconds: 60),
+        ),
       );
       return LoginChallengeResponse.fromJson(response.data!);
     } on DioException catch (error) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const ApiException(
+          'Registration took longer than expected. Check your connection and retry with the same account and farm details. An existing registration will be resumed rather than duplicated.',
+        );
+      }
       throw ErrorHandler.from(error);
     }
   }
