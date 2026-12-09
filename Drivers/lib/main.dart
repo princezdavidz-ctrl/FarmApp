@@ -1459,7 +1459,10 @@ class _DriverShellState extends State<DriverShell> {
       HomePage(controller: widget.controller),
       DriverRequestsPage(controller: widget.controller),
       DriverTripsPage(controller: widget.controller),
-      ProfilePage(controller: widget.controller),
+      ProfilePage(
+        controller: widget.controller,
+        onBack: () => setState(() => _selectedIndex = 0),
+      ),
     ];
 
     return Scaffold(
@@ -1849,7 +1852,11 @@ class _HomePageState extends State<HomePage> {
                       tooltip: 'Driver profile',
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => ProfilePage(controller: controller),
+                          builder: (_) => ProfilePage(
+                            controller: controller,
+                            onBack: () => Navigator.of(context).pop(),
+                            onSignedOut: () => Navigator.of(context).pop(),
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.person_outline, color: _brand),
@@ -2421,8 +2428,16 @@ class _TransportRequestCard extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({required this.controller, super.key});
+  const ProfilePage({
+    required this.controller,
+    this.onBack,
+    this.onSignedOut,
+    super.key,
+  });
+
   final DriverController controller;
+  final VoidCallback? onBack;
+  final VoidCallback? onSignedOut;
 
   @override
   Widget build(BuildContext context) {
@@ -2621,7 +2636,7 @@ class ProfilePage extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () {
               controller.openPage(DriverPage.home);
-              Navigator.of(context).pop();
+              if (onBack != null) onBack!();
             },
             icon: const Icon(Icons.map_outlined),
             label: const Text('Back to driver map'),
@@ -2630,7 +2645,7 @@ class ProfilePage extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () async {
               await controller.logout();
-              if (context.mounted) Navigator.of(context).pop();
+              if (context.mounted) onSignedOut?.call();
             },
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Sign out'),
