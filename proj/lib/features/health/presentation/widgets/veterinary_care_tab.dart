@@ -214,6 +214,109 @@ class _VeterinaryCareTabState extends State<VeterinaryCareTab> {
     location.dispose();
   }
 
+
+  Future<void> _payAppointment(Map<String, dynamic> appointment) async {
+    final phone = TextEditingController();
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pay consultation'),
+        content: TextField(
+          controller: phone,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(
+            labelText: 'M-Pesa phone number',
+            hintText: '07XXXXXXXX or 2547XXXXXXXX',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Send STK prompt')),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) { phone.dispose(); return; }
+    try {
+      final response = await widget.dio.post<Map<String, dynamic>>(
+        '/veterinary-appointments/${appointment['id']}/payments',
+        data: {'phone': phone.text.trim()},
+      );
+      final payment = response.data?['payment'];
+      final status = payment is Map ? payment['status']?.toString() : null;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(status == 'initiated'
+              ? 'M-Pesa prompt sent. Complete payment on your phone.'
+              : 'Payment is being reconciled. Refresh the appointment before trying again.'),
+        ));
+      }
+      await _load();
+    } on DioException catch (error) {
+      if (mounted) setState(() => _error = _message(error));
+    } finally {
+      phone.dispose();
+    }
+  }
+
+  Future<void> _showInvoice(String paymentId) async {
+    try {
+      final response = await widget.dio.get<Map<String, dynamic>>('/veterinary-appointment-payments/$paymentId/invoice');
+      final invoice = response.data?['invoice'];
+      if (!mounted || invoice is! Map) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Invoice ${invoice['invoice_number'] ?? ''}'),
+          content: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('${invoice['clinic'] ?? 'Veterinary clinic'}'),
+              Text('Veterinarian: ${invoice['veterinarian'] ?? '—'}'),
+              Text('Farm: ${invoice['farm'] ?? '—'}'),
+              Text('Service: ${invoice['service'] ?? 'Consultation'}'),
+              Text('Amount: ${invoice['currency'] ?? 'KES'} ${invoice['amount'] ?? ''}'),
+              Text('M-Pesa receipt: ${invoice['mpesa_receipt'] ?? '—'}'),
+              Text('Paid: ${invoice['paid_at'] ?? '—'}'),
+              if (invoice['refund_status'] != 'none')
+                Text('Refund status: ${invoice['refund_status']}'),
+            ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+        ),
+      );
+    } on DioException catch (error) {
+      if (mounted) setState(() => _error = _message(error));
+    }
+  }
+
+  Future<void> _requestRefund(String paymentId) async {
+    final reason = TextEditingController();
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request consultation refund'),
+        content: TextField(
+          controller: reason,
+          maxLines: 4,
+          decoration: const InputDecoration(labelText: 'Reason for refund', hintText: 'Explain why you are requesting a refund.'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit request')),
+        ],
+      ),
+    );
+    if (submit != true || !mounted) { reason.dispose(); return; }
+    try {
+      await widget.dio.post('/veterinary-appointment-payments/$paymentId/refund-requests', data: {'reason': reason.text.trim()});
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Refund request submitted for veterinary review.')));
+    } on DioException catch (error) {
+      if (mounted) setState(() => _error = _message(error));
+    } finally {
+      reason.dispose();
+    }
+  }
+
   Future<void> _cancel(String id) async {
     try {
       await widget.dio.post('/veterinary-appointments/$id/cancel');
@@ -258,15 +361,66 @@ class _VeterinaryCareTabState extends State<VeterinaryCareTab> {
             ..._appointments.map((item) {
               final status = item['status']?.toString() ?? 'pending';
               final scheduled = DateTime.tryParse(item['scheduled_at']?.toString() ?? '')?.toLocal();
-              return Card(child: ListTile(
-                leading: const Icon(Icons.event_note_outlined),
-                title: Text('${item['service_type'] ?? 'Veterinary visit'} · ${status.replaceAll('_', ' ')}'),
-                subtitle: Text('${item['veterinarian_name'] ?? 'Veterinarian'} · ${scheduled == null ? 'Time pending' : scheduled.toString().substring(0, 16)}\n${item['animal_type'] ?? ''} · ${item['location'] ?? ''}'),
-                isThreeLine: true,
-                trailing: ['pending', 'confirmed'].contains(status) && (scheduled?.isAfter(DateTime.now()) ?? false)
-                    ? IconButton(tooltip: 'Cancel appointment', onPressed: () => _cancel(item['id'].toString()), icon: const Icon(Icons.cancel_outlined))
-                    : null,
-              ));
+              final payment = item['latest_payment'] is Map
+                  ? Map<String, dynamic>.from(item['latest_payment'] as Map)
+                  : <String, dynamic>{};
+              final paymentStatus = payment['status']?.toString() ?? '';
+              final refundStatus = payment['refund_status']?.toString() ?? 'none';
+              final paymentId = payment['id']?.toString() ?? '';
+              final canPay = status == 'confirmed' && (payment.isEmpty || paymentStatus == 'failed');
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.event_note_outlined),
+                      title: Text('${item['service_type'] ?? 'Veterinary visit'} · ${status.replaceAll('_', ' ')}'),
+                      subtitle: Text('${item['veterinarian_name'] ?? 'Veterinarian'} · ${scheduled == null ? 'Time pending' : scheduled.toString().substring(0, 16)}\n${item['animal_type'] ?? ''} · ${item['location'] ?? ''}'),
+                      isThreeLine: true,
+                      trailing: ['pending', 'confirmed'].contains(status) && (scheduled?.isAfter(DateTime.now()) ?? false)
+                          ? IconButton(tooltip: 'Cancel appointment', onPressed: () => _cancel(item['id'].toString()), icon: const Icon(Icons.cancel_outlined))
+                          : null,
+                    ),
+                    if (item['service_price'] != null)
+                      Text('Consultation fee: ${item['service_currency'] ?? 'KES'} ${item['service_price']}'),
+                    if (payment.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text('Payment: ${paymentStatus.replaceAll('_', ' ')}${payment['invoice_number'] == null ? '' : ' · Invoice ${payment['invoice_number']}'}'),
+                      ),
+                    if (refundStatus != 'none')
+                      Text('Refund: ${refundStatus.replaceAll('_', ' ')}'),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      if (canPay)
+                        FilledButton.icon(
+                          onPressed: () => _payAppointment(item),
+                          icon: const Icon(Icons.payments_outlined),
+                          label: const Text('Pay consultation'),
+                        ),
+                      if (paymentStatus == 'pending' || paymentStatus == 'initiated')
+                        OutlinedButton.icon(
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Refresh payment'),
+                        ),
+                      if (paymentStatus == 'paid' || paymentStatus == 'partially_refunded' || paymentStatus == 'refunded')
+                        OutlinedButton.icon(
+                          onPressed: paymentId.isEmpty ? null : () => _showInvoice(paymentId),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('View invoice'),
+                        ),
+                      if (paymentStatus == 'paid' && refundStatus == 'none')
+                        TextButton.icon(
+                          onPressed: paymentId.isEmpty ? null : () => _requestRefund(paymentId),
+                          icon: const Icon(Icons.assignment_return_outlined),
+                          label: const Text('Request refund'),
+                        ),
+                    ]),
+                  ]),
+                ),
+              );
             }),
             const Divider(height: 28),
             Text('Available veterinarians', style: Theme.of(context).textTheme.titleMedium),
