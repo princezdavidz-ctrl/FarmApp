@@ -313,6 +313,7 @@ class VeterinaryAppointmentController extends Controller
             'follow_up_at' => $appointment->follow_up_at?->toIso8601String(),
             'completed_at' => $appointment->completed_at?->toIso8601String(),
             'medical_record_id' => $appointment->medicalRecord?->id ? (string) $appointment->medicalRecord->id : null,
+            'latest_payment' => $appointment->payments()->latest()->first()?->only(['id', 'amount', 'currency', 'status', 'invoice_number', 'refund_status', 'refund_reason', 'refund_review_note', 'refund_amount', 'paid_at']),
         ];
     }
 }
