@@ -125,6 +125,7 @@ Route::prefix('v1')->group(function () {
         Route::post('veterinary-appointments/{veterinaryAppointment}/payments', [VeterinaryAppointmentPaymentController::class, 'store']);
         Route::get('veterinary-appointment-payments/{payment}', [VeterinaryAppointmentPaymentController::class, 'show']);
         Route::get('veterinary-appointment-payments/{payment}/invoice', [VeterinaryAppointmentPaymentController::class, 'invoice']);
+        Route::get('veterinary-appointment-payments/{payment}/events', [VeterinaryAppointmentPaymentController::class, 'events']);
         Route::post('veterinary-appointment-payments/{payment}/refund-requests', [VeterinaryAppointmentPaymentController::class, 'requestRefund']);
         Route::patch('veterinary-appointment-payments/{payment}/refund-review', [VeterinaryAppointmentPaymentController::class, 'reviewRefund']);
         Route::get('veterinary-appointments/{veterinaryAppointment}/attachments', [VeterinaryAttachmentController::class, 'index']);
