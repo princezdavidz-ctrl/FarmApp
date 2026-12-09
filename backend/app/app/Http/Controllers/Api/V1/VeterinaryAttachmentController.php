@@ -78,7 +78,7 @@ class VeterinaryAttachmentController extends Controller
                     'uploaded_by' => $request->user()->id,
                     'disk' => $disk,
                     'storage_path' => $storagePath,
-                    'original_name' => Str::limit(preg_replace('/[\\x00-\\x1F\\x7F]/u', '_', basename($file->getClientOriginalName())) ?? 'attachment', 255, ''),
+                    'original_name' => Str::limit(preg_replace('/[\x00-\x1F\x7F]/u', '_', basename($file->getClientOriginalName())) ?? 'attachment', 255, ''),
                     'mime_type' => $mimeType,
                     'size_bytes' => (int) $file->getSize(),
                     'sha256' => $checksum,
