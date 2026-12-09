@@ -10,6 +10,10 @@ use App\Models\Farm;
 use App\Models\Payment;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Models\VeterinarianProfile;
+use App\Models\VeterinaryAppointment;
+use App\Models\VeterinaryPayment;
+use App\Models\VeterinarySubscriptionPlan;
 use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -239,6 +243,183 @@ class CrmAdminController extends Controller
                 'last_page' => $farms->lastPage(),
                 'per_page' => $farms->perPage(),
                 'total' => $farms->total(),
+            ],
+        ]);
+    }
+
+    public function veterinaryReporting(Request $request): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $filters = $request->validate([
+            'search' => ['sometimes', 'string', 'max:255'],
+            'county' => ['sometimes', 'string', 'max:100'],
+            'provider_status' => ['sometimes', Rule::in(['all', 'pending', 'approved', 'rejected'])],
+            'subscription' => ['sometimes', Rule::in(['all', 'active', 'expired', 'unpaid'])],
+            'appointment_status' => ['sometimes', Rule::in(['all', 'pending', 'confirmed', 'declined', 'completed', 'cancelled'])],
+            'from' => ['sometimes', 'date'],
+            'to' => ['sometimes', 'date', 'after_or_equal:from'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $providersQuery = VeterinarianProfile::query()
+            ->with(['user:id,name,email,phone', 'services' => fn ($query) => $query->orderBy('name')])
+            ->withCount([
+                'appointments',
+                'appointments as completed_appointments_count' => fn ($query) => $query->where('status', 'completed'),
+                'appointments as pending_appointments_count' => fn ($query) => $query->where('status', 'pending'),
+                'appointments as confirmed_appointments_count' => fn ($query) => $query->where('status', 'confirmed'),
+                'services',
+                'payments as paid_subscriptions_count' => fn ($query) => $query->where('status', 'paid'),
+            ])
+            ->withSum(['payments as subscription_revenue_kes' => fn ($query) => $query
+                ->where('status', 'paid')->where('currency', 'KES')], 'amount')
+            ->when(! empty($filters['county']), fn ($query) => $query->where('county', $filters['county']))
+            ->when(! empty($filters['provider_status']) && $filters['provider_status'] !== 'all', fn ($query) => $query->where('status', $filters['provider_status']))
+            ->when(! empty($filters['subscription']) && $filters['subscription'] !== 'all', function ($query) use ($filters): void {
+                if ($filters['subscription'] === 'active') {
+                    $query->where('status', 'approved')->where('subscription_expires_at', '>', now());
+                } elseif ($filters['subscription'] === 'expired') {
+                    $query->whereNotNull('subscription_expires_at')->where('subscription_expires_at', '<=', now());
+                } else {
+                    $query->whereNull('subscription_expires_at')->orWhereHas('payments', fn ($payments) => $payments->where('status', '!=', 'paid'));
+                }
+            })
+            ->when(! empty($filters['search']), function ($query) use ($filters): void {
+                $term = trim($filters['search']);
+                $query->where(function ($search) use ($term): void {
+                    $search->where('clinic_name', 'like', "%{$term}%")
+                        ->orWhere('license_number', 'like', "%{$term}%")
+                        ->orWhere('county', 'like', "%{$term}%")
+                        ->orWhereHas('user', fn ($user) => $user
+                            ->where('name', 'like', "%{$term}%")
+                            ->orWhere('email', 'like', "%{$term}%")
+                            ->orWhere('phone', 'like', "%{$term}%"));
+                });
+            })
+            ->orderByDesc('created_at');
+
+        $providers = $providersQuery->paginate($filters['per_page'] ?? 25, ['*'], 'provider_page');
+
+        $appointmentsQuery = VeterinaryAppointment::query()
+            ->with([
+                'farm:id,name,location',
+                'requester:id,name,phone',
+                'veterinarian.user:id,name,email',
+            ])
+            ->when(! empty($filters['appointment_status']) && $filters['appointment_status'] !== 'all', fn ($query) => $query->where('status', $filters['appointment_status']))
+            ->when(! empty($filters['from']), fn ($query) => $query->whereDate('scheduled_at', '>=', $filters['from']))
+            ->when(! empty($filters['to']), fn ($query) => $query->whereDate('scheduled_at', '<=', $filters['to']))
+            ->when(! empty($filters['county']), fn ($query) => $query->whereHas('veterinarian', fn ($vet) => $vet->where('county', $filters['county'])))
+            ->when(! empty($filters['search']), function ($query) use ($filters): void {
+                $term = trim($filters['search']);
+                $query->where(function ($search) use ($term): void {
+                    $search->whereHas('farm', fn ($farm) => $farm->where('name', 'like', "%{$term}%"))
+                        ->orWhereHas('requester', fn ($requester) => $requester
+                            ->where('name', 'like', "%{$term}%")
+                            ->orWhere('phone', 'like', "%{$term}%"))
+                        ->orWhereHas('veterinarian', fn ($vet) => $vet
+                            ->where('clinic_name', 'like', "%{$term}%")
+                            ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$term}%")));
+                });
+            })
+            ->orderByDesc('scheduled_at');
+
+        $appointments = $appointmentsQuery->paginate($filters['per_page'] ?? 25, ['*'], 'appointment_page');
+
+        $allAppointments = VeterinaryAppointment::query()
+            ->when(! empty($filters['from']), fn ($query) => $query->whereDate('scheduled_at', '>=', $filters['from']))
+            ->when(! empty($filters['to']), fn ($query) => $query->whereDate('scheduled_at', '<=', $filters['to']));
+
+        $statusCounts = (clone $allAppointments)
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $approved = VeterinarianProfile::query()->where('status', 'approved')->count();
+        $activeSubscriptions = VeterinarianProfile::query()
+            ->where('status', 'approved')
+            ->where('subscription_expires_at', '>', now())
+            ->count();
+
+        return response()->json([
+            'data' => [
+                'generated_at' => now()->toIso8601String(),
+                'summary' => [
+                    'providers_total' => VeterinarianProfile::query()->count(),
+                    'providers_pending' => VeterinarianProfile::query()->where('status', 'pending')->count(),
+                    'providers_approved' => $approved,
+                    'providers_rejected' => VeterinarianProfile::query()->where('status', 'rejected')->count(),
+                    'subscriptions_active' => $activeSubscriptions,
+                    'subscriptions_expired' => VeterinarianProfile::query()->whereNotNull('subscription_expires_at')->where('subscription_expires_at', '<=', now())->count(),
+                    'appointments_total' => (clone $allAppointments)->count(),
+                    'appointments_pending' => (int) ($statusCounts['pending'] ?? 0),
+                    'appointments_confirmed' => (int) ($statusCounts['confirmed'] ?? 0),
+                    'appointments_completed' => (int) ($statusCounts['completed'] ?? 0),
+                    'appointments_declined' => (int) ($statusCounts['declined'] ?? 0),
+                    'appointments_cancelled' => (int) ($statusCounts['cancelled'] ?? 0),
+                    'subscription_revenue_kes' => (float) VeterinaryPayment::query()->where('status', 'paid')->where('currency', 'KES')->sum('amount'),
+                ],
+                'providers' => $providers->getCollection()->map(fn (VeterinarianProfile $profile): array => [
+                    'id' => (string) $profile->id,
+                    'reference' => $profile->reference,
+                    'name' => $profile->user?->name,
+                    'email' => $profile->user?->email,
+                    'phone' => $profile->user?->phone,
+                    'clinic_name' => $profile->clinic_name,
+                    'license_number' => $profile->license_number,
+                    'county' => $profile->county,
+                    'specialization' => $profile->specialization,
+                    'status' => $profile->status,
+                    'subscription_paid_at' => $profile->subscription_paid_at?->toIso8601String(),
+                    'subscription_expires_at' => $profile->subscription_expires_at?->toIso8601String(),
+                    'subscription_active' => $profile->status === 'approved' && $profile->subscription_expires_at?->isFuture(),
+                    'appointments_count' => (int) $profile->appointments_count,
+                    'completed_appointments_count' => (int) $profile->completed_appointments_count,
+                    'pending_appointments_count' => (int) $profile->pending_appointments_count,
+                    'confirmed_appointments_count' => (int) $profile->confirmed_appointments_count,
+                    'services_count' => (int) $profile->services_count,
+                    'paid_subscriptions_count' => (int) $profile->paid_subscriptions_count,
+                    'subscription_revenue_kes' => (float) ($profile->subscription_revenue_kes ?? 0),
+                    'services' => $profile->services->map(fn ($service): array => [
+                        'name' => $service->name,
+                        'price' => (float) $service->price,
+                        'currency' => $service->currency,
+                        'duration_minutes' => (int) $service->duration_minutes,
+                        'active' => (bool) $service->active,
+                    ])->values(),
+                ])->values(),
+                'providers_meta' => [
+                    'current_page' => $providers->currentPage(),
+                    'last_page' => $providers->lastPage(),
+                    'total' => $providers->total(),
+                ],
+                'appointments' => $appointments->getCollection()->map(fn (VeterinaryAppointment $appointment): array => [
+                    'id' => (string) $appointment->id,
+                    'farm_name' => $appointment->farm?->name,
+                    'farm_location' => $appointment->farm?->location,
+                    'requester_name' => $appointment->requester?->name,
+                    'requester_phone' => $appointment->requester?->phone,
+                    'veterinarian_name' => $appointment->veterinarian?->user?->name,
+                    'clinic_name' => $appointment->veterinarian?->clinic_name,
+                    'county' => $appointment->veterinarian?->county,
+                    'service_name' => $appointment->service_name_snapshot ?: $appointment->service_type,
+                    'service_price' => $appointment->service_price_snapshot === null ? null : (float) $appointment->service_price_snapshot,
+                    'service_currency' => $appointment->service_currency_snapshot,
+                    'animal_type' => $appointment->animal_type,
+                    'animal_name' => $appointment->animal_name,
+                    'status' => $appointment->status,
+                    'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
+                    'completed_at' => $appointment->completed_at?->toIso8601String(),
+                    'diagnosis' => $appointment->diagnosis,
+                    'medical_record_id' => $appointment->medicalRecord?->id,
+                ])->values(),
+                'appointments_meta' => [
+                    'current_page' => $appointments->currentPage(),
+                    'last_page' => $appointments->lastPage(),
+                    'total' => $appointments->total(),
+                ],
+                'counties' => VeterinarianProfile::query()->select('county')->distinct()->orderBy('county')->pluck('county')->filter()->values(),
             ],
         ]);
     }
