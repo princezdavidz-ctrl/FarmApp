@@ -93,6 +93,6 @@ Endpoints (authenticated):
 - Verify farm membership, veterinarian ownership, reviewer permissions and tenant isolation.
 - Verify booking cancellation and all status transitions.
 - Verify 24-hour and 2-hour reminder windows, both recipients, deduplication, cancellation/status changes, and Laravel scheduler execution.
-- Verify clinical notes, diagnosis and attachments are visible only to authorized parties.\n- Verify attachment MIME/size validation, private disk configuration, upload cleanup, preview/download headers, audit events, soft deletion, and appointment-to-health-record linking.
+- Verify clinical notes, diagnosis and attachments are visible only to authorized parties.\n- Confirm Render production uses a durable private disk or private S3-compatible bucket; do not enable production uploads on ephemeral local storage.\n- Verify attachment MIME/size validation, private disk configuration, upload cleanup, preview/download headers, audit events, soft deletion, and appointment-to-health-record linking.
 - Verify Flutter app build, appointment refresh, empty/error states and clinical form validation.
 - End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → linked animal medical history, including exact name/tag match, no-match behavior and duplicate completion protection.
