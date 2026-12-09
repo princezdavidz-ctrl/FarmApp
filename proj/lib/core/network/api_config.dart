@@ -17,6 +17,8 @@ abstract final class ApiConfig {
         : 'http://localhost:8000/api/v1';
   }
 
-  static const connectTimeout = Duration(seconds: 15);
-  static const receiveTimeout = Duration(seconds: 15);
+  // Allow hosted APIs time to wake from an idle state before failing.
+  static const connectTimeout = Duration(seconds: 60);
+  static const receiveTimeout = Duration(seconds: 30);
+  static const sendTimeout = Duration(seconds: 30);
 }
