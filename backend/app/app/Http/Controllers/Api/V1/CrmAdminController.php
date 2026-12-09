@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\VeterinarianProfile;
 use App\Models\VeterinaryAppointment;
 use App\Models\VeterinaryPayment;
-use App\Models\VeterinarySubscriptionPlan;
 use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
