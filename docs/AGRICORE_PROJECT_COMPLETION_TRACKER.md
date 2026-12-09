@@ -72,7 +72,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 |---|---:|---|
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
 | Veterinary application | 0.25–0.75 working day | Implemented; durable storage configuration and final QA remain |
-| Farmer application | 2.5–4.5 working days | Partially implemented; reporting and dashboard overview improved |
+| Farmer application | 2–4 working days | Partially implemented; reporting, dashboard metrics and registration recovery improved |
 | Agricore CRM | 2.5–4.5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
 | Local Grocery application | 10–15 working days | New |
@@ -80,9 +80,9 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for shared components and overlap:
-- Remaining implementation: approximately **18.75–33.5 working days** (about 4–7 working weeks).
+- Remaining implementation: approximately **18.25–33 working days** (about 4–7 working weeks).
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **5–10 additional working days**.
-- Overall remaining target: approximately **23.75–43.5 working days** (about 5–9 working weeks).
+- Overall remaining target: approximately **23.25–43 working days** (about 5–9 working weeks).
 
 Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
 
@@ -227,7 +227,9 @@ Status: implementation committed; no tests, merge or deployment performed.
 - [x] Farm report metrics enforce report permissions and validate date/currency filters.
 - [x] Mortality reporting counts animals marked deceased within the selected period.
 - [x] Farm dashboard overview now returns due-task and weekly-sales counts and respects farm-member module permissions.
-- [ ] Registration timeout recovery and OTP sender configuration.
+- [x] Registration retry recovery, duplicate-farm prevention and bounded client timeout.
+- [x] Production OTP/password-reset HTTPS Resend delivery code and environment-variable documentation.
+- [ ] Configure Resend API key, verified sender domain/address and HTTPS password-reset frontend URL in Render after domain confirmation.
 - [ ] Account verification and access restriction integration.
 - [ ] Farm dashboard and management completion.
 - [ ] Subscription, billing and renewal workflows.
@@ -268,6 +270,8 @@ Status: implementation committed; no tests, merge or deployment performed.
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Integrated Farmer registration recovery into the main implementation branch: retries with matching credentials/farm identity reuse the existing farm and organization, conflicting registration details are rejected, and restricted/suspended farms reject new staff joins. Added 60-second registration timeouts, retry guidance, production HTTPS Resend OTP/password-reset channels and sender configuration documentation. Render credentials/domain remain unconfigured; final QA deferred.
+
 - Completed Farmer reporting and dashboard data corrections: farm income/expense metrics, selected-currency filtering, report authorization, period-scoped mortality, permission-aware overview metrics, due tasks and weekly sales. Reduced remaining Farmer estimate by approximately half a working day; final QA remains deferred.
 
 - Corrected Farmer financial reporting to use farm income/expense transactions in the selected currency, enforce report permissions and apply period-scoped mortality calculations. Final QA remains deferred.
