@@ -46,8 +46,9 @@ Compared with `main` on 2026-12-09: 42 commits ahead, 0 behind. The branch inclu
 Status: **implementation committed; not tested, not merged, not deployed**.
 
 Remaining in this workstream:
-- [ ] Explicit preparation/packing state and timestamps, if operationally required.
-- [ ] Clear dispatch/ready-for-pickup handoff state and supplier UI.
+- [x] Explicit preparation and packing state (`preparing`).
+- [x] Ready-for-pickup handoff state and Supplier UI.
+- [x] Require ready-for-pickup before creating a new linked Driver delivery.
 - [ ] Confirm stock edge cases, concurrent orders, cancellation, and failed delivery handling during final QA.
 - [ ] Verify Buyer, Supplier, and Driver screens together during final QA.
 
@@ -65,7 +66,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
-| Supplier fulfilment finishing work | 1–3 working days | In progress |
+| Supplier fulfilment finishing work | 0 working days of planned feature coding | <span>Implemented; QA deferred</span> |
 | Buyer–Supplier–Driver integration finishing work | 2–4 working days | In progress |
 | Veterinary application | 4–6 working days | Pending |
 | Farmer application | 3–5 working days | Partially implemented |
@@ -146,4 +147,5 @@ Initial launch area and store operating model remain to be confirmed. Keep geogr
 - Verified the Supplier/Buyer/Driver order-delivery branch is 42 commits ahead of main and 0 behind.
 - Marked the committed supplier order, stock reservation, buyer history, and linked delivery foundation as implemented.
 - Kept formal testing, merging, and deployment explicitly pending.
-- Reduced the remaining implementation estimate to 5–8 weeks, plus 1–2 weeks for the final phase.
+- Added supplier preparation and ready-for-pickup states, buyer notifications, supplier UI actions, and a backend dispatch gate; committed in this branch.
+- Reduced supplier fulfilment feature-coding allowance by approximately 1–3 working days. Remaining implementation estimate is now approximately **5–8 weeks** (shared integration work remains); final QA/merge remains **1–2 weeks**.
