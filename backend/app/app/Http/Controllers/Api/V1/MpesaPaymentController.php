@@ -125,7 +125,7 @@ class MpesaPaymentController extends Controller
         $checkoutId = $callback['CheckoutRequestID'] ?? null;
         $payment = $checkoutId
             ? (Payment::where('checkout_request_id', $checkoutId)->first()
-                ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()
+                ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()\n                ?? VeterinaryAppointmentPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? DriverPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? BuyerOrderPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? SupplierPayment::where('checkout_request_id', $checkoutId)->first())
@@ -192,6 +192,13 @@ class MpesaPaymentController extends Controller
                     'result_description' => $callback['ResultDesc'] ?? 'Payment failed.',
                 ]);
 
+                if ($lockedPayment instanceof VeterinaryAppointmentPayment && ! $wasAlreadyFailed) {
+                    VeterinaryAppointmentPaymentEvent::create([
+                        'veterinary_appointment_payment_id' => $lockedPayment->id,
+                        'event' => 'payment_failed',
+                        'metadata' => ['result_code' => $resultCode],
+                    ]);
+                }
                 if ($lockedPayment instanceof BuyerOrderPayment && ! $wasAlreadyFailed) {
                     $order = $lockedPayment->supplierProductOrder()->with('buyer')->first();
                     $buyerUserId = $order?->buyer?->user_id;
@@ -215,7 +222,16 @@ class MpesaPaymentController extends Controller
                 'result_description' => $callback['ResultDesc'] ?? 'Payment received.',
                 'paid_at' => now(),
             ]);
-            if ($lockedPayment instanceof BuyerOrderPayment) {
+            if ($lockedPayment instanceof VeterinaryAppointmentPayment) {
+                $lockedPayment->update([
+                    'invoice_number' => $lockedPayment->invoice_number ?: 'VET-'.now()->format('Y').'-'.str_pad((string) $lockedPayment->id, 8, '0', STR_PAD_LEFT),
+                ]);
+                VeterinaryAppointmentPaymentEvent::create([
+                    'veterinary_appointment_payment_id' => $lockedPayment->id,
+                    'event' => 'payment_verified',
+                    'metadata' => ['receipt' => $receipt, 'amount' => $lockedPayment->amount],
+                ]);
+            } elseif ($lockedPayment instanceof BuyerOrderPayment) {
                 $order = $lockedPayment->supplierProductOrder()->lockForUpdate()->first();
                 if ($order !== null) {
                     $buyerUserId = $order->buyer()->value('user_id');
