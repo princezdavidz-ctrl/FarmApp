@@ -43,6 +43,7 @@ class VeterinaryAttachmentController extends Controller
     public function store(Request $request, VeterinaryAppointment $veterinaryAppointment): JsonResponse
     {
         $this->authorizeAppointment($request, $veterinaryAppointment, write: true);
+        abort_unless(! in_array($veterinaryAppointment->status, ['declined', 'cancelled'], true), 409, 'Attachments cannot be added to a declined or cancelled appointment.');
 
         $data = $request->validate([
             'file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp'],
@@ -54,7 +55,7 @@ class VeterinaryAttachmentController extends Controller
         $mimeType = (string) $file->getMimeType();
         abort_unless(isset(self::ALLOWED_MIME_TYPES[$mimeType]), 422, 'Only PDF, JPEG, PNG and WebP documents are accepted.');
 
-        $disk = 'local';
+        $disk = (string) config('filesystems.veterinary_attachments_disk', 'local');
         $directory = 'veterinary/attachments/'.$veterinaryAppointment->farm_id.'/'.$veterinaryAppointment->id;
         $storagePath = $directory.'/'.Str::uuid().'.'.self::ALLOWED_MIME_TYPES[$mimeType];
         $stored = Storage::disk($disk)->putFileAs($directory, $file, basename($storagePath));
@@ -130,16 +131,18 @@ class VeterinaryAttachmentController extends Controller
         $this->assertAttachmentBelongsToAppointment($veterinaryAppointment, $attachment);
         $this->authorizeAppointment($request, $veterinaryAppointment, write: true);
 
-        DB::transaction(function () use ($request, $veterinaryAppointment, $attachment): void {
+        $storage = DB::transaction(function () use ($request, $veterinaryAppointment, $attachment): array {
             $locked = VeterinaryAppointmentAttachment::query()->lockForUpdate()->findOrFail($attachment->id);
             $this->audit($veterinaryAppointment, $locked, $request, 'deleted', [
                 'original_name' => $locked->original_name,
                 'mime_type' => $locked->mime_type,
                 'size_bytes' => $locked->size_bytes,
             ]);
-            Storage::disk($locked->disk)->delete($locked->storage_path);
+            $path = ['disk' => $locked->disk, 'storage_path' => $locked->storage_path];
             $locked->delete();
+            return $path;
         });
+        Storage::disk($storage['disk'])->delete($storage['storage_path']);
 
         return response()->json(null, 204);
     }
