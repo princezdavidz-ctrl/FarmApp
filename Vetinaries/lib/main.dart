@@ -43,6 +43,13 @@ class AppController extends ChangeNotifier {
   List<Map<String, dynamic>> appointments = [];
   bool _loadingAppointments = false;
   String? appointmentRefreshError;
+  List<Map<String, dynamic>> veterinaryServices = [];
+  List<Map<String, dynamic>> weeklyAvailability = List.generate(7, (index) => {
+    'day_of_week': index + 1, 'enabled': false, 'start_time': '09:00', 'end_time': '17:00',
+  });
+  List<Map<String, dynamic>> availabilityExceptions = [];
+  bool _loadingConfiguration = false;
+  String? configurationError;
   Map<String, dynamic>? activeVeterinaryRequest;
   Timer? _requestTimer;
   bool _loadingRequests = false;
@@ -321,6 +328,71 @@ class AppController extends ChangeNotifier {
       final response = await api.updateAppointment(id, data);
       final updated = _map(response['data']);
       appointments = appointments.map((item) => item['id']?.toString() == id ? updated : item).toList();
+    });
+  }
+
+  Future<void> refreshVeterinaryConfiguration() async {
+    if (_loadingConfiguration || !hasActiveSubscription || isOfflineDemo) return;
+    _loadingConfiguration = true;
+    try {
+      final results = await Future.wait([
+        api.services(),
+        api.availability(),
+        api.availabilityExceptions(),
+      ]);
+      veterinaryServices = results[0];
+      final savedDays = results[1];
+      if (savedDays.isNotEmpty) {
+        weeklyAvailability = List.generate(7, (index) {
+          return savedDays.firstWhere(
+            (day) => day['day_of_week'] == index + 1,
+            orElse: () => {'day_of_week': index + 1, 'enabled': false, 'start_time': '09:00', 'end_time': '17:00'},
+          );
+        });
+      }
+      availabilityExceptions = results[2];
+      configurationError = null;
+    } catch (exception) {
+      configurationError = exception.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _loadingConfiguration = false;
+      _notify();
+    }
+  }
+
+  Future<void> saveWeeklyAvailability(List<Map<String, dynamic>> days) async {
+    await _run(() async {
+      final response = await api.saveAvailability(days);
+      final rows = response['data'];
+      if (rows is List) weeklyAvailability = rows.whereType<Map>().map(_map).toList();
+    });
+  }
+
+  Future<void> saveVeterinaryService(Map<String, dynamic> data, {String? id}) async {
+    await _run(() async {
+      final response = id == null
+          ? await api.createService(data)
+          : await api.updateService(id, data);
+      final saved = _map(response['data']);
+      veterinaryServices = [
+        for (final service in veterinaryServices)
+          if (service['id']?.toString() != saved['id']?.toString()) service,
+        saved,
+      ]..sort((a, b) => (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+    });
+  }
+
+  Future<void> addAvailabilityException(Map<String, dynamic> data) async {
+    await _run(() async {
+      final response = await api.addAvailabilityException(data);
+      availabilityExceptions = [...availabilityExceptions, _map(response['data'])];
+    });
+  }
+
+  Future<void> removeAvailabilityException(String id) async {
+    await _run(() async {
+      await api.deleteAvailabilityException(id);
+      availabilityExceptions = availabilityExceptions.where((item) => item['id']?.toString() != id).toList();
     });
   }
 
@@ -1184,6 +1256,7 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
       VeterinaryRequestsPage(controller: widget.controller),
       VeterinaryActiveCasePage(controller: widget.controller),
       VeterinaryAppointmentsPage(controller: widget.controller),
+      VeterinaryConfigurationPage(controller: widget.controller),
       ProfilePage(controller: widget.controller),
     ];
 
@@ -1213,6 +1286,11 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
             icon: Icon(Icons.event_note_outlined),
             selectedIcon: Icon(Icons.event_note),
             label: 'Appointments',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.schedule_outlined),
+            selectedIcon: Icon(Icons.schedule),
+            label: 'Services & hours',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
