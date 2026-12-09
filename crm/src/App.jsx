@@ -16,6 +16,7 @@ import { PipelineBoard } from "./components/PipelineBoard";
 import { FinanceSidebar } from "./components/FinanceSidebar";
 import { FinanceWorkspace } from "./components/FinanceWorkspace";
 import { DriverEarningsWorkspace } from "./components/DriverEarningsWorkspace";
+import { VeterinaryReportingWorkspace } from "./components/VeterinaryReportingWorkspace";
 import { FarmFinanceLedger } from "./components/FarmFinanceLedger";
 import { Login } from "./components/Login";
 import { SplashScreen } from "./components/SplashScreen";
@@ -1648,6 +1649,8 @@ function App() {
                           ? "Farm subscriptions"
                           : activeView === "finance-driver-earnings"
                           ? "Driver earnings & payouts"
+                          : activeView === "finance-veterinary-reporting"
+                            ? "Veterinary reporting"
                           : activeView === "finance-payments"
                             ? "Payment activity"
                             : activeView === "finance-plans"
@@ -1735,6 +1738,7 @@ function App() {
         {activeSection === "staff" && <StaffWorkspace view={activeView} members={staff} dashboard={dashboard} categories={staffCategories} policies={policies} policiesLoading={policiesLoading} policyForm={policyForm} setPolicyForm={setPolicyForm} onCreatePolicy={createPolicy} onArchivePolicy={archivePolicy} onEditPolicy={editPolicy} onCancelPolicyEdit={cancelPolicyEdit} editingPolicy={Boolean(editingPolicyId)} logs={staffLogs} onUpdate={updateStaff} onDelete={deleteStaff} isAdmin={isAdmin} memberForm={memberForm} setMemberForm={setMemberForm} onAdd={addStaff} onAddCategory={addStaffCategory} onDeleteCategory={deleteStaffCategory} />}
         {activeSection === "settings" && <SettingsWorkspace view={activeView} user={profile} profileForm={profileForm} setProfileForm={setProfileForm} onSaveProfile={saveProfileSettings} onAvatarChange={updateProfileAvatar} profileAvatar={profileAvatar} onLogout={logout} passwordForm={passwordForm} setPasswordForm={setPasswordForm} onChangePassword={changePassword} farm={settingsFarm} farmName={farmName} setFarmName={setFarmName} onSaveFarm={saveFarmSettings} canEditFarm={Boolean(settingsFarm)} members={farmMembers} canManageMembers={isAdmin || profile?.role === "farmOwner"} memberPermissions={memberPermissions} setMemberPermissions={setMemberPermissions} onSaveMember={saveMemberPermissions} notifications={farmNotifications} onRefreshNotifications={loadFarmNotifications} onReadNotification={markFarmNotificationRead} />}
         {activeSection === "finance" && activeView === "finance-driver-earnings" && isGlobalAdmin && <DriverEarningsWorkspace />}
+        {activeSection === "finance" && activeView === "finance-veterinary-reporting" && isGlobalAdmin && <VeterinaryReportingWorkspace />}
         {activeSection === "finance" && activeView === "finance-ledger" && (
           <FarmFinanceLedger
             ledger={farmFinanceLedger}
@@ -1743,7 +1747,7 @@ function App() {
             onCreate={createFarmFinanceTransaction}
           />
         )}
-        {activeSection === "finance" && activeView !== "finance-ledger" && activeView !== "finance-driver-earnings" && (
+        {activeSection === "finance" && activeView !== "finance-ledger" && activeView !== "finance-driver-earnings" && activeView !== "finance-veterinary-reporting" && (
           <FinanceWorkspace
             view={activeView}
             customers={customers}
