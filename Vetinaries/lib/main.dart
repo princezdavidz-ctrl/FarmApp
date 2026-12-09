@@ -1556,6 +1556,43 @@ class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPane
     }
   }
 
+  Future<void> _showAudit() async {
+    try {
+      final events = await widget.controller.api.attachmentAudit(widget.appointmentId);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Document activity'),
+          content: SizedBox(
+            width: 420,
+            child: events.isEmpty
+                ? const Text('No document activity recorded yet.')
+                : ListView(
+                    shrinkWrap: true,
+                    children: events.map((event) {
+                      final metadata = event['metadata'] is Map
+                          ? Map<String, dynamic>.from(event['metadata'] as Map)
+                          : <String, dynamic>{};
+                      final when = DateTime.tryParse(event['created_at']?.toString() ?? '')?.toLocal();
+                      return ListTile(
+                        dense: true,
+                        title: Text('${event['action'] ?? 'activity'} · ${metadata['original_name'] ?? 'attachment'}'),
+                        subtitle: Text('${event['actor_name'] ?? 'Former user'} · ${when?.toString().substring(0, 16) ?? ''}'),
+                      );
+                    }).toList(),
+                  ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+        ),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
   Future<void> _open(Map<String, dynamic> item) async {
     final id = item['id']?.toString() ?? '';
     final mime = item['mime_type']?.toString() ?? '';
@@ -1579,7 +1616,7 @@ class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPane
                 children: [
                   Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 12),
-                  Flexible(child: Image.memory(bytes, fit: BoxFit.contain)),
+                  SizedBox(height: 420, child: Image.memory(bytes, fit: BoxFit.contain)),
                 ],
               ),
             ),
@@ -1629,6 +1666,7 @@ class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPane
           label: Text(_uploading ? 'Uploading…' : 'Add document or image'),
         ),
       ),
+      Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _showAudit, icon: const Icon(Icons.history), label: const Text('View document activity'))),
       if (_loading) const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()),
       if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
       if (!_loading && _items.isEmpty && _error == null)
