@@ -138,7 +138,7 @@ class MpesaPaymentController extends Controller
             return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
         }
 
-        if ($payment->status === 'paid') {
+        if (in_array($payment->status, ['paid', 'partially_refunded', 'refunded'], true)) {
             return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
         }
 
@@ -184,7 +184,7 @@ class MpesaPaymentController extends Controller
 
         DB::transaction(function () use ($payment, $callback, $resultCode, $receipt): void {
             $lockedPayment = $payment::query()->lockForUpdate()->find($payment->id);
-            if ($lockedPayment === null || $lockedPayment->status === 'paid') {
+            if ($lockedPayment === null || in_array($lockedPayment->status, ['paid', 'partially_refunded', 'refunded'], true)) {
                 return;
             }
 
