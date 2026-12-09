@@ -65,6 +65,26 @@ The scheduled command `veterinary:send-appointment-reminders` creates in-app rem
 
 The Laravel scheduler registers this command every 15 minutes. Production delivery requires the host scheduler to invoke Laravel's `schedule:run` regularly; production scheduler configuration has not been changed as part of this implementation.
 
+### Consultation payments, invoices and refunds
+
+- Consultation charges use a separate `veterinary_appointment_payments` ledger; veterinarian subscription payments remain separate.
+- A farm member can initiate KES M-Pesa checkout only after the veterinarian confirms the appointment. The payable amount is snapshotted from the booked service and rounded up to the whole KES amount requested by STK Push.
+- An appointment row lock prevents concurrent payment attempts. An existing pending or initiated attempt is returned instead of sending a duplicate STK prompt. An uncertain gateway outcome remains pending and instructs the payer not to retry until reconciled.
+- A payment is marked paid only after the callback is checked against Safaricom STK query results and the callback amount and M-Pesa receipt match the expected charge.
+- Successful payment creates an immutable invoice number and invoice data containing the farm, provider, clinic, service, amount, payment phone, receipt and timestamps. Invoice details are available to farm members after payment verification.
+- Farm members can request a refund on a verified paid consultation. The assigned veterinarian approves or rejects the request with a review note. Central CRM Finance records the refund only after it has been transferred externally, requiring an external transaction reference, amount and Finance notes.
+- Full and partial refunds are recorded. This release does not initiate M-Pesa B2C transfers or represent an approved refund as paid before Finance records the external settlement.
+- Payment and refund actions are recorded in a dedicated audit-event ledger. Consultation charges, invoices and refunds are visible in the global CRM Finance workspace.
+
+Authenticated endpoints:
+- `GET/POST /api/v1/veterinary-appointments/{appointment}/payments`
+- `GET /api/v1/veterinary-appointment-payments/{payment}`
+- `GET /api/v1/veterinary-appointment-payments/{payment}/invoice`
+- `POST /api/v1/veterinary-appointment-payments/{payment}/refund-requests`
+- `PATCH /api/v1/veterinary-appointment-payments/{payment}/refund-review`
+- `GET /api/v1/crm/admin/veterinary-payments`
+- `PATCH /api/v1/crm/admin/veterinary-payments/{payment}/refund`
+
 ### Medical consultation attachments
 
 - Veterinary staff assigned to an appointment and authorized farm members can list and upload consultation files.
@@ -92,6 +112,7 @@ Endpoints (authenticated):
 - Verify farm membership, veterinarian ownership, reviewer permissions and tenant isolation.
 - Verify booking cancellation and all status transitions.
 - Verify 24-hour and 2-hour reminder windows, both recipients, deduplication, cancellation/status changes, and Laravel scheduler execution.
-- Verify clinical notes, diagnosis and attachments are visible only to authorized parties.\n- Confirm Render production uses a durable private disk or private S3-compatible bucket; do not enable production uploads on ephemeral local storage.\n- Verify attachment MIME/size validation, private disk configuration, upload cleanup, preview/download headers, audit events, soft deletion, and appointment-to-health-record linking.
+- Verify clinical notes, diagnosis and attachments are visible only to authorized parties.
+- Verify consultation STK idempotency, callback verification, invoice snapshots, refund approvals, external refund references and Finance audit history.\n- Confirm Render production uses a durable private disk or private S3-compatible bucket; do not enable production uploads on ephemeral local storage.\n- Verify attachment MIME/size validation, private disk configuration, upload cleanup, preview/download headers, audit events, soft deletion, and appointment-to-health-record linking.
 - Verify Flutter app build, appointment refresh, empty/error states and clinical form validation.
 - End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → linked animal medical history, including exact name/tag match, no-match behavior and duplicate completion protection.
