@@ -22,7 +22,7 @@ class VeterinaryAppointmentController extends Controller
         ]);
 
         $query = VeterinarianProfile::query()
-            ->with('user:id,name,phone')
+            ->with(['user:id,name,phone', 'services' => fn ($services) => $services->where('active', true)->orderBy('name')])
             ->where('status', 'approved')
             ->where('subscription_expires_at', '>', now());
 
@@ -43,6 +43,7 @@ class VeterinaryAppointmentController extends Controller
                     'county' => $profile->county,
                     'specialization' => $profile->specialization,
                     'years_experience' => $profile->years_experience,
+                    'services' => $profile->services->map(fn ($service): array => ['id' => (string) $service->id, 'name' => $service->name, 'description' => $service->description, 'price' => $service->price, 'currency' => $service->currency, 'duration_minutes' => $service->duration_minutes])->values(),
                 ],
             ),
         ]);
@@ -53,39 +54,66 @@ class VeterinaryAppointmentController extends Controller
         abort_unless($request->user()->farms()->whereKey($farm->id)->exists(), 403, 'You do not have access to this farm.');
         $data = $request->validate([
             'veterinarian_profile_id' => ['required', 'integer', 'exists:veterinarian_profiles,id'],
+            'veterinary_service_id' => ['required', 'integer', 'exists:veterinary_services,id'],
             'animal_type' => ['required', 'string', 'max:100'],
             'animal_name' => ['nullable', 'string', 'max:100'],
-            'service_type' => ['required', 'string', 'max:120'],
+            'service_type' => ['nullable', 'string', 'max:120'],
             'reason' => ['required', 'string', 'max:4000'],
             'location' => ['required', 'string', 'max:255'],
             'scheduled_at' => ['required', 'date', 'after:now', 'before:'.now()->addDays(90)->toIso8601String()],
         ]);
 
         $appointment = DB::transaction(function () use ($request, $farm, $data): VeterinaryAppointment {
-            $profile = VeterinarianProfile::query()
-                ->whereKey($data['veterinarian_profile_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
-            abort_unless(
-                $profile->status === 'approved' && $profile->subscription_expires_at?->isFuture(),
-                422,
-                'This veterinarian is not currently available for bookings.',
-            );
+            $profile = VeterinarianProfile::query()->whereKey($data['veterinarian_profile_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($profile->status === 'approved' && $profile->subscription_expires_at?->isFuture(), 422, 'This veterinarian is not currently available for bookings.');
 
-            $scheduledAt = Carbon::parse($data['scheduled_at']);
-            $slotStart = $scheduledAt->copy()->subMinutes(59);
-            $slotEnd = $scheduledAt->copy()->addMinutes(59);
-            $conflict = VeterinaryAppointment::query()
+            $service = $profile->services()->whereKey($data['veterinary_service_id'])->where('active', true)->firstOrFail();
+            $scheduledAt = Carbon::parse($data['scheduled_at'])->setTimezone(config('app.timezone'));
+            $date = $scheduledAt->toDateString();
+            $exception = $profile->availabilityExceptions()->whereDate('exception_date', $date)->first();
+
+            if ($exception) {
+                abort_unless($exception->available, 422, 'The veterinarian is unavailable on this date.');
+                $startTime = $exception->start_time;
+                $endTime = $exception->end_time;
+            } else {
+                $weekly = $profile->availabilities()->where('day_of_week', $scheduledAt->isoWeekday())->first();
+                abort_unless($weekly && $weekly->enabled, 422, 'The veterinarian is not working on this day.');
+                $startTime = $weekly->start_time;
+                $endTime = $weekly->end_time;
+            }
+
+            $workingStart = Carbon::parse($date.' '.$startTime, config('app.timezone'));
+            $workingEnd = Carbon::parse($date.' '.$endTime, config('app.timezone'));
+            $appointmentEnd = $scheduledAt->copy()->addMinutes((int) $service->duration_minutes);
+            abort_unless($scheduledAt->gte($workingStart) && $appointmentEnd->lte($workingEnd), 422, 'The selected time is outside the veterinarian working hours.');
+
+            $existing = VeterinaryAppointment::query()
                 ->where('veterinarian_profile_id', $profile->id)
                 ->whereIn('status', ['pending', 'confirmed'])
-                ->whereBetween('scheduled_at', [$slotStart, $slotEnd])
-                ->exists();
-            abort_unless(! $conflict, 409, 'This veterinarian already has a booking close to that time. Choose another time.');
+                ->whereBetween('scheduled_at', [$scheduledAt->copy()->subMinutes(480), $appointmentEnd])
+                ->get(['scheduled_at', 'duration_minutes']);
+            $conflict = $existing->contains(function (VeterinaryAppointment $item) use ($scheduledAt, $appointmentEnd): bool {
+                $existingStart = Carbon::parse($item->scheduled_at);
+                $existingEnd = $existingStart->copy()->addMinutes((int) $item->duration_minutes);
+                return $scheduledAt->lt($existingEnd) && $appointmentEnd->gt($existingStart);
+            });
+            abort_unless(! $conflict, 409, 'This appointment time is no longer available. Please select another slot.');
 
             return VeterinaryAppointment::create([
-                ...$data,
                 'farm_id' => $farm->id,
                 'requester_user_id' => $request->user()->id,
+                'veterinarian_profile_id' => $profile->id,
+                'veterinary_service_id' => $service->id,
+                'animal_type' => $data['animal_type'],
+                'animal_name' => $data['animal_name'] ?? null,
+                'service_type' => $service->name,
+                'service_name_snapshot' => $service->name,
+                'service_price_snapshot' => $service->price,
+                'service_currency_snapshot' => $service->currency,
+                'duration_minutes' => $service->duration_minutes,
+                'reason' => $data['reason'],
+                'location' => $data['location'],
                 'scheduled_at' => $scheduledAt,
                 'status' => 'pending',
             ]);
@@ -206,6 +234,9 @@ class VeterinaryAppointmentController extends Controller
             'animal_type' => $appointment->animal_type,
             'animal_name' => $appointment->animal_name,
             'service_type' => $appointment->service_type,
+            'service_price' => $appointment->service_price_snapshot,
+            'service_currency' => $appointment->service_currency_snapshot,
+            'duration_minutes' => $appointment->duration_minutes,
             'reason' => $appointment->reason,
             'location' => $appointment->location,
             'scheduled_at' => $appointment->scheduled_at?->toIso8601String(),
