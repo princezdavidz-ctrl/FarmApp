@@ -38,10 +38,24 @@ Migration `2026_12_09_000001_create_veterinary_appointments_table.php` creates a
 - Added an Appointments tab with farm/animal details, date, location, reason, requester contact, confirmation/decline controls, and clinical completion form.
 - Completing a booking requires notes and diagnosis; treatment and future follow-up date are optional.
 
+### Service catalogue and availability configuration
+
+Veterinarians with approved accounts and active subscriptions can configure:
+
+- `GET/POST /api/v1/veterinarians/services` to list and create services.
+- `PATCH /api/v1/veterinarians/services/{id}` to update service details, KES price, duration (15–480 minutes) and active visibility.
+- `GET/PUT /api/v1/veterinarians/availability` to read or replace all seven weekly working-day rules.
+- `GET/POST /api/v1/veterinarians/availability/exceptions` and `DELETE /api/v1/veterinarians/availability/exceptions/{id}` to block special dates or holidays. Exceptions override weekly hours.
+- `GET /api/v1/veterinarians/{profile}/available-slots?date=YYYY-MM-DD&service_id={id}` returns 30-minute start-time options that fit the service duration, working hours and existing pending/confirmed appointments.
+
+Booking now requires a service belonging to the selected veterinarian. The backend checks the current weekly rule or date exception again while holding a lock on the veterinarian profile, checks overlapping appointment durations, and stores immutable service name, price, currency and duration snapshots on the appointment. Later catalogue edits therefore do not rewrite the terms attached to an existing booking.
+
+The Veterinary app now has a Services & hours workspace to create/edit services, set weekly opening hours, and block dates with an optional reason. The app API client also exposes the provider's available-slot endpoint for future Farmer-side booking integration.
+
 ## Not yet implemented
 - Farmer-side booking UI and provider selection flow.
-- Configurable veterinary service catalogue and prices.
-- Veterinarian working hours, calendar availability and configurable appointment durations.
+- Farmer-side display of the configured service catalogue and price before booking.
+- Farmer-side service selection and live slot picker UI (provider-side availability and slot API are implemented).
 - Full longitudinal animal medical record, attachments and visit history.
 - Appointment-specific consultation payments, refunds and invoice handling.
 - Reminder notifications to both farmer and veterinarian.
