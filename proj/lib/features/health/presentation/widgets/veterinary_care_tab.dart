@@ -227,6 +227,7 @@ class _VeterinaryCareTabState extends State<VeterinaryCareTab> {
           decoration: const InputDecoration(
             labelText: 'M-Pesa phone number',
             hintText: '07XXXXXXXX or 2547XXXXXXXX',
+            helperText: 'The displayed consultation fee is the whole-KES M-Pesa charge.',
           ),
         ),
         actions: [
