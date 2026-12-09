@@ -8,6 +8,7 @@ use App\Models\DriverPayment;
 use App\Models\Payment;
 use App\Models\SupplierPayment;
 use App\Models\VeterinaryPayment;
+use App\Models\VeterinaryAppointmentPayment;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -70,7 +71,8 @@ class MpesaService
                 'CallBackURL' => $this->callbackUrlWithSecret($callbackUrl, $callbackSecret),
                 'AccountReference' => match (true) {
                     $payment instanceof BuyerOrderPayment => 'BuyerOrder-'.$payment->supplier_product_order_id,
-                    $payment instanceof VeterinaryPayment => 'Vet-'.$payment->veterinarian_profile_id,\n                    $payment instanceof VeterinaryAppointmentPayment => 'VetVisit-'.$payment->veterinary_appointment_id,
+                    $payment instanceof VeterinaryPayment => 'Vet-'.$payment->veterinarian_profile_id,
+                    $payment instanceof VeterinaryAppointmentPayment => 'VetVisit-'.$payment->veterinary_appointment_id,
                     $payment instanceof DriverPayment => 'Driver-'.$payment->driver_profile_id,
                     $payment instanceof SupplierPayment => 'Supplier-'.$payment->supplier_profile_id,
                     default => 'Farm-'.$payment->farm_id,
