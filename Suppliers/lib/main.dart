@@ -1328,6 +1328,8 @@ class SupplierOrdersPage extends StatelessWidget {
     final action = switch (status) {
       'accepted' => 'Accept this request and reserve the requested stock?',
       'rejected' => 'Decline this purchase request?',
+      'preparing' => 'Start preparing and packing this order?',
+      'ready_for_pickup' => 'Confirm that the order is packed and ready for driver collection?',
       'completed' => 'Mark this order as completed?',
       'cancelled' => 'Cancel this accepted order and return its reserved stock?',
       _ => 'Update this order?',
@@ -1464,50 +1466,92 @@ class SupplierOrdersPage extends StatelessWidget {
                         ],
                       ),
                       const Text('Stock is deducted only after acceptance.', style: TextStyle(fontSize: 11, color: _muted)),
-                    ] else if (status == 'accepted') ...[
-                      const SizedBox(height: 12),
-                      if (transport == null) ...[
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: controller.busy ? null : () => _showSupplierTransportDialog(context, controller, order: order),
-                            icon: const Icon(Icons.local_shipping_outlined),
-                            label: const Text('Arrange driver delivery'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'),
-                            child: const Text('Cancel & restock'),
-                          ),
-                        ),
-                      ] else ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: const Color(0xFFF0F5F0), borderRadius: BorderRadius.circular(12)),
-                          child: Column(
+                    ] else if (['accepted', 'preparing', 'ready_for_pickup'].contains(status)) ...[
+                      const SizedBox(height: 10),
+                      Builder(
+                        builder: (context) {
+                          final payment = order['payment'] is Map ? Map<String, dynamic>.from(order['payment'] as Map) : <String, dynamic>{};
+                          final paymentStatus = payment['status']?.toString() ?? 'unpaid';
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Driver delivery · ${transport['status'] ?? 'open'}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
-                              if (transport['driver_name'] != null) Text('Driver: ${transport['driver_name']}'),
-                              if (transport['driver_phone'] != null) Text('Phone: ${transport['driver_phone']}'),
-                              Text('Pickup: ${transport['pickup_address'] ?? '—'}'),
-                              Text('Destination: ${transport['destination_address'] ?? '—'}'),
+                              Text('Buyer payment · ${paymentStatus.replaceAll('_', ' ')}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: paymentStatus == 'paid' ? _brand : _muted)),
+                              if (status == 'accepted') ...[
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: controller.busy ? null : () => _update(context, order, 'preparing'),
+                                    icon: const Icon(Icons.inventory_2_outlined),
+                                    label: const Text('Start preparation & packing'),
+                                  ),
+                                ),
+                              ],
+                              if (status == 'preparing') ...[
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: controller.busy ? null : () => _update(context, order, 'ready_for_pickup'),
+                                    icon: const Icon(Icons.check_circle_outline),
+                                    label: const Text('Packed · ready for pickup'),
+                                  ),
+                                ),
+                              ],
+                              if (status == 'ready_for_pickup' && paymentStatus == 'paid' && transport == null)
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                    onPressed: controller.busy ? null : () => _showSupplierTransportDialog(context, controller, order: order),
+                                    icon: const Icon(Icons.local_shipping_outlined),
+                                    label: const Text('Arrange driver delivery'),
+                                  ),
+                                ),
+                              if (status == 'ready_for_pickup' && paymentStatus != 'paid')
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 7),
+                                  child: Text('The order is packed. Driver dispatch becomes available after verified buyer payment.', style: TextStyle(fontSize: 11, color: _muted)),
+                                ),
+                              if (transport != null) ...[
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(color: const Color(0xFFF0F5F0), borderRadius: BorderRadius.circular(12)),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Driver delivery · ${transport['status'] ?? 'open'}', style: const TextStyle(fontWeight: FontWeight.w800, color: _brand)),
+                                      if (transport['driver_name'] != null) Text('Driver: ${transport['driver_name']}'),
+                                      if (transport['driver_phone'] != null) Text('Phone: ${transport['driver_phone']}'),
+                                      Text('Pickup: ${transport['pickup_address'] ?? '—'}'),
+                                      Text('Destination: ${transport['destination_address'] ?? '—'}'),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(child: OutlinedButton(onPressed: controller.busy || transport['status'] != 'cancelled' ? null : () => _update(context, order, 'cancelled'), child: const Text('Cancel & restock'))),
+                                    const SizedBox(width: 9),
+                                    Expanded(child: FilledButton(onPressed: controller.busy || transport['status'] != 'completed' ? null : () => _update(context, order, 'completed'), child: const Text('Close order'))),
+                                  ],
+                                ),
+                              ],
+                              if (transport == null) ...[
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton(
+                                    onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'),
+                                    child: const Text('Cancel order & restock'),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(child: OutlinedButton(onPressed: controller.busy || transport['status'] != 'cancelled' ? null : () => _update(context, order, 'cancelled'), child: const Text('Cancel & restock'))),
-                            const SizedBox(width: 9),
-                            Expanded(child: FilledButton(onPressed: controller.busy || transport['status'] != 'completed' ? null : () => _update(context, order, 'completed'), child: const Text('Close order'))),
-                          ],
-                        ),
-                      ],
+                          );
+                        },
+                      ),
                     ],
                   ],
                 ),
