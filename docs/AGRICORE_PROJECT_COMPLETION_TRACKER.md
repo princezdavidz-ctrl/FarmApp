@@ -154,13 +154,17 @@ Branch: `feature/agricore-driver-earnings-payouts`
 - [x] Veterinary app Services & hours workspace.
 - [x] Documentation and deferred final QA checklist.
 
-Status: implementation committed; not tested, merged or deployed. Farmer-side provider/service selection and live slot booking screens, longitudinal animal records, reminders and CRM reporting remain.
+Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, service selection, slot lookup, booking history and cancellation are now implemented. Longitudinal animal records, reminders and CRM reporting remain.
 
 ## Other remaining applications and platform work
 
 ### Veterinary
-- [ ] Provider profiles, discovery and service catalogue.
-- [ ] Booking, availability and scheduling.
+- [x] Farmer-side provider directory filtered by county and specialization.
+- [x] Service catalogue and KES price/duration cards in Farmer health workspace.
+- [x] Date selection with live available-slot lookup and server-side booking submission.
+- [x] Farm appointment history, status visibility and cancellation for eligible future bookings.
+- [ ] Longitudinal animal medical records linked to completed veterinary visits.
+- [ ] Appointment reminders and CRM veterinary reporting.
 - [ ] Animal medical records and visit history.
 - [ ] Payments, communications, notifications and reporting.
 
@@ -205,6 +209,7 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side pr
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Added Farmer-side veterinarian discovery, county/specialization filters, service/price display, available-slot selection, appointment booking/history/cancellation; retained the existing urgent veterinary-request workflow.
 - Added veterinarian service catalogue, KES prices, service durations, weekly working hours, date exceptions and available-slot calculation; booking now revalidates availability and snapshots the selected service terms.
 - Reduced veterinary workstream allowance by a further approximately 1 working day. Overall remaining implementation estimate: approximately 4.1–7.1 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Added veterinarian directory, farm appointment booking, provider-side appointment management and structured consultation record capture.
