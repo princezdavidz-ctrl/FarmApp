@@ -13,6 +13,8 @@ use App\Models\Payment;
 use App\Models\SubscriptionPlan;
 use App\Models\SupplierPayment;
 use App\Models\VeterinaryPayment;
+use App\Models\VeterinaryAppointmentPayment;
+use App\Models\VeterinaryAppointmentPaymentEvent;
 use App\Services\Payments\MpesaService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
