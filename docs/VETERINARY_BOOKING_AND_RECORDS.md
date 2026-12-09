@@ -65,6 +65,23 @@ The scheduled command `veterinary:send-appointment-reminders` creates in-app rem
 
 The Laravel scheduler registers this command every 15 minutes. Production delivery requires the host scheduler to invoke Laravel's `schedule:run` regularly; production scheduler configuration has not been changed as part of this implementation.
 
+### Medical consultation attachments
+
+- Veterinary staff assigned to an appointment and authorized farm members can list and upload consultation files.
+- Accepted files are PDF, JPEG, PNG and WebP, limited to 10 MB per file. The backend validates the detected MIME type and stores a generated UUID filename rather than trusting the supplied filename.
+- Files are private: no public storage URLs are returned. Authenticated preview and download endpoints stream the file only after checking the appointment, farm membership/health permissions or assigned-veterinarian access.
+- Attachments are linked to the appointment immediately and linked to the generated animal health record when the consultation is completed and an exact farm-scoped animal name/tag match is found.
+- Preview, download, upload and deletion actions are written to a separate audit ledger with actor, action, timestamp and non-sensitive file metadata. Deletion is soft-recorded and removes the stored object after the database transaction.
+- The Veterinarian app supports document/image selection, upload, image preview and PDF saving. Farmer health records display the linked document metadata.
+- The API uses the configurable `VETERINARY_ATTACHMENTS_DISK`. The local private disk is suitable for development only; production on Render must use a persistent private disk or a private S3-compatible bucket before enabling uploads. No production storage configuration has been changed.
+
+Endpoints (authenticated):
+- `GET/POST /api/v1/veterinary-appointments/{appointment}/attachments`
+- `GET /api/v1/veterinary-appointments/{appointment}/attachments/{attachment}/preview`
+- `GET /api/v1/veterinary-appointments/{appointment}/attachments/{attachment}/download`
+- `DELETE /api/v1/veterinary-appointments/{appointment}/attachments/{attachment}`
+- `GET /api/v1/veterinary-appointments/{appointment}/attachment-audit`
+
 ## Not yet implemented
 - Medical attachment upload/storage and document preview for consultation records.
 - Appointment-specific consultation payments, refunds and invoice handling.
@@ -76,6 +93,6 @@ The Laravel scheduler registers this command every 15 minutes. Production delive
 - Verify farm membership, veterinarian ownership, reviewer permissions and tenant isolation.
 - Verify booking cancellation and all status transitions.
 - Verify 24-hour and 2-hour reminder windows, both recipients, deduplication, cancellation/status changes, and Laravel scheduler execution.
-- Verify clinical notes and diagnosis are persisted and visible only to authorized parties.
+- Verify clinical notes, diagnosis and attachments are visible only to authorized parties.\n- Verify attachment MIME/size validation, private disk configuration, upload cleanup, preview/download headers, audit events, soft deletion, and appointment-to-health-record linking.
 - Verify Flutter app build, appointment refresh, empty/error states and clinical form validation.
 - End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → linked animal medical history, including exact name/tag match, no-match behavior and duplicate completion protection.
