@@ -324,11 +324,11 @@ class TransportRequestController extends Controller
                 $order = SupplierProductOrder::query()->whereKey($supplierOrderId)->lockForUpdate()->firstOrFail();
                 abort_unless(
                     (int) $order->supplier_profile_id === (int) $owner['supplier_profile_id']
-                        && $order->status === 'accepted'
+                        && $order->status === 'ready_for_pickup'
                         && $order->payments()->where('status', 'paid')->exists()
                         && ! $order->transportRequest()->exists(),
                     409,
-                    'Only a paid, accepted order belonging to this supplier without an existing delivery request can be dispatched.',
+                    'Only a paid order marked ready for pickup by this supplier, without an existing delivery request, can be dispatched.',
                 );
             }
 
