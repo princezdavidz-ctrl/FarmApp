@@ -1216,21 +1216,98 @@ class SupplierProductsPage extends StatelessWidget {
   final AppController controller;
 
   @override
-  Widget build(BuildContext context) => AppPageFrame(
-    title: 'Products',
-    subtitle: 'Manage the products available to buyers.',
-    onProfile: null,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: controller.openProductForm,
-            icon: const Icon(Icons.add),
-            label: const Text('Add product'),
+  Widget build(BuildContext context) {
+    final activeCount = controller.products
+        .where((product) => product['active'] == true)
+        .length;
+    final inactiveCount = controller.products.length - activeCount;
+
+    return AppPageFrame(
+      title: 'Products',
+      subtitle: 'Manage the products available to buyers.',
+      onProfile: null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFEAF3EC), Color(0xFFF7FAF7)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFDCE9DE)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Catalogue overview',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Keep prices, stock and availability current so buyers know what they can order.',
+                  style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+                ),
+                const SizedBox(height: 15),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SupplierMetricCard(
+                        icon: Icons.inventory_2_outlined,
+                        label: 'Total products',
+                        value: controller.products.length.toString(),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: _SupplierMetricCard(
+                        icon: Icons.check_circle_outline_rounded,
+                        label: 'Available',
+                        value: activeCount.toString(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.pause_circle_outline_rounded,
+                      size: 15,
+                      color: _muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${inactiveCount} paused ${inactiveCount == 1 ? 'product' : 'products'}',
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: 17),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: controller.openProductForm,
+              icon: const Icon(Icons.add),
+              label: const Text('Add product'),
+            ),
+          ),
         const SizedBox(height: 18),
         if (controller.products.isEmpty)
           Container(
@@ -1270,9 +1347,10 @@ class SupplierProductsPage extends StatelessWidget {
               onToggle: () => controller.toggleProduct(product),
             ),
           ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class SupplierTransportPage extends StatelessWidget {
