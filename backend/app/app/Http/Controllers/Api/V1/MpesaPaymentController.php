@@ -186,10 +186,25 @@ class MpesaPaymentController extends Controller
             }
 
             if ($resultCode !== 0) {
+                $wasAlreadyFailed = $lockedPayment->status === 'failed';
                 $lockedPayment->update([
                     'status' => 'failed',
                     'result_description' => $callback['ResultDesc'] ?? 'Payment failed.',
                 ]);
+
+                if ($lockedPayment instanceof BuyerOrderPayment && ! $wasAlreadyFailed) {
+                    $order = $lockedPayment->supplierProductOrder()->with('buyer')->first();
+                    $buyerUserId = $order?->buyer?->user_id;
+                    if ($buyerUserId !== null) {
+                        BuyerNotification::create([
+                            'buyer_user_id' => $buyerUserId,
+                            'type' => 'supplier_order_payment_failed',
+                            'title' => 'M-Pesa payment was not completed',
+                            'body' => 'Payment for supplier order #'.$order->id.' was not completed. Review the payment status before trying again.',
+                            'action_route' => '/buyer/orders',
+                        ]);
+                    }
+                }
 
                 return;
             }
