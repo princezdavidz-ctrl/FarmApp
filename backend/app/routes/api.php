@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\V1\AnimalDriverController;
 use App\Http\Controllers\Api\V1\VeterinarianController;
 use App\Http\Controllers\Api\V1\TransportRequestController;
 use App\Http\Controllers\Api\V1\VeterinaryRequestController;
+use App\Http\Controllers\Api\V1\VeterinaryAppointmentController;
 use App\Http\Controllers\Api\V1\FarmJobController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use Illuminate\Support\Facades\Route;
@@ -103,6 +104,9 @@ Route::prefix('v1')->group(function () {
         Route::get('veterinary-subscription-plans', [VeterinarianController::class, 'plans']);
         Route::post('veterinarians/subscription/payment', [VeterinarianController::class, 'pay']);
         Route::get('veterinarians/payments/{payment}', [VeterinarianController::class, 'payment']);
+        Route::get('veterinarians/directory', [VeterinaryAppointmentController::class, 'directory']);
+        Route::get('veterinarians/appointments', [VeterinaryAppointmentController::class, 'mine']);
+        Route::patch('veterinary-appointments/{veterinaryAppointment}', [VeterinaryAppointmentController::class, 'update']);
         Route::get('veterinarians/requests', [VeterinaryRequestController::class, 'availableForVeterinarian']);
         Route::post('veterinarians/requests/{veterinaryRequest}/accept', [VeterinaryRequestController::class, 'accept']);
         Route::post('veterinary-requests/{veterinaryRequest}/status', [VeterinaryRequestController::class, 'updateStatus']);
@@ -129,6 +133,10 @@ Route::prefix('v1')->group(function () {
         Route::post('farm-jobs/{farmJobPosting}/applications', [FarmJobController::class, 'apply']);
         Route::get('farms/{farm}/transport-requests', [TransportRequestController::class, 'farmRequests']);
         Route::post('farms/{farm}/transport-requests', [TransportRequestController::class, 'createForFarm']);
+        Route::get('farms/{farm}/veterinary-directory', [VeterinaryAppointmentController::class, 'directory']);
+        Route::get('farms/{farm}/veterinary-appointments', [VeterinaryAppointmentController::class, 'farmAppointments']);
+        Route::post('farms/{farm}/veterinary-appointments', [VeterinaryAppointmentController::class, 'createForFarm']);
+        Route::post('veterinary-appointments/{veterinaryAppointment}/cancel', [VeterinaryAppointmentController::class, 'cancelByFarm']);
         Route::get('farms/{farm}/veterinary-requests', [VeterinaryRequestController::class, 'farmRequests']);
         Route::post('farms/{farm}/veterinary-requests', [VeterinaryRequestController::class, 'createForFarm']);
         Route::get('farms/{farm}/job-postings', [FarmJobController::class, 'indexForFarm']);
