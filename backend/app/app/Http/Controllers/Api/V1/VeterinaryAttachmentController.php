@@ -54,6 +54,10 @@ class VeterinaryAttachmentController extends Controller
         $file = $data['file'];
         $mimeType = (string) $file->getMimeType();
         abort_unless(isset(self::ALLOWED_MIME_TYPES[$mimeType]), 422, 'Only PDF, JPEG, PNG and WebP documents are accepted.');
+        $realPath = $file->getRealPath();
+        abort_unless(is_string($realPath) && is_file($realPath), 422, 'The uploaded file could not be read.');
+        $checksum = hash_file('sha256', $realPath);
+        abort_unless(is_string($checksum), 500, 'The uploaded file could not be verified.');
 
         $disk = (string) config('filesystems.veterinary_attachments_disk', 'local');
         abort_unless(in_array($disk, ['local', 's3'], true), 500, 'Veterinary attachments must use a private storage disk.');
@@ -63,7 +67,7 @@ class VeterinaryAttachmentController extends Controller
         abort_unless($stored !== false, 500, 'The attachment could not be stored. Please try again.');
 
         try {
-            $attachment = DB::transaction(function () use ($request, $veterinaryAppointment, $file, $mimeType, $disk, $storagePath, $data): VeterinaryAppointmentAttachment {
+            $attachment = DB::transaction(function () use ($request, $veterinaryAppointment, $file, $mimeType, $disk, $storagePath, $checksum, $data): VeterinaryAppointmentAttachment {
                 $lockedAppointment = VeterinaryAppointment::query()->lockForUpdate()->findOrFail($veterinaryAppointment->id);
                 $record = $lockedAppointment->medicalRecord()->first();
 
@@ -77,7 +81,7 @@ class VeterinaryAttachmentController extends Controller
                     'original_name' => Str::limit(preg_replace('/[\\x00-\\x1F\\x7F]/u', '_', basename($file->getClientOriginalName())) ?? 'attachment', 255, ''),
                     'mime_type' => $mimeType,
                     'size_bytes' => (int) $file->getSize(),
-                    'sha256' => hash_file('sha256', (string) $file->getRealPath()),
+                    'sha256' => $checksum,
                     'category' => $data['category'] ?? 'consultation',
                     'description' => $data['description'] ?? null,
                 ]);
