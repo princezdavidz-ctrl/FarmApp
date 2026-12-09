@@ -11,7 +11,7 @@ use App\Models\Animal;
 use App\Models\FeedUsage;
 use App\Models\GrowthRecord;
 use App\Models\HealthRecord;
-use App\Models\Payment;
+use App\Models\FarmFinanceTransaction;
 use App\Models\Pregnancy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
