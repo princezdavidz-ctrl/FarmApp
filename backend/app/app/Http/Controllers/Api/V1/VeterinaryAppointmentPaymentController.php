@@ -133,6 +133,8 @@ class VeterinaryAppointmentPaymentController extends Controller
             'clinic' => $payment->clinic_name_snapshot,
             'farm_name' => $payment->farm_name_snapshot,
             'provider_name' => $payment->provider_name_snapshot,
+            'farm_name' => $payment->farm_name_snapshot,
+            'provider_name' => $payment->provider_name_snapshot,
             'veterinarian' => $payment->provider_name_snapshot,
             'farm' => $payment->farm_name_snapshot,
             'appointment_id' => (string) $payment->veterinary_appointment_id,
