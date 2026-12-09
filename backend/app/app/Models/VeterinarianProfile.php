@@ -41,4 +41,19 @@ class VeterinarianProfile extends Model
     {
         return $this->hasMany(VeterinaryPayment::class);
     }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(VeterinaryService::class, 'veterinarian_profile_id');
+    }
+
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(VeterinaryAvailability::class, 'veterinarian_profile_id');
+    }
+
+    public function availabilityExceptions(): HasMany
+    {
+        return $this->hasMany(VeterinaryAvailabilityException::class, 'veterinarian_profile_id');
+    }
 }
