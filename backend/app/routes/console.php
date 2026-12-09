@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('feed:send-reminders')->everyMinute()->withoutOverlapping();
+Schedule::command('veterinary:send-appointment-reminders')->everyFifteenMinutes()->withoutOverlapping();
