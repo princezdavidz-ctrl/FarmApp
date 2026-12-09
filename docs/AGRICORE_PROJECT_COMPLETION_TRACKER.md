@@ -1,0 +1,189 @@
+# Agricore project completion tracker
+
+Last updated: 2026-12-09
+
+## Working rules
+- Implement in feature branches; do not merge until the final phase.
+- Commit each completed implementation task and update this tracker.
+- Formal automated testing, branch synchronization, conflict resolution, and merging are reserved for the final phase.
+- Do not describe code as runtime-verified until tests have run.
+- Do not deploy, run production migrations, or change production configuration without explicit approval.
+- A task is marked **implemented and committed** when its code and documentation are committed. QA status remains separate.
+
+## Project scope
+1. Farmer application
+2. Buyer marketplace application
+3. Supplier application
+4. Veterinary application
+5. Driver application
+6. Agricore CRM
+7. Agricore Local Grocery application (new, geographically restricted)
+8. Shared backend, infrastructure, security, and cross-application integrations
+
+## Completed implementation milestones
+
+### Supplier fulfilment foundation
+Branch: `feature/agricore-supplier-order-delivery`
+- [x] Buyer supplier-product purchase requests and order history.
+- [x] Supplier incoming buyer-order queue.
+- [x] Supplier accept/reject workflow.
+- [x] Transactional stock reservation on supplier acceptance.
+- [x] Transactional stock restoration when an accepted order is cancelled before payment and delivery constraints allow it.
+- [x] Price/quantity snapshots for supplier orders.
+- [x] Link accepted supplier orders to the existing Driver transport workflow.
+- [x] Buyer delivery status, driver contact, and delivery confirmation visibility.
+- [x] Buyer notifications for supplier and delivery status changes.
+- [x] Explicit supplier preparation state (`preparing`).
+- [x] Explicit ready-for-pickup state (`ready_for_pickup`).
+- [x] New Driver dispatch requires order to be ready for pickup.
+- [x] Supplier UI for preparation, packing, dispatch handoff and delivery closure.
+Status: implementation committed on its feature branch; not tested, merged, or deployed.
+
+### Buyer checkout and M-Pesa payment integration
+Branch: `feature/agricore-driver-earnings-payouts`
+- [x] Dedicated buyer-order payment records, separate from subscription payments.
+- [x] M-Pesa STK checkout for accepted KES supplier orders.
+- [x] Kenyan mobile number normalization and validation.
+- [x] Order-level row locking to prevent concurrent duplicate checkout attempts.
+- [x] Existing pending/initiated attempts returned rather than starting another charge.
+- [x] Ambiguous gateway outcomes remain pending and warn the buyer not to retry blindly.
+- [x] Callback token and Safaricom STK query verification.
+- [x] Callback amount and receipt validation.
+- [x] Buyer order history displays latest payment state and receipt.
+- [x] Buyer can manually refresh pending payment status.
+- [x] Buyer receives in-app notifications for verified payment success and callback-confirmed failure.
+- [x] Duplicate failure callbacks do not create repeated failure notifications.
+- [x] Supplier cancellation is blocked after verified payment until a refund process exists.
+- [x] Supplier sees payment state and refund restriction in the order workspace.
+- [x] Driver dispatch requires both verified payment and `ready_for_pickup`.
+- [x] Buyer UI shows preparing and ready-for-pickup states.
+Status: implementation committed on its feature branch; not tested, merged, or deployed.
+
+### Supplier stock visibility
+- [x] Low-stock and out-of-stock indicators.
+- [x] Dashboard and product-list warnings.
+- [x] Supplier stock guidance documentation.
+Status: implementation committed on its feature branch; not tested, merged, or deployed.
+
+## Remaining implementation roadmap
+Estimates are remaining focused engineering effort, not calendar guarantees. Existing committed code is accounted for; avoid rebuilding it.
+
+| Workstream | Remaining estimate | Status |
+|---|---:|---|
+| Buyer–Supplier–Driver integration edge cases | 1–3 working days | Partially complete |
+| Veterinary application | 4–6 working days | Pending |
+| Farmer application | 3–5 working days | Partially implemented |
+| Agricore CRM | 3–5 working days | Partially implemented |
+| Cross-application integration and notifications | 4–6 working days | Pending |
+| Local Grocery application | 10–15 working days | New |
+| Infrastructure and deployment readiness | 4–6 working days | Partially implemented |
+| Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
+
+Planning allowance after accounting for shared components and overlap:
+- Remaining implementation: approximately **5–8 weeks**.
+- Final QA, branch synchronization, merging, and deployment preparation: approximately **1–2 additional weeks**.
+- Overall remaining target: approximately **6–10 weeks**.
+
+Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
+
+## Buyer–Supplier–Driver remaining work
+- [ ] Final stock concurrency and reservation edge-case review during QA.
+- [ ] Add safe refund workflow, including approval, external refund reference and audit trail; no automatic refund or money transfer is currently implemented.
+- [ ] Handle failed/cancelled deliveries and post-payment exception resolution.
+- [ ] Verify complete Buyer → Supplier → Driver → Buyer journey during final QA.
+- [ ] Integrate branches and reconcile overlapping controller, route, model and migration changes in final phase.
+
+## Local Grocery application — new scope
+The Grocery application is a separate customer/store experience using shared Agricore identity, backend capabilities, payments, notifications, and CRM administration where practical.
+
+### Customer application
+- [ ] Account registration and sign-in.
+- [ ] Delivery address and map pin.
+- [ ] Browse eligible nearby stores.
+- [ ] Product catalogue, search, categories, and stock visibility.
+- [ ] Cart and checkout.
+- [ ] Delivery or store collection.
+- [ ] Payment status, order history, tracking, and notifications.
+- [ ] Cancellation, substitution, and refund request flows.
+
+### Store dashboard
+- [ ] Store onboarding, verification, and profile.
+- [ ] Store coordinates and service-area configuration.
+- [ ] Opening hours and temporary closure.
+- [ ] Product catalogue, pricing, images, and inventory.
+- [ ] Accept/reject and prepare orders.
+- [ ] Out-of-stock substitution workflow.
+- [ ] Sales, stock, and order reporting.
+- [ ] Staff access and permissions.
+
+### Geographic eligibility engine
+- [ ] Store point coordinates.
+- [ ] Configurable delivery radius and/or service polygon.
+- [ ] Customer coordinate validation at browse and checkout.
+- [ ] Server-side eligibility enforcement (not just a client-side map check).
+- [ ] Delivery fee and minimum-order rules by service area.
+- [ ] Prevent checkout when the address is outside the selected store's coverage.
+- [ ] Prevent orders when a store is closed or cannot fulfil the basket.
+- [ ] Record delivery address and service-area decision on the order for auditability.
+Initial launch area and store operating model remain to be confirmed. Keep geographic areas configurable so the system can start with one locality and expand without redesign.
+
+### Delivery and CRM
+- [ ] Integrate grocery delivery with the existing Driver workflow where the data model permits.
+- [ ] Store/driver handoff, proof of delivery, and failed-delivery handling.
+- [ ] CRM store approvals and account controls.
+- [ ] CRM service-area management and order monitoring.
+- [ ] Commission, fee, refund, and performance reporting.
+
+## Other remaining applications and platform work
+
+### Veterinary
+- [ ] Provider profiles, discovery and service catalogue.
+- [ ] Booking, availability and scheduling.
+- [ ] Animal medical records and visit history.
+- [ ] Payments, communications, notifications and reporting.
+
+### Farmer
+- [ ] Registration timeout recovery and OTP sender configuration.
+- [ ] Account verification and access restriction integration.
+- [ ] Farm dashboard and management completion.
+- [ ] Subscription, billing and renewal workflows.
+- [ ] Farm reports and analytics.
+- [ ] AI assistant integration.
+
+### CRM
+- [ ] Complete and consolidate farm verification and account controls.
+- [ ] Subscription and billing administration.
+- [ ] Payment reconciliation and callback monitoring.
+- [ ] Driver earnings and payout administration.
+- [ ] Customer support workflow.
+- [ ] Business analytics, permissions and audit review.
+
+### Shared integration and infrastructure
+- [ ] Shared identity and permission consistency across apps.
+- [ ] Unified notifications and API error handling.
+- [ ] Cross-app order, stock, delivery and payment synchronization.
+- [ ] Render API and CRM readiness review.
+- [ ] Neon migration and backup/rollback preparation.
+- [ ] Email/OTP sender configuration and scheduled jobs.
+- [ ] Storage, secrets and security review.
+- [ ] M-Pesa production readiness, with live credentials and callback configuration only after approval.
+
+## Final phase — do not start until implementation is complete
+- [ ] Synchronize feature branches with the final base branch.
+- [ ] Resolve conflicts and review combined migrations.
+- [ ] Backend feature and integration tests.
+- [ ] Flutter build/analyzer/tests for each mobile app.
+- [ ] CRM build and integration checks.
+- [ ] Buyer → Supplier → Driver delivery scenarios.
+- [ ] Grocery geographic boundary, checkout, stock, payment, and refund scenarios.
+- [ ] Authorization, privacy, tenant isolation, and security checks.
+- [ ] Resolve all critical/high-severity findings.
+- [ ] Merge approved branches.
+- [ ] Prepare deployment, backup, rollback, and post-deployment verification.
+- [ ] Deploy only after explicit authorization.
+
+## Update log — 2026-12-09
+- Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
+- Recorded M-Pesa buyer checkout, payment callback verification, Buyer payment status refresh/notifications, supplier refund guardrails, and paid + ready-for-pickup Driver dispatch on `feature/agricore-driver-earnings-payouts`.
+- Formal tests, branch synchronization, merging and deployment remain deferred.
+- Remaining implementation planning allowance is approximately 5–8 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
