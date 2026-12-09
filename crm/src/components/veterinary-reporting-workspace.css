@@ -1,0 +1,21 @@
+.veterinary-reporting-workspace{display:grid;gap:20px;color:var(--ink,#18352b)}
+.vet-report-heading,.vet-report-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.vet-report-heading h2{margin:5px 0;font-size:25px}.vet-report-heading p,.vet-report-panel-heading p{margin:5px 0 0;color:var(--muted,#68796f)}
+.vet-report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.vet-report-metrics article,.vet-report-panel,.vet-report-filters{background:#fff;border:1px solid #e1e9e3;border-radius:16px;padding:16px;min-width:0}
+.vet-report-metrics article{display:grid;gap:7px}.vet-report-metrics article span,.vet-report-metrics small{color:#68796f;font-size:12px}.vet-report-metrics strong{font-size:24px;overflow-wrap:anywhere}
+.vet-report-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.vet-report-filters label{display:grid;gap:6px;color:#43564b;font-size:12px;font-weight:700;min-width:0}
+.vet-report-filters input,.vet-report-filters select{width:100%;min-width:0;border:1px solid #d8e2da;border-radius:9px;padding:10px;background:#fff;color:#18352b;font:inherit;font-weight:400}
+.vet-report-search{grid-column:span 2}.vet-report-filter-actions{display:flex;gap:8px;align-items:center}
+.vet-report-panel{display:grid;gap:14px}.vet-report-panel-heading{align-items:center}.vet-report-panel-heading h3{margin:0;font-size:17px}.vet-report-panel-heading span{white-space:nowrap;color:#607368;font-size:12px}
+.vet-report-provider-list{display:grid;gap:10px}.vet-report-provider{border:1px solid #e5ece6;border-radius:13px;padding:14px;display:grid;gap:12px}
+.vet-report-provider-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,260px);gap:16px}.vet-report-provider h4{margin:0 0 7px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vet-report-provider p{margin:4px 0;color:#56695e;font-size:13px}.vet-report-provider small{color:#738278}
+.vet-report-provider-stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;align-content:start}.vet-report-provider-stats strong{font-size:13px}.vet-report-provider-stats span{font-size:11px;color:#718076}
+.vet-report-services{display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-top:1px solid #edf1ed;padding-top:10px;font-size:12px}.vet-report-services>span{background:#f2f6f2;border-radius:999px;padding:5px 9px;color:#43564b}.vet-report-services>span.inactive{background:#f5eeee;color:#8a5656}
+.vet-report-status{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;background:#eef2ef;color:#4b5d52;font-size:10px;font-weight:800;text-transform:capitalize;white-space:nowrap}
+.vet-report-status.approved,.vet-report-status.completed,.vet-report-status.confirmed{background:#e8f5ed;color:#246642}.vet-report-status.pending{background:#fff3dd;color:#895c18}.vet-report-status.rejected,.vet-report-status.cancelled,.vet-report-status.declined{background:#fbecec;color:#934343}
+.vet-report-table-wrap{overflow:auto}.vet-report-table{width:100%;border-collapse:collapse;font-size:12px;min-width:850px}.vet-report-table th,.vet-report-table td{padding:11px 9px;text-align:left;border-bottom:1px solid #edf1ed;vertical-align:top}.vet-report-table th{color:#607368;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.vet-report-table td small{display:block;margin-top:4px;color:#738278;font-size:11px}
+.vet-report-empty{padding:22px;text-align:center;color:#718076;background:#f8faf8;border-radius:10px}.vet-report-alert{padding:12px 14px;border-radius:10px;background:#fff0ed;color:#963f36}.vet-report-footnote{margin:0;color:#718076;font-size:11px;line-height:1.5}
+@media(max-width:900px){.vet-report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.vet-report-provider-main{grid-template-columns:1fr}}
+@media(max-width:560px){.vet-report-heading,.vet-report-panel-heading{align-items:flex-start;flex-direction:column}.vet-report-filters{grid-template-columns:1fr}.vet-report-search{grid-column:auto}.vet-report-filter-actions{flex-wrap:wrap}.vet-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
