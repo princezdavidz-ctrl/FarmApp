@@ -78,6 +78,14 @@ class VetApi {
   Future<Map<String, dynamic>> transportRequests() =>
       _get('/veterinarians/requests');
 
+  Future<Map<String, dynamic>> appointments() =>
+      _get('/veterinarians/appointments');
+
+  Future<Map<String, dynamic>> updateAppointment(
+    String id,
+    Map<String, dynamic> data,
+  ) => _patch('/veterinary-appointments/$id', data);
+
   Future<Map<String, dynamic>> acceptTransportRequest(String id) =>
       _post('/veterinarians/requests/$id/accept', const {});
 
@@ -97,6 +105,18 @@ class VetApi {
   Future<Map<String, dynamic>> _get(String path) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(path);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _messageFor(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> _patch(
+    String path,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final response = await _dio.patch<Map<String, dynamic>>(path, data: data);
       return response.data ?? <String, dynamic>{};
     } on DioException catch (error) {
       throw _messageFor(error);
