@@ -99,7 +99,7 @@ class VeterinaryAppointmentController extends Controller
         abort_unless($request->user()->farms()->whereKey($farm->id)->exists(), 403, 'You do not have access to this farm.');
 
         $appointments = VeterinaryAppointment::query()
-            ->with(['veterinarian.user:id,name,phone'])
+            ->with(['veterinarian.user:id,name,phone', 'farm:id,name', 'requester:id,name,phone'])
             ->where('farm_id', $farm->id)
             ->latest('scheduled_at')
             ->paginate(30);
@@ -175,12 +175,15 @@ class VeterinaryAppointmentController extends Controller
     public function cancelByFarm(Request $request, VeterinaryAppointment $veterinaryAppointment): JsonResponse
     {
         abort_unless((int) $veterinaryAppointment->requester_user_id === (int) $request->user()->id, 404);
-        abort_unless(in_array($veterinaryAppointment->status, ['pending', 'confirmed'], true), 409, 'Only pending or confirmed appointments can be cancelled.');
-        abort_unless($veterinaryAppointment->scheduled_at->isFuture(), 409, 'Appointments cannot be cancelled after their scheduled start time.');
+        $cancelled = DB::transaction(function () use ($veterinaryAppointment): VeterinaryAppointment {
+            $locked = VeterinaryAppointment::query()->lockForUpdate()->findOrFail($veterinaryAppointment->id);
+            abort_unless(in_array($locked->status, ['pending', 'confirmed'], true), 409, 'Only pending or confirmed appointments can be cancelled.');
+            abort_unless($locked->scheduled_at->isFuture(), 409, 'Appointments cannot be cancelled after their scheduled start time.');
+            $locked->update(['status' => 'cancelled']);
+            return $locked->fresh()->load(['farm:id,name', 'requester:id,name,phone', 'veterinarian.user:id,name,phone']);
+        });
 
-        $veterinaryAppointment->update(['status' => 'cancelled']);
-
-        return response()->json(['data' => $this->appointmentData($veterinaryAppointment->fresh())]);
+        return response()->json(['data' => $this->appointmentData($cancelled)]);
     }
 
     private function activeVeterinarian(Request $request): VeterinarianProfile
