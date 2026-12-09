@@ -676,6 +676,20 @@ class _CreateAccountPageState extends ConsumerState<CreateAccountPage> {
                                   ),
                                 ),
                               ),
+                              if (_submitting) ...[
+                                const SizedBox(height: 10),
+                                const Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    'Connecting securely. The first connection may take a little longer while the service starts.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Color(0xFF42634D),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 18),
                               const Text(
                                 'Already have an account?',
