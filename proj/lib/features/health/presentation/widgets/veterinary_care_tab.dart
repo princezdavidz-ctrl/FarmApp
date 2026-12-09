@@ -293,9 +293,13 @@ class _VeterinaryCareTabState extends State<VeterinaryCareTab> {
     ]);
   }
 
-  static List<Map<String, dynamic>> _list(dynamic value) => value is List
-      ? value.whereType<Map>().map((item) => item.map((key, value) => MapEntry('$key', value))).toList()
-      : [];
+  static List<Map<String, dynamic>> _collection(dynamic value) {
+    final rows = value is Map ? value['data'] : value;
+    return rows is List
+        ? rows.whereType<Map>().map((item) => item.map((key, value) => MapEntry('$key', value))).toList()
+        : [];
+  }
+  static List<Map<String, dynamic>> _list(dynamic value) => _collection(value);
   static String _date(DateTime date) => '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   static String? _required(String? value) => value == null || value.trim().isEmpty ? 'Required' : null;
   static String _message(DioException error) {
