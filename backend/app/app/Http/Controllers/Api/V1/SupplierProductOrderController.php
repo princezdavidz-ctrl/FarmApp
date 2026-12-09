@@ -105,7 +105,7 @@ class SupplierProductOrderController extends Controller
         $profile = $this->supplierProfileFor($request);
         abort_unless((int) $order->supplier_profile_id === (int) $profile->id, 404);
         $data = $request->validate([
-            'status' => ['required', Rule::in(['accepted', 'rejected', 'completed', 'cancelled'])],
+            'status' => ['required', Rule::in(['accepted', 'rejected', 'preparing', 'ready_for_pickup', 'completed', 'cancelled'])],
         ]);
 
         $previousStatus = $order->status;
@@ -130,7 +130,9 @@ class SupplierProductOrderController extends Controller
 
             $allowed = match ($previous) {
                 'pending' => ['accepted', 'rejected'],
-                'accepted' => ['completed', 'cancelled'],
+                'accepted' => ['preparing', 'cancelled'],
+                'preparing' => ['ready_for_pickup', 'cancelled'],
+                'ready_for_pickup' => ['completed', 'cancelled'],
                 default => [],
             };
             abort_unless(in_array($next, $allowed, true), 409, 'This order has already reached a final status or the requested transition is not allowed.');
@@ -143,13 +145,13 @@ class SupplierProductOrderController extends Controller
                 );
                 $lockedProduct->decrement('stock_quantity', $lockedOrder->quantity);
                 $lockedOrder->update(['status' => 'accepted', 'accepted_at' => now()]);
-            } elseif ($previous === 'accepted' && $next === 'cancelled') {
+            } elseif ($next === 'cancelled' && in_array($previous, ['accepted', 'preparing', 'ready_for_pickup'], true)) {
                 $lockedProduct->increment('stock_quantity', $lockedOrder->quantity);
                 $lockedOrder->update(['status' => 'cancelled', 'cancelled_at' => now()]);
             } elseif ($next === 'completed') {
                 $lockedOrder->update(['status' => 'completed', 'completed_at' => now()]);
             } else {
-                $lockedOrder->update(['status' => 'rejected']);
+                $lockedOrder->update(['status' => $next]);
             }
 
             return $lockedOrder->fresh();
@@ -159,7 +161,9 @@ class SupplierProductOrderController extends Controller
             $buyerUserId = $updated->buyer()->value('user_id');
             if ($buyerUserId !== null) {
                 [$type, $title, $body] = match ($updated->status) {
-                    'accepted' => ['supplier_order_accepted', 'Supplier accepted your request', 'Your requested quantity has been reserved by the supplier. Delivery arrangements can now begin.'],
+                    'accepted' => ['supplier_order_accepted', 'Supplier accepted your request', 'Your requested quantity has been reserved by the supplier. The supplier will prepare your order.'],
+                    'preparing' => ['supplier_order_preparing', 'Supplier is preparing your order', 'The supplier has started preparing and packing your order.'],
+                    'ready_for_pickup' => ['supplier_order_ready_for_pickup', 'Order ready for pickup', 'Your order has been packed and is ready for driver collection.'],
                     'rejected' => ['supplier_order_rejected', 'Supplier declined your request', 'The supplier could not fulfil this purchase request. No stock was reserved.'],
                     'cancelled' => ['supplier_order_cancelled', 'Supplier order cancelled', 'The supplier cancelled this order and released its reserved stock.'],
                     'completed' => ['supplier_order_completed', 'Supplier order completed', 'Your supplier order and its linked delivery have been completed.'],
