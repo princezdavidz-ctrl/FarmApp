@@ -10,6 +10,7 @@ use App\Models\FarmNotification;
 use App\Models\HealthRecord;
 use App\Models\VeterinarianProfile;
 use App\Models\VeterinaryAppointment;
+use App\Models\VeterinaryAppointmentAttachment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -235,7 +236,7 @@ class VeterinaryAppointmentController extends Controller
                     })->first();
 
                 if ($animal) {
-                    HealthRecord::query()->firstOrCreate(
+                    $healthRecord = HealthRecord::query()->firstOrCreate(
                         ['veterinary_appointment_id' => $locked->id],
                         [
                             'farm_id' => $locked->farm_id,
@@ -252,6 +253,10 @@ class VeterinaryAppointmentController extends Controller
                             'created_by' => $locked->requester_user_id,
                         ],
                     );
+                    VeterinaryAppointmentAttachment::query()
+                        ->where('veterinary_appointment_id', $locked->id)
+                        ->whereNull('health_record_id')
+                        ->update(['health_record_id' => $healthRecord->id]);
                 }
             }
 
