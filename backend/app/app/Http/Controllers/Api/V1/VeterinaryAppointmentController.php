@@ -48,7 +48,7 @@ class VeterinaryAppointmentController extends Controller
                     'county' => $profile->county,
                     'specialization' => $profile->specialization,
                     'years_experience' => $profile->years_experience,
-                    'services' => $profile->services->map(fn ($service): array => ['id' => (string) $service->id, 'name' => $service->name, 'description' => $service->description, 'price' => $service->price, 'currency' => $service->currency, 'duration_minutes' => $service->duration_minutes])->values(),
+                    'services' => $profile->services->map(fn ($service): array => ['id' => (string) $service->id, 'name' => $service->name, 'description' => $service->description, 'price' => (int) ceil((float) $service->price), 'currency' => $service->currency, 'duration_minutes' => $service->duration_minutes])->values(),
                 ],
             ),
         ]);
@@ -300,7 +300,7 @@ class VeterinaryAppointmentController extends Controller
             'animal_type' => $appointment->animal_type,
             'animal_name' => $appointment->animal_name,
             'service_type' => $appointment->service_type,
-            'service_price' => $appointment->service_price_snapshot,
+            'service_price' => $appointment->service_price_snapshot === null ? null : (int) ceil((float) $appointment->service_price_snapshot),
             'service_currency' => $appointment->service_currency_snapshot,
             'duration_minutes' => $appointment->duration_minutes,
             'reason' => $appointment->reason,
