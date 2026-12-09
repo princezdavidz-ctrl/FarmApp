@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:file_picker/file_picker.dart';
 
 import 'api.dart';
 
@@ -1465,6 +1467,8 @@ class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage>
                   const SizedBox(height: 7),
                   Text(appointment['reason']?.toString() ?? '', style: const TextStyle(color: _ink, height: 1.35)),
                   if (appointment['requester_name'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Contact: ${appointment['requester_name']} · ${appointment['requester_phone'] ?? ''}', style: const TextStyle(color: _muted, fontSize: 12))),
+                  const SizedBox(height: 8),
+                  AppointmentAttachmentsPanel(controller: widget.controller, appointmentId: appointment['id'].toString()),
                   if (status == 'pending') ...[
                     const SizedBox(height: 12),
                     Row(
@@ -1485,6 +1489,164 @@ class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage>
           }),
       ],
     ),
+  );
+}
+
+
+class AppointmentAttachmentsPanel extends StatefulWidget {
+  const AppointmentAttachmentsPanel({
+    required this.controller,
+    required this.appointmentId,
+    super.key,
+  });
+
+  final AppController controller;
+  final String appointmentId;
+
+  @override
+  State<AppointmentAttachmentsPanel> createState() => _AppointmentAttachmentsPanelState();
+}
+
+class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPanel> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = false;
+  bool _uploading = false;
+  String? _error;
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final items = await widget.controller.api.appointmentAttachments(widget.appointmentId);
+      if (!mounted) return;
+      setState(() => _items = items);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _upload() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+    );
+    if (result == null || result.files.isEmpty) return;
+    final path = result.files.single.path;
+    if (path == null || path.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This file could not be accessed on the device.')),
+      );
+      return;
+    }
+    setState(() => _uploading = true);
+    try {
+      await widget.controller.api.uploadAppointmentAttachment(widget.appointmentId, path);
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Consultation document uploaded securely.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic> item) async {
+    final id = item['id']?.toString() ?? '';
+    final mime = item['mime_type']?.toString() ?? '';
+    final name = item['original_name']?.toString() ?? 'Attachment';
+    if (id.isEmpty) return;
+    try {
+      final bytes = await widget.controller.api.attachmentBytes(
+        widget.appointmentId,
+        id,
+        preview: true,
+      );
+      if (!mounted) return;
+      if (mime.startsWith('image/')) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => Dialog(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 12),
+                  Flexible(child: Image.memory(bytes, fit: BoxFit.contain)),
+                ],
+              ),
+            ),
+          ),
+        );
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('PDF consultation document'),
+            content: Text('$name is stored securely. Save a copy to open it with a PDF reader on this device.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+              FilledButton(
+                onPressed: () async {
+                  await FilePicker.platform.saveFile(fileName: name, bytes: bytes);
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                },
+                child: const Text('Save PDF'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    leading: const Icon(Icons.attach_file, color: _brand),
+    title: const Text('Consultation documents', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+    subtitle: Text('${_items.length} file(s) attached', style: const TextStyle(color: _muted, fontSize: 12)),
+    onExpansionChanged: (expanded) { if (expanded && _items.isEmpty && !_loading) _load(); },
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: _uploading ? null : _upload,
+          icon: _uploading
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.upload_file),
+          label: Text(_uploading ? 'Uploading…' : 'Add document or image'),
+        ),
+      ),
+      if (_loading) const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()),
+      if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+      if (!_loading && _items.isEmpty && _error == null)
+        const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('No consultation documents yet.', style: TextStyle(color: _muted, fontSize: 12))),
+      ..._items.map((item) => ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        leading: Icon((item['mime_type']?.toString() ?? '').startsWith('image/')
+            ? Icons.image_outlined : Icons.picture_as_pdf_outlined, color: _brand),
+        title: Text(item['original_name']?.toString() ?? 'Attachment', maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(item['category']?.toString() ?? 'Consultation'),
+        trailing: IconButton(
+          tooltip: 'Preview or save attachment',
+          onPressed: () => _open(item),
+          icon: const Icon(Icons.open_in_new),
+        ),
+      )),
+    ],
   );
 }
 
