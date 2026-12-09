@@ -73,7 +73,7 @@ class SendVeterinaryAppointmentReminders extends Command
                                     'severity' => 'info',
                                     'related_type' => $relatedType,
                                     'related_id' => $locked->id,
-                                    'action_route' => '/veterinary',
+                                    'action_route' => '/health',
                                 ]);
                             }
                         });
