@@ -577,7 +577,35 @@ class _HealthRecordCard extends StatelessWidget {
           if (record.diagnosis != null) Text('Diagnosis: ${record.diagnosis}'),
           Text('Recorded ${record.visitDate.toString().split(' ')[0]}', style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 6),
-          if (record.attachments.isNotEmpty) ...[\n            const SizedBox(height: 8),\n            Text('Consultation documents (${record.attachments.length})', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),\n            ...record.attachments.map((attachment) => Padding(\n              padding: const EdgeInsets.only(top: 4),\n              child: Row(children: [\n                Icon((attachment['mime_type']?.toString() ?? '').startsWith('image/') ? Icons.image_outlined : Icons.picture_as_pdf_outlined, size: 16, color: AppColors.info),\n                const SizedBox(width: 6),\n                Expanded(child: Text(attachment['original_name']?.toString() ?? 'Medical attachment', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall)),\n              ]),\n            )),\n          ],\n          Wrap(spacing: 6, runSpacing: 4, children: [
+          if (record.attachments.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Consultation documents (${record.attachments.length})',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            ...record.attachments.map((attachment) => Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                Icon(
+                  (attachment['mime_type']?.toString() ?? '').startsWith('image/')
+                      ? Icons.image_outlined
+                      : Icons.picture_as_pdf_outlined,
+                  size: 16,
+                  color: AppColors.info,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    attachment['original_name']?.toString() ?? 'Medical attachment',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ]),
+            )),
+          ],
+          Wrap(spacing: 6, runSpacing: 4, children: [
             _RecordTag(label: _recordTypeLabel(record.type), color: _getTypeColor(record.type)),
             _RecordTag(label: _recordStatusLabel(record.status), color: _recordStatusColor(record.status)),
           ]),
