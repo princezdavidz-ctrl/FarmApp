@@ -32,6 +32,23 @@ export function VeterinaryPaymentsWorkspace() {
 
   useEffect(() => { load(); }, [load]);
 
+  const showAudit = async (payment) => {
+    try {
+      const response = await api.get("/veterinary-appointment-payments/" + payment.id + "/events");
+      const events = response.data?.data || [];
+      window.alert(events.length
+        ? events.map((event) => [
+            new Date(event.created_at).toLocaleString(),
+            event.actor_name,
+            event.event,
+            JSON.stringify(event.metadata || {}),
+          ].join(" · ")).join("\n")
+        : "No audit events have been recorded for this payment.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to load payment audit history.");
+    }
+  };
+
   const recordRefund = async (payment) => {
     const amount = window.prompt(`Enter the amount actually refunded (maximum ${money(payment.amount)}).`, String(payment.amount));
     if (amount === null) return;
@@ -89,6 +106,7 @@ export function VeterinaryPaymentsWorkspace() {
             {payment.refund_review_note && <p className="vet-payment-reason"><strong>Veterinarian review:</strong> {payment.refund_review_note}</p>}
             {payment.refund_status === "approved" && <div className="vet-payment-actions"><span>Approved for Finance processing. Record only after the external refund has settled.</span><button className="primary-button" type="button" disabled={savingId === String(payment.id)} onClick={() => recordRefund(payment)}>{savingId === String(payment.id) ? "Saving…" : "Record external refund"}</button></div>}
             {payment.refund_external_reference && <p className="vet-payment-reason">Refund reference: {payment.refund_external_reference} · {dateTime(payment.refunded_at)}</p>}
+            <button className="ghost-button" type="button" onClick={() => showAudit(payment)}>View audit history</button>
           </article>
         ))}
       </section>
