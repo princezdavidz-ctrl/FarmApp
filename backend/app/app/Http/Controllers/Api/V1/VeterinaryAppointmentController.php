@@ -144,7 +144,7 @@ class VeterinaryAppointmentController extends Controller
 
     public function notifications(Request $request)
     {
-        $this->activeVeterinarian($request);
+        $profile = $request->user()->veterinarianProfile()->where('status', 'approved')->firstOrFail();
         $items = FarmNotification::query()
             ->where('recipient_id', $request->user()->id)
             ->where('type', 'veterinary_appointment_reminder')
@@ -156,7 +156,7 @@ class VeterinaryAppointmentController extends Controller
 
     public function markNotificationRead(Request $request, FarmNotification $notification): JsonResponse
     {
-        $this->activeVeterinarian($request);
+        $request->user()->veterinarianProfile()->where('status', 'approved')->firstOrFail();
         abort_unless(
             (int) $notification->recipient_id === (int) $request->user()->id
                 && $notification->type === 'veterinary_appointment_reminder',
