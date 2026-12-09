@@ -40,6 +40,9 @@ class AppController extends ChangeNotifier {
   Map<String, dynamic> veterinarian = {};
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> veterinaryRequests = [];
+  List<Map<String, dynamic>> appointments = [];
+  bool _loadingAppointments = false;
+  String? appointmentRefreshError;
   Map<String, dynamic>? activeVeterinaryRequest;
   Timer? _requestTimer;
   bool _loadingRequests = false;
@@ -179,6 +182,7 @@ class AppController extends ChangeNotifier {
       };
       plans = [];
       veterinaryRequests = [];
+      appointments = [];
       activeVeterinaryRequest = null;
       page = AppPage.home;
       error = null;
@@ -296,6 +300,30 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshAppointments() async {
+    if (_loadingAppointments || !hasActiveSubscription || isOfflineDemo) return;
+    _loadingAppointments = true;
+    try {
+      final response = await api.appointments();
+      final rows = response['data'];
+      appointments = rows is List ? rows.whereType<Map>().map(_map).toList() : [];
+      appointmentRefreshError = null;
+    } catch (exception) {
+      appointmentRefreshError = exception.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _loadingAppointments = false;
+      _notify();
+    }
+  }
+
+  Future<void> updateAppointment(String id, Map<String, dynamic> data) async {
+    await _run(() async {
+      final response = await api.updateAppointment(id, data);
+      final updated = _map(response['data']);
+      appointments = appointments.map((item) => item['id']?.toString() == id ? updated : item).toList();
+    });
+  }
+
   Future<void> acceptVeterinaryRequest(String id) async {
     await _run(() async {
       final response = await api.acceptTransportRequest(id);
@@ -329,9 +357,10 @@ class AppController extends ChangeNotifier {
       return;
     }
     unawaited(refreshVeterinaryRequests());
+    unawaited(refreshAppointments());
     _requestTimer = Timer.periodic(
       const Duration(seconds: 45),
-      (_) => unawaited(refreshVeterinaryRequests()),
+      (_) { unawaited(refreshVeterinaryRequests()); unawaited(refreshAppointments()); },
     );
   }
 
@@ -1154,6 +1183,7 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
       HomePage(controller: widget.controller),
       VeterinaryRequestsPage(controller: widget.controller),
       VeterinaryActiveCasePage(controller: widget.controller),
+      VeterinaryAppointmentsPage(controller: widget.controller),
       ProfilePage(controller: widget.controller),
     ];
 
@@ -1178,6 +1208,11 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
             icon: Icon(Icons.medical_services_outlined),
             selectedIcon: Icon(Icons.medical_services),
             label: 'Active case',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note),
+            label: 'Appointments',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
