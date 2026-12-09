@@ -56,6 +56,7 @@ class VeterinaryAttachmentController extends Controller
         abort_unless(isset(self::ALLOWED_MIME_TYPES[$mimeType]), 422, 'Only PDF, JPEG, PNG and WebP documents are accepted.');
 
         $disk = (string) config('filesystems.veterinary_attachments_disk', 'local');
+        abort_unless(in_array($disk, ['local', 's3'], true), 500, 'Veterinary attachments must use a private storage disk.');
         $directory = 'veterinary/attachments/'.$veterinaryAppointment->farm_id.'/'.$veterinaryAppointment->id;
         $storagePath = $directory.'/'.Str::uuid().'.'.self::ALLOWED_MIME_TYPES[$mimeType];
         $stored = Storage::disk($disk)->putFileAs($directory, $file, basename($storagePath));
