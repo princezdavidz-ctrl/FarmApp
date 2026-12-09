@@ -41,6 +41,7 @@ class AppController extends ChangeNotifier {
   List<Map<String, dynamic>> plans = [];
   List<Map<String, dynamic>> veterinaryRequests = [];
   List<Map<String, dynamic>> appointments = [];
+  List<Map<String, dynamic>> appointmentNotifications = [];
   bool _loadingAppointments = false;
   String? appointmentRefreshError;
   List<Map<String, dynamic>> veterinaryServices = [];
@@ -323,6 +324,25 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshAppointmentNotifications() async {
+    if (!hasActiveSubscription || isOfflineDemo) return;
+    try {
+      appointmentNotifications = await api.notifications();
+      _notify();
+    } catch (_) {
+      // Preserve the last successful notification snapshot on temporary errors.
+    }
+  }
+
+  Future<void> markAppointmentNotificationRead(String id) async {
+    await api.markNotificationRead(id);
+    appointmentNotifications = appointmentNotifications.map((item) {
+      if (item['id']?.toString() != id) return item;
+      return {...item, 'read_at': DateTime.now().toIso8601String()};
+    }).toList();
+    _notify();
+  }
+
   Future<void> updateAppointment(String id, Map<String, dynamic> data) async {
     await _run(() async {
       final response = await api.updateAppointment(id, data);
@@ -430,9 +450,10 @@ class AppController extends ChangeNotifier {
     }
     unawaited(refreshVeterinaryRequests());
     unawaited(refreshAppointments());
+    unawaited(refreshAppointmentNotifications());
     _requestTimer = Timer.periodic(
       const Duration(seconds: 45),
-      (_) { unawaited(refreshVeterinaryRequests()); unawaited(refreshAppointments()); },
+      (_) { unawaited(refreshVeterinaryRequests()); unawaited(refreshAppointments()); unawaited(refreshAppointmentNotifications()); },
     );
   }
 
