@@ -71,7 +71,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
-| Veterinary application | 0.5–1.5 working days | Partially implemented |
+| Veterinary application | 0.25–1 working day | Partially implemented; consultation payments/refunds remain |
 | Farmer application | 3–5 working days | Partially implemented |
 | Agricore CRM | 2.5–4.5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
@@ -80,9 +80,9 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for shared components and overlap:
-- Remaining implementation: approximately **20–35 working days** (about 4–7 working weeks).
+- Remaining implementation: approximately **19.75–34.5 working days** (about 4–7 working weeks).
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **5–10 additional working days**.
-- Overall remaining target: approximately **25–45 working days** (about 5–9 working weeks).
+- Overall remaining target: approximately **24.75–44.5 working days** (about 5–9 working weeks).
 
 Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
 
@@ -156,6 +156,23 @@ Branch: `feature/agricore-driver-earnings-payouts`
 
 Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, booking, appointment history and cancellation are implemented. Completed visits create linked longitudinal animal health entries when the registered animal name/tag matches a record on the same farm. Appointment reminders are now scheduled for both farmers and veterinarians. Medical attachments and appointment payments/refunds remain. CRM provider and appointment reporting is implemented.
 
+### Veterinary medical attachments — implementation milestone
+
+Branch: `feature/agricore-driver-earnings-payouts`
+
+- [x] Private attachment and audit tables with farm, appointment, uploader and optional health-record relationships.
+- [x] PDF, JPEG, PNG and WebP uploads with a 10 MB limit, MIME verification, generated storage names and SHA-256 checksum.
+- [x] Authenticated appointment-scoped listing, inline preview and download endpoints.
+- [x] Farm membership and health-permission checks; assigned approved veterinarian access.
+- [x] Appointment attachments are linked to the animal health record when a completed visit matches a registered animal.
+- [x] Audit events for upload, preview, download and deletion.
+- [x] Veterinarian app upload, image preview, PDF saving and activity history.
+- [x] Farmer health record metadata display for linked consultation documents.
+- [ ] Configure durable private storage for Render production (persistent disk or private S3-compatible bucket).
+- [ ] Final QA of upload security, tenant isolation, storage failures, audit history and mobile behavior.
+
+Status: implementation committed to the feature branch; not tested, merged or deployed. Local private storage is development-only on an ephemeral Render filesystem.
+
 ## Other remaining applications and platform work
 
 ### Veterinary
@@ -215,6 +232,7 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Implemented private veterinary consultation attachments: MIME/size validation, private storage disk selection, authenticated preview/download, appointment and health-record linking, upload/preview/download/delete audit history, Veterinarian app upload/image preview/PDF saving and Farmer medical-record metadata. Production durable storage configuration and final QA remain outstanding.\n
 - Added Farmer-side veterinarian discovery, county/specialization filters, service/price display, available-slot selection, appointment booking/history/cancellation; retained the existing urgent veterinary-request workflow.
 - Linked completed veterinarian appointments to the existing animal health-record system using farm-scoped exact animal name/tag matching and a unique appointment reference to prevent duplicate records; added animal-specific history filtering.
 - Added 24-hour and 2-hour in-app appointment reminders for both farmer and veterinarian, recipient-specific deduplication, authenticated veterinarian inbox endpoints and a dedicated Vet app Alerts tab. Farmer reminder taps open Health Management.
