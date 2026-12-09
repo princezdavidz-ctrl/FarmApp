@@ -4,6 +4,7 @@ import 'package:proj/features/reports/data/reports_api.dart';
 import 'package:proj/features/reports/domain/entities/animal_report.dart';
 import 'package:proj/features/reports/domain/entities/report_metrics.dart';
 import 'package:proj/features/auth/presentation/providers/auth_provider.dart';
+import 'package:proj/features/settings/presentation/providers/settings_providers.dart';
 
 // API provider
 final reportsApiProvider = Provider(
@@ -19,9 +20,10 @@ class ReportMetricsNotifier extends AsyncNotifier<ReportMetrics> {
   Future<ReportMetrics> build() async {
     final dateRange = ref.watch(selectedDateRangeProvider);
     final farmId = ref.watch(authProvider).valueOrNull?.selectedFarm?.id;
+    final currency = ref.watch(userPreferencesProvider).valueOrNull?.currency ?? 'KES';
     if (farmId == null) return ReportMetrics.defaults();
     final api = ref.watch(reportsApiProvider);
-    return api.getMetrics(farmId.toString(), dateRange: dateRange);
+    return api.getMetrics(farmId.toString(), dateRange: dateRange, currency: currency);
   }
 
   Future<void> fetchMetrics(String dateRange) async {
@@ -29,9 +31,10 @@ class ReportMetricsNotifier extends AsyncNotifier<ReportMetrics> {
 
     state = await AsyncValue.guard(() async {
       final farmId = ref.read(authProvider).valueOrNull?.selectedFarm?.id;
+      final currency = ref.read(userPreferencesProvider).valueOrNull?.currency ?? 'KES';
       if (farmId == null) return ReportMetrics.defaults();
       final api = ref.read(reportsApiProvider);
-      return api.getMetrics(farmId.toString(), dateRange: dateRange);
+      return api.getMetrics(farmId.toString(), dateRange: dateRange, currency: currency);
     });
   }
 }
