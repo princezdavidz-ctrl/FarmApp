@@ -1970,24 +1970,6 @@ function App() {
                       <strong>{leadNextAction}</strong>
                     </div>
                   </div>
-                  <div className="company-overview-grid">
-                    <div className="company-overview-item">
-                      <span>Business profile</span>
-                      <strong>{selected.company || "Independent contact"}</strong>
-                    </div>
-                    <div className="company-overview-item">
-                      <span>Type</span>
-                      <strong>{selected.type}</strong>
-                    </div>
-                    <div className="company-overview-item">
-                      <span>Last touch</span>
-                      <strong>{lastInteraction ? new Date(lastInteraction.occurred_at).toLocaleDateString() : "No activity yet"}</strong>
-                    </div>
-                    <div className="company-overview-item">
-                      <span>Next action</span>
-                      <strong>{leadNextAction}</strong>
-                    </div>
-                  </div>
                   <div className="contact-grid">
                     <ContactItem label="Email" value={selected.email} />
                     <ContactItem label="Phone" value={selected.phone} />
