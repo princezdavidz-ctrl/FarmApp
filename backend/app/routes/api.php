@@ -244,6 +244,7 @@ Route::prefix('v1')->group(function () {
         Route::post('crm/notifications', [CrmNotificationController::class, 'store']);
         Route::get('crm/broadcasts', [CrmNotificationController::class, 'broadcasts']);
         Route::get('crm/admin/overview', [CrmAdminController::class, 'overview']);
+        Route::get('crm/admin/veterinary-reporting', [CrmAdminController::class, 'veterinaryReporting']);
         Route::get('crm/admin/driver-earnings', [DriverEarningsController::class, 'adminIndex']);
         Route::get('crm/admin/driver-earnings/eligible-deliveries', [DriverEarningsController::class, 'eligibleDeliveries']);
         Route::post('crm/admin/driver-earnings/deliveries/{transportRequest}', [DriverEarningsController::class, 'record']);
