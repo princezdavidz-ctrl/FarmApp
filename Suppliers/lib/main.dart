@@ -1275,12 +1275,23 @@ class SupplierProductsPage extends StatelessWidget {
                         value: activeCount.toString(),
                       ),
                     ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: _SupplierMetricCard(
-                        icon: Icons.pause_circle_outline_rounded,
-                        label: 'Paused',
-                        value: inactiveCount.toString(),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.pause_circle_outline_rounded,
+                      size: 15,
+                      color: _muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${inactiveCount} paused ${inactiveCount == 1 ? 'product' : 'products'}',
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
