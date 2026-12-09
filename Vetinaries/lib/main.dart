@@ -1264,10 +1264,8 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-          if (index == 4) unawaited(widget.controller.refreshVeterinaryConfiguration());
-        },
+        onDestinationSelected: (index) =>
+            setState(() => _selectedIndex = index),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
@@ -2180,6 +2178,10 @@ class _VeterinaryConfigurationPageState extends State<VeterinaryConfigurationPag
       children: [
         Row(children: [
           const Expanded(child: Text('Service catalogue', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+          IconButton(tooltip: 'Refresh service settings', onPressed: widget.controller.busy ? null : _load, icon: const Icon(Icons.refresh)),
+        ]),
+        Row(children: [
+          const Expanded(child: Text('Manage your bookable services', style: TextStyle(color: _muted, fontSize: 12))),
           FilledButton.icon(onPressed: widget.controller.busy ? null : () => _editService(), icon: const Icon(Icons.add, size: 18), label: const Text('Add service')),
         ]),
         if (widget.controller.configurationError != null)
