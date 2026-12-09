@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\FarmNotificationResource;
 use App\Models\Animal;
 use App\Models\Farm;
+use App\Models\FarmNotification;
 use App\Models\HealthRecord;
 use App\Models\VeterinarianProfile;
 use App\Models\VeterinaryAppointment;
@@ -144,7 +145,7 @@ class VeterinaryAppointmentController extends Controller
     public function notifications(Request $request)
     {
         $this->activeVeterinarian($request);
-        $items = \\App\\Models\\FarmNotification::query()
+        $items = FarmNotification::query()
             ->where('recipient_id', $request->user()->id)
             ->where('type', 'veterinary_appointment_reminder')
             ->latest()
@@ -153,7 +154,7 @@ class VeterinaryAppointmentController extends Controller
         return FarmNotificationResource::collection($items)->response();
     }
 
-    public function markNotificationRead(Request $request, \\App\\Models\\FarmNotification $notification): JsonResponse
+    public function markNotificationRead(Request $request, FarmNotification $notification): JsonResponse
     {
         $this->activeVeterinarian($request);
         abort_unless(
