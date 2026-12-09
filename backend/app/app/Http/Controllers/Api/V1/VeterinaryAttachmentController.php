@@ -107,7 +107,7 @@ class VeterinaryAttachmentController extends Controller
     {
         $this->assertAttachmentBelongsToAppointment($veterinaryAppointment, $attachment);
         $this->authorizeAppointment($request, $veterinaryAppointment);
-        $this->audit($veterinaryAppointment, $attachment, $request, 'previewed');
+        $this->audit($veterinaryAppointment, $attachment, $request, 'previewed', ['original_name' => $attachment->original_name]);
 
         return Storage::disk($attachment->disk)->response($attachment->storage_path, $attachment->original_name, [
             'Content-Type' => $attachment->mime_type,
@@ -122,7 +122,7 @@ class VeterinaryAttachmentController extends Controller
     {
         $this->assertAttachmentBelongsToAppointment($veterinaryAppointment, $attachment);
         $this->authorizeAppointment($request, $veterinaryAppointment);
-        $this->audit($veterinaryAppointment, $attachment, $request, 'downloaded');
+        $this->audit($veterinaryAppointment, $attachment, $request, 'downloaded', ['original_name' => $attachment->original_name]);
 
         return Storage::disk($attachment->disk)->download($attachment->storage_path, $attachment->original_name, [
             'Content-Type' => $attachment->mime_type,
@@ -187,7 +187,7 @@ class VeterinaryAttachmentController extends Controller
         $membership = $user->farms()->where('farms.id', $appointment->farm_id)->first();
         abort_unless($membership !== null, 403, 'You do not have access to this veterinary appointment.');
 
-        if ($user->role === 'farmOwner') {
+        if ((int) $appointment->farm()->value('created_by') === (int) $user->id) {
             return;
         }
 
