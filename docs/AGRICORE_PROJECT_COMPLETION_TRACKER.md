@@ -168,9 +168,10 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - [x] In-app appointment reminders to farm requesters and assigned veterinarians at approximately 24 hours and 2 hours before the appointment.
 - [x] Dedicated veterinarian reminder inbox endpoints and Alerts tab; Farmer reminders deep-link to Health Management.
 - [x] Central CRM veterinary reporting: provider approvals, subscriptions, services/pricing, appointment status and completion metrics, county/search/date filters and paginated activity.
+- [x] CRM documentation and deferred final QA checklist in `docs/VETERINARY_CRM_REPORTING.md`.
 - [ ] CRM veterinary reporting final QA.
 - [ ] Medical attachment upload/storage and document preview.
-- [ ] Appointment payments/refunds and CRM veterinary reporting.
+- [ ] Appointment payments/refunds.
 
 ### Farmer
 - [ ] Registration timeout recovery and OTP sender configuration.
