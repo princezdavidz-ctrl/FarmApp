@@ -26,6 +26,7 @@ class HealthRecord extends Model
         'notes',
         'attachment_urls',
         'created_by',
+        'veterinary_appointment_id',
     ];
 
     protected function casts(): array
@@ -54,5 +55,10 @@ class HealthRecord extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function veterinaryAppointment(): BelongsTo
+    {
+        return $this->belongsTo(VeterinaryAppointment::class, 'veterinary_appointment_id');
     }
 }
