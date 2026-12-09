@@ -73,16 +73,16 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
 | Veterinary application | 0.5–1.5 working days | Partially implemented |
 | Farmer application | 3–5 working days | Partially implemented |
-| Agricore CRM | 3–5 working days | Partially implemented |
+| Agricore CRM | 2.5–4.5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
 | Local Grocery application | 10–15 working days | New |
 | Infrastructure and deployment readiness | 4–6 working days | Partially implemented |
 | Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for shared components and overlap:
-- Remaining implementation: approximately **21–36 working days** (about 4.2–7.2 working weeks).
+- Remaining implementation: approximately **20–35 working days** (about 4–7 working weeks).
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **5–10 additional working days**.
-- Overall remaining target: approximately **26–46 working days** (about 5.2–9.2 working weeks).
+- Overall remaining target: approximately **25–45 working days** (about 5–9 working weeks).
 
 Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
 
@@ -154,7 +154,7 @@ Branch: `feature/agricore-driver-earnings-payouts`
 - [x] Veterinary app Services & hours workspace.
 - [x] Documentation and deferred final QA checklist.
 
-Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, booking, appointment history and cancellation are implemented. Completed visits create linked longitudinal animal health entries when the registered animal name/tag matches a record on the same farm. Appointment reminders are now scheduled for both farmers and veterinarians. Medical attachments, payments and CRM reporting remain.
+Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, booking, appointment history and cancellation are implemented. Completed visits create linked longitudinal animal health entries when the registered animal name/tag matches a record on the same farm. Appointment reminders are now scheduled for both farmers and veterinarians. Medical attachments and appointment payments/refunds remain. CRM provider and appointment reporting is implemented.
 
 ## Other remaining applications and platform work
 
@@ -167,7 +167,8 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - [x] Animal-specific health-history filtering through the existing health-record API.
 - [x] In-app appointment reminders to farm requesters and assigned veterinarians at approximately 24 hours and 2 hours before the appointment.
 - [x] Dedicated veterinarian reminder inbox endpoints and Alerts tab; Farmer reminders deep-link to Health Management.
-- [ ] CRM veterinary reporting.
+- [x] Central CRM veterinary reporting: provider approvals, subscriptions, services/pricing, appointment status and completion metrics, county/search/date filters and paginated activity.
+- [ ] CRM veterinary reporting final QA.
 - [ ] Medical attachment upload/storage and document preview.
 - [ ] Appointment payments/refunds and CRM veterinary reporting.
 
@@ -185,6 +186,7 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - [ ] Payment reconciliation and callback monitoring.
 - [ ] Driver earnings and payout administration.
 - [ ] Customer support workflow.
+- [x] Central veterinary operational reporting workspace and read-only reporting endpoint.
 - [ ] Business analytics, permissions and audit review.
 
 ### Shared integration and infrastructure
@@ -215,8 +217,9 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - Added Farmer-side veterinarian discovery, county/specialization filters, service/price display, available-slot selection, appointment booking/history/cancellation; retained the existing urgent veterinary-request workflow.
 - Linked completed veterinarian appointments to the existing animal health-record system using farm-scoped exact animal name/tag matching and a unique appointment reference to prevent duplicate records; added animal-specific history filtering.
 - Added 24-hour and 2-hour in-app appointment reminders for both farmer and veterinarian, recipient-specific deduplication, authenticated veterinarian inbox endpoints and a dedicated Vet app Alerts tab. Farmer reminder taps open Health Management.
+- Added global-admin-only CRM Veterinary Reporting: provider approval and subscription metrics, service catalogue/pricing, appointment performance, searchable/filterable paginated appointment activity and county filters. Clinical notes and diagnosis are excluded from this operational report.
 - Added veterinarian service catalogue, KES prices, service durations, weekly working hours, date exceptions and available-slot calculation; booking now revalidates availability and snapshots the selected service terms.
-- Reduced the Veterinary workstream estimate by approximately half to one working day after implementing scheduled reminders. Remaining implementation is approximately 21–36 working days, plus 5–10 working days for final QA/branch synchronization/merge/deployment preparation.
+- Reduced the CRM workstream estimate by approximately half a working day after implementing veterinary reporting. Remaining implementation is approximately 20–35 working days, plus 5–10 working days for final QA/branch synchronization/merge/deployment preparation.
 - Added veterinarian directory, farm appointment booking, provider-side appointment management and structured consultation record capture.
 - Reduced the veterinary workstream estimate by approximately one working day; remaining overall implementation allowance is approximately 4.3–7.3 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
