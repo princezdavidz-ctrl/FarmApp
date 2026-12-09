@@ -58,10 +58,18 @@ When a veterinarian completes an appointment, the backend attempts to match the 
 
 The Farmer booking form asks for the exact registered animal name or tag to support this link. A booking with no matching animal remains in the appointment history and does not create a misleading animal record. Farm health-record retrieval supports the animal_id query filter for an individual animal's longitudinal history. Linked records also remain visible in the existing general health records, animal reports and health analytics flows.
 
+
+### Appointment reminders
+
+The scheduled command `veterinary:send-appointment-reminders` creates in-app reminders for both the farm requester and the assigned veterinarian at approximately 24 hours and 2 hours before a pending or confirmed appointment. Reminders are written to the shared notification store, are recipient-specific, and are deduplicated by appointment, recipient and reminder stage. The Farmer notification opens the Health workspace; the Veterinarian app has a dedicated Alerts tab and authenticated reminder inbox endpoints.
+
+The Laravel scheduler registers this command every 15 minutes. Production delivery requires the host scheduler to invoke Laravel's `schedule:run` regularly; production scheduler configuration has not been changed as part of this implementation.
+
 ## Not yet implemented
 - Medical attachment upload/storage and document preview for consultation records.
 - Appointment-specific consultation payments, refunds and invoice handling.
-- Reminder notifications to both farmer and veterinarian.
+- Appointment-specific consultation payments, refunds and invoice handling.
+- CRM provider management and appointment reporting.
 - CRM provider management and appointment reporting.
 
 ## Final QA checklist (deferred)
@@ -69,6 +77,7 @@ The Farmer booking form asks for the exact registered animal name or tag to supp
 - Test booking collision behavior with concurrent requests and timezone boundaries.
 - Verify farm membership, veterinarian ownership, reviewer permissions and tenant isolation.
 - Verify booking cancellation and all status transitions.
+- Verify 24-hour and 2-hour reminder windows, both recipients, deduplication, cancellation/status changes, and Laravel scheduler execution.
 - Verify clinical notes and diagnosis are persisted and visible only to authorized parties.
 - Verify Flutter app build, appointment refresh, empty/error states and clinical form validation.
 - End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → linked animal medical history, including exact name/tag match, no-match behavior and duplicate completion protection.
