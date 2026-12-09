@@ -71,7 +71,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
-| Veterinary application | 4–6 working days | Pending |
+| Veterinary application | 3–5 working days | Partially implemented |
 | Farmer application | 3–5 working days | Partially implemented |
 | Agricore CRM | 3–5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
@@ -134,6 +134,22 @@ Initial launch area and store operating model remain to be confirmed. Keep geogr
 - [ ] CRM service-area management and order monitoring.
 - [ ] Commission, fee, refund, and performance reporting.
 
+## Veterinary implementation milestone — 2026-12-09
+
+Branch: `feature/agricore-driver-earnings-payouts`
+
+- [x] Dedicated veterinary appointment table and model, separate from urgent farm-care requests.
+- [x] Authenticated provider directory filtered by county and specialization, restricted to approved providers with active subscriptions.
+- [x] Farm appointment booking with membership authorization, future date validation and 90-day booking horizon.
+- [x] Database locking and one-hour conflict prevention for provider appointment slots.
+- [x] Farm appointment history endpoint and requester cancellation before appointment start.
+- [x] Veterinarian appointment queue and controlled confirm/decline/complete transitions.
+- [x] Clinical completion requires consultation notes and diagnosis; treatment and follow-up are optional.
+- [x] Veterinary app API integration, appointment tab, booking actions and clinical completion form.
+- [x] Documentation and deferred final QA checklist.
+
+Status: implementation committed; not tested, merged or deployed. Farmer-side provider selection and booking screens, configurable service catalogue, calendar availability, longitudinal animal records, reminders and CRM reporting remain.
+
 ## Other remaining applications and platform work
 
 ### Veterinary
@@ -183,6 +199,8 @@ Initial launch area and store operating model remain to be confirmed. Keep geogr
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Added veterinarian directory, farm appointment booking, provider-side appointment management and structured consultation record capture.
+- Reduced the veterinary workstream estimate by approximately one working day; remaining overall implementation allowance is approximately 4.3–7.3 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
 - Recorded M-Pesa buyer checkout, payment callback verification, Buyer payment status refresh/notifications, supplier refund guardrails, and paid + ready-for-pickup Driver dispatch on `feature/agricore-driver-earnings-payouts`.
 - Completed and committed the Buyer payment-to-delivery handoff: payment success/failure notifications, buyer status refresh, supplier preparation/packing states, and server-enforced paid + ready-for-pickup dispatch eligibility.
