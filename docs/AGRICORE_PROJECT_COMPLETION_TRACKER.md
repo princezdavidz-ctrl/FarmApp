@@ -249,7 +249,8 @@ Status: implementation committed to the feature branch; not tested, merged or de
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
-- Implemented veterinary consultation billing: separate payment ledger, appointment-locked M-Pesa checkout, verified callback settlement, invoice records, Farmer payment/invoice/refund actions, Veterinarian refund review, and CRM Finance refund settlement with external reference and audit events. No automatic B2C refund transfer; final QA remains deferred.\n
+- Implemented veterinary consultation billing: separate payment ledger, appointment-locked M-Pesa checkout, verified callback settlement, invoice records, Farmer payment/invoice/refund actions, Veterinarian refund review, and CRM Finance refund settlement with external reference and audit events. No automatic B2C refund transfer; final QA remains deferred.
+
 - Implemented private veterinary consultation attachments: MIME/size validation, private storage disk selection, authenticated preview/download, appointment and health-record linking, upload/preview/download/delete audit history, Veterinarian app upload/image preview/PDF saving and Farmer medical-record metadata. Production durable storage configuration and final QA remain outstanding.
 
 - Added Farmer-side veterinarian discovery, county/specialization filters, service/price display, available-slot selection, appointment booking/history/cancellation; retained the existing urgent veterinary-request workflow.
