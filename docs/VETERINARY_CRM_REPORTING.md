@@ -19,7 +19,7 @@ The endpoint is `GET /api/v1/crm/admin/veterinary-reporting`. It is authenticate
 
 The report deliberately excludes appointment reason, consultation notes, diagnosis, treatment and other clinical narrative. It only indicates whether a linked animal health record exists. This keeps the general administrative report focused on operations and provider performance rather than exposing clinical details.
 
-Subscription revenue totals include only paid veterinary payment records denominated in KES. Subscription state is derived from the provider approval state and subscription expiry timestamp. Provider appointment performance counts are lifetime counts; date filters apply to the appointment activity list and appointment summary.
+Subscription revenue totals include only paid veterinary payment records denominated in KES. Subscription state is derived from the provider approval state and subscription expiry timestamp. Provider appointment performance counts are lifetime counts. Date filters apply to the appointment summary and activity list; search, county and appointment-status filters apply to the activity list. Provider and subscription summary metrics are current global snapshots.
 
 ## Deferred final QA
 
