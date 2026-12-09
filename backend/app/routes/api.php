@@ -107,6 +107,8 @@ Route::prefix('v1')->group(function () {
         Route::get('veterinarians/payments/{payment}', [VeterinarianController::class, 'payment']);
         Route::get('veterinarians/directory', [VeterinaryAppointmentController::class, 'directory']);
         Route::get('veterinarians/appointments', [VeterinaryAppointmentController::class, 'mine']);
+        Route::get('veterinarians/notifications', [VeterinaryAppointmentController::class, 'notifications']);
+        Route::patch('veterinarians/notifications/{notification}/read', [VeterinaryAppointmentController::class, 'markNotificationRead']);
         Route::get('veterinarians/services', [VeterinaryConfigurationController::class, 'services']);
         Route::post('veterinarians/services', [VeterinaryConfigurationController::class, 'storeService']);
         Route::patch('veterinarians/services/{veterinaryService}', [VeterinaryConfigurationController::class, 'updateService']);
