@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\FarmNotificationResource;
 use App\Models\Animal;
 use App\Models\Farm;
 use App\Models\HealthRecord;
@@ -138,6 +139,34 @@ class VeterinaryAppointmentController extends Controller
             'data' => $appointments->getCollection()->map(fn (VeterinaryAppointment $appointment): array => $this->appointmentData($appointment))->values(),
             'meta' => ['current_page' => $appointments->currentPage(), 'last_page' => $appointments->lastPage()],
         ]);
+    }
+
+    public function notifications(Request $request)
+    {
+        $this->activeVeterinarian($request);
+        $items = \\App\\Models\\FarmNotification::query()
+            ->where('recipient_id', $request->user()->id)
+            ->where('type', 'veterinary_appointment_reminder')
+            ->latest()
+            ->paginate(30);
+
+        return FarmNotificationResource::collection($items)->response();
+    }
+
+    public function markNotificationRead(Request $request, \\App\\Models\\FarmNotification $notification): JsonResponse
+    {
+        $this->activeVeterinarian($request);
+        abort_unless(
+            (int) $notification->recipient_id === (int) $request->user()->id
+                && $notification->type === 'veterinary_appointment_reminder',
+            404,
+        );
+
+        if ($notification->read_at === null) {
+            $notification->forceFill(['read_at' => now()])->save();
+        }
+
+        return response()->json(['data' => new FarmNotificationResource($notification)]);
     }
 
     public function mine(Request $request): JsonResponse
