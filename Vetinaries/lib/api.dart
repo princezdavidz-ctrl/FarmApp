@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -119,6 +121,47 @@ class VetApi {
     String id,
     Map<String, dynamic> data,
   ) => _patch('/veterinary-appointments/$id', data);
+
+  Future<List<Map<String, dynamic>>> appointmentAttachments(String appointmentId) async {
+    final response = await _get('/veterinary-appointments/$appointmentId/attachments');
+    return _mapList(response['data']);
+  }
+
+  Future<Map<String, dynamic>> uploadAppointmentAttachment(
+    String appointmentId,
+    String filePath,
+  ) async {
+    try {
+      final form = FormData.fromMap({
+        'file': await MultipartFile.fromFile(filePath),
+        'category': 'consultation',
+      });
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/veterinary-appointments/$appointmentId/attachments',
+        data: form,
+      );
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _messageFor(error);
+    }
+  }
+
+  Future<Uint8List> attachmentBytes(
+    String appointmentId,
+    String attachmentId, {
+    bool preview = false,
+  }) async {
+    try {
+      final action = preview ? 'preview' : 'download';
+      final response = await _dio.get<List<int>>(
+        '/veterinary-appointments/$appointmentId/attachments/$attachmentId/$action',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data ?? const <int>[]);
+    } on DioException catch (error) {
+      throw _messageFor(error);
+    }
+  }
 
   Future<Map<String, dynamic>> acceptTransportRequest(String id) =>
       _post('/veterinarians/requests/$id/accept', const {});
