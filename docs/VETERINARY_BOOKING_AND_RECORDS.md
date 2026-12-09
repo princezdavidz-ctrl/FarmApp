@@ -80,6 +80,7 @@ Authenticated endpoints:
 - `GET/POST /api/v1/veterinary-appointments/{appointment}/payments`
 - `GET /api/v1/veterinary-appointment-payments/{payment}`
 - `GET /api/v1/veterinary-appointment-payments/{payment}/invoice`
+- `GET /api/v1/veterinary-appointment-payments/{payment}/events`
 - `POST /api/v1/veterinary-appointment-payments/{payment}/refund-requests`
 - `PATCH /api/v1/veterinary-appointment-payments/{payment}/refund-review`
 - `GET /api/v1/crm/admin/veterinary-payments`
