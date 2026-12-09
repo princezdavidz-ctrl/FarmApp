@@ -1341,6 +1341,41 @@ class VeterinaryAppointmentsPage extends StatefulWidget {
 }
 
 class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage> {
+  Future<void> _reviewRefund(Map<String, dynamic> payment, String decision) async {
+    final note = TextEditingController();
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(decision == 'approve' ? 'Approve refund request' : 'Decline refund request'),
+        content: TextField(
+          controller: note,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Review note'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit review')),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) { note.dispose(); return; }
+    try {
+      await widget.controller.api.reviewAppointmentRefund(
+        payment['id'].toString(), decision, note.text.trim(),
+      );
+      await widget.controller.refreshAppointments();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(decision == 'approve' ? 'Refund approved for Finance processing.' : 'Refund request declined.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      note.dispose();
+    }
+  }
+
   Future<void> _complete(Map<String, dynamic> appointment) async {
     final notes = TextEditingController();
     final diagnosis = TextEditingController();
@@ -1463,6 +1498,31 @@ class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage>
                   Text(date == null ? 'Date to be confirmed' : '${date.toLocal().toString().substring(0, 16)}', style: const TextStyle(color: _ink, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 5),
                   Text(appointment['location']?.toString() ?? 'Location not provided', style: const TextStyle(color: _muted, fontSize: 12)),
+                  if (appointment['service_price'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text('Consultation fee: ${appointment['service_currency'] ?? 'KES'} ${appointment['service_price']}', style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                    ),
+                  if (appointment['latest_payment'] is Map) ...[
+                    const SizedBox(height: 4),
+                    Builder(builder: (context) {
+                      final payment = Map<String, dynamic>.from(appointment['latest_payment'] as Map);
+                      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Payment: ${payment['status'] ?? 'pending'} · Refund: ${payment['refund_status'] ?? 'none'}', style: const TextStyle(color: _muted, fontSize: 12)),
+                        if (payment['refund_status'] == 'requested')
+                          Wrap(spacing: 8, children: [
+                            OutlinedButton(
+                              onPressed: widget.controller.busy ? null : () => _reviewRefund(payment, 'reject'),
+                              child: const Text('Decline refund'),
+                            ),
+                            FilledButton(
+                              onPressed: widget.controller.busy ? null : () => _reviewRefund(payment, 'approve'),
+                              child: const Text('Approve refund'),
+                            ),
+                          ]),
+                      ]);
+                    }),
+                  ],
                   const SizedBox(height: 7),
                   Text(appointment['reason']?.toString() ?? '', style: const TextStyle(color: _ink, height: 1.35)),
                   if (appointment['requester_name'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Contact: ${appointment['requester_name']} · ${appointment['requester_phone'] ?? ''}', style: const TextStyle(color: _muted, fontSize: 12))),
