@@ -73,7 +73,7 @@ The Laravel scheduler registers this command every 15 minutes. Production delive
 - Attachments are linked to the appointment immediately and linked to the generated animal health record when the consultation is completed and an exact farm-scoped animal name/tag match is found.
 - Preview, download, upload and deletion actions are written to a separate audit ledger with actor, action, timestamp and non-sensitive file metadata. Deletion is soft-recorded and removes the stored object after the database transaction.
 - The Veterinarian app supports document/image selection, upload, image preview and PDF saving. Farmer health records display the linked document metadata.
-- The API uses the configurable `VETERINARY_ATTACHMENTS_DISK`. The local private disk is suitable for development only; production on Render must use a persistent private disk or a private S3-compatible bucket before enabling uploads. No production storage configuration has been changed.
+- Set `VETERINARY_ATTACHMENTS_DISK=local` for development. For Render production, configure the existing S3 disk credentials and set `VETERINARY_ATTACHMENTS_DISK=s3` with a private bucket. The S3 disk is explicitly configured with private visibility. The API uses the configurable `VETERINARY_ATTACHMENTS_DISK`. The local private disk is suitable for development only; production on Render must use a persistent private disk or a private S3-compatible bucket before enabling uploads. No production storage configuration has been changed.
 
 Endpoints (authenticated):
 - `GET/POST /api/v1/veterinary-appointments/{appointment}/attachments`
