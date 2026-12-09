@@ -116,7 +116,7 @@ export function VeterinaryReportingWorkspace() {
         )}
         {(report?.appointments_meta?.last_page || 1) > 1 && <div className="vet-report-pagination"><button className="ghost-button" type="button" disabled={appointmentPage <= 1 || loading} onClick={() => setAppointmentPage((page) => page - 1)}>Previous appointments</button><span>Page {report.appointments_meta.current_page} of {report.appointments_meta.last_page}</span><button className="ghost-button" type="button" disabled={appointmentPage >= report.appointments_meta.last_page || loading} onClick={() => setAppointmentPage((page) => page + 1)}>Next appointments</button></div>}
       </section>
-      <p className="vet-report-footnote">Provider and subscription metrics are current snapshots. Appointment date filters apply to scheduled appointments. Subscription revenue includes paid KES veterinary subscription transactions only.</p>
+      <p className="vet-report-footnote">Provider and subscription metrics are current snapshots; provider performance counts are lifetime totals. Date filters apply to the appointment summary and activity table, while search, county and appointment-status filters apply to the activity table. Subscription revenue includes paid KES veterinary subscription transactions only.</p>
     </section>
   );
 }
