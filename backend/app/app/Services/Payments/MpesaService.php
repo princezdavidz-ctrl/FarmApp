@@ -14,7 +14,7 @@ use RuntimeException;
 
 class MpesaService
 {
-    public function initiate(Payment|BuyerOrderPayment|DriverPayment|SupplierPayment|VeterinaryPayment $payment): array
+    public function initiate(Payment|BuyerOrderPayment|DriverPayment|SupplierPayment|VeterinaryPayment|VeterinaryAppointmentPayment $payment): array
     {
         $environment = config('services.mpesa.environment');
         $baseUrl = $environment === 'production'
@@ -70,14 +70,14 @@ class MpesaService
                 'CallBackURL' => $this->callbackUrlWithSecret($callbackUrl, $callbackSecret),
                 'AccountReference' => match (true) {
                     $payment instanceof BuyerOrderPayment => 'BuyerOrder-'.$payment->supplier_product_order_id,
-                    $payment instanceof VeterinaryPayment => 'Vet-'.$payment->veterinarian_profile_id,
+                    $payment instanceof VeterinaryPayment => 'Vet-'.$payment->veterinarian_profile_id,\n                    $payment instanceof VeterinaryAppointmentPayment => 'VetVisit-'.$payment->veterinary_appointment_id,
                     $payment instanceof DriverPayment => 'Driver-'.$payment->driver_profile_id,
                     $payment instanceof SupplierPayment => 'Supplier-'.$payment->supplier_profile_id,
                     default => 'Farm-'.$payment->farm_id,
                 },
                 'TransactionDesc' => match (true) {
                     $payment instanceof BuyerOrderPayment => 'Agricore buyer marketplace order',
-                    $payment instanceof VeterinaryPayment => 'FarmApp veterinary subscription',
+                    $payment instanceof VeterinaryPayment => 'FarmApp veterinary subscription',\n                    $payment instanceof VeterinaryAppointmentPayment => 'Agricore veterinary consultation',
                     $payment instanceof DriverPayment => 'FarmApp driver subscription',
                     $payment instanceof SupplierPayment => 'FarmApp animal supplier subscription',
                     default => 'FarmApp subscription',
@@ -109,7 +109,7 @@ class MpesaService
         return $response;
     }
 
-    public function queryResultCode(Payment|DriverPayment|SupplierPayment|VeterinaryPayment $payment): int
+    public function queryResultCode(Payment|BuyerOrderPayment|DriverPayment|SupplierPayment|VeterinaryPayment|VeterinaryAppointmentPayment $payment): int
     {
         $environment = config('services.mpesa.environment');
         $baseUrl = $environment === 'production'
