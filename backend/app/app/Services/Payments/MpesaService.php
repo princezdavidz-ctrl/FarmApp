@@ -79,7 +79,8 @@ class MpesaService
                 },
                 'TransactionDesc' => match (true) {
                     $payment instanceof BuyerOrderPayment => 'Agricore buyer marketplace order',
-                    $payment instanceof VeterinaryPayment => 'FarmApp veterinary subscription',\n                    $payment instanceof VeterinaryAppointmentPayment => 'Agricore veterinary consultation',
+                    $payment instanceof VeterinaryPayment => 'FarmApp veterinary subscription',
+                    $payment instanceof VeterinaryAppointmentPayment => 'Agricore veterinary consultation',
                     $payment instanceof DriverPayment => 'FarmApp driver subscription',
                     $payment instanceof SupplierPayment => 'FarmApp animal supplier subscription',
                     default => 'FarmApp subscription',
