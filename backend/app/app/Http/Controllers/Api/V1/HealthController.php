@@ -18,7 +18,7 @@ class HealthController extends Controller
     {
         $this->authorizeHealthAccess($request, $farm);
 
-        $query = $farm->healthRecords()->with('animal:id,tag');
+        $query = $farm->healthRecords()->with(['animal:id,tag', 'attachments']);
 
         if ($request->filled('animal_id')) {
             $animalId = $request->query('animal_id');
@@ -56,7 +56,7 @@ class HealthController extends Controller
         $record = $farm->healthRecords()->create([
             ...$data,
             'created_by' => $request->user()->id,
-        ])->load('animal:id,tag');
+        ])->load(['animal:id,tag', 'attachments']);
 
         return response()->json(['data' => new HealthRecordResource($record)], 201);
     }
