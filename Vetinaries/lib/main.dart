@@ -1663,101 +1663,172 @@ class _VeterinaryRequestCard extends StatelessWidget {
   final VoidCallback? onComplete;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 10),
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: Color(0xFFE3EAE4)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7F0E8),
-                  borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) {
+    final animalType = request['animal_type']?.toString() ?? 'Animal';
+    final county = request['county']?.toString() ?? 'County not provided';
+    final farmName = request['farm_name']?.toString();
+    final animalName = request['animal_name']?.toString();
+    final location = request['location']?.toString() ?? 'Not provided';
+    final phone = request['requester_phone']?.toString();
+    final issue = request['issue_description']?.toString();
+    final reference = request['reference']?.toString() ??
+        request['request_number']?.toString() ??
+        request['id']?.toString();
+    final status = active ? 'ACTIVE CASE' : 'NEW REQUEST';
+    final statusColor = active
+        ? const Color(0xFF216B41)
+        : const Color(0xFF9A6427);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(19),
+        side: BorderSide(
+          color: active ? const Color(0xFFBBD9C3) : const Color(0xFFE3EAE4),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7F0E8),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.pets_outlined, color: _brand),
                 ),
-                child: const Icon(Icons.pets_outlined, color: _brand),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${request['animal_type'] ?? 'Animal'} · ${request['county'] ?? 'County not provided'}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: _ink,
-                      ),
-                    ),
-                    if (request['farm_name'] != null)
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        'Farm: ${request['farm_name']}',
+                        animalType,
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        farmName?.isNotEmpty == true ? farmName! : county,
                         style: const TextStyle(color: _muted, fontSize: 12),
                       ),
-                  ],
+                      if (reference?.isNotEmpty == true) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Request #$reference',
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text(
+                    status,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6F8F6),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                children: [
+                  if (animalName?.isNotEmpty == true)
+                    _VeterinaryDetailLine(
+                      icon: Icons.badge_outlined,
+                      text: 'Animal: $animalName',
+                    ),
+                  _VeterinaryDetailLine(
+                    icon: Icons.location_on_outlined,
+                    text: 'Farm location: $location',
+                  ),
+                  if (phone?.isNotEmpty == true)
+                    _VeterinaryDetailLine(
+                      icon: Icons.phone_outlined,
+                      text: 'Farmer contact: $phone',
+                    ),
+                ],
+              ),
+            ),
+            if (issue?.isNotEmpty == true) ...[
+              const SizedBox(height: 13),
+              const Text(
+                'REPORTED CONDITION',
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .8,
                 ),
               ),
-              if (active)
-                const Text(
-                  'ACTIVE',
-                  style: TextStyle(
-                    color: Color(0xFF216B41),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              const SizedBox(height: 5),
+              Text(
+                issue!,
+                style: const TextStyle(color: _ink, fontSize: 13, height: 1.45),
+              ),
             ],
-          ),
-          const SizedBox(height: 12),
-          if (request['animal_name']?.toString().isNotEmpty == true)
-            _VeterinaryDetailLine(
-              icon: Icons.pets_outlined,
-              text: 'Animal: ${request['animal_name']}',
-            ),
-          _VeterinaryDetailLine(
-            icon: Icons.location_on_outlined,
-            text: 'Location: ${request['location'] ?? 'Not provided'}',
-          ),
-          if (request['requester_phone'] != null)
-            _VeterinaryDetailLine(
-              icon: Icons.phone_outlined,
-              text: 'Contact: ${request['requester_phone']}',
-            ),
-          if (request['issue_description']?.toString().isNotEmpty == true) ...[
-            const SizedBox(height: 8),
-            Text(
-              request['issue_description'].toString(),
-              style: const TextStyle(color: _muted, height: 1.4),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: active
+                  ? FilledButton.icon(
+                      onPressed: onComplete,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Mark case complete'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: const Color(0xFF216B41),
+                      ),
+                    )
+                  : FilledButton.tonalIcon(
+                      onPressed: onAccept,
+                      icon: const Icon(Icons.assignment_turned_in_outlined),
+                      label: const Text('Accept veterinary case'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                    ),
             ),
           ],
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: active
-                ? FilledButton.tonalIcon(
-                    onPressed: onComplete,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Mark complete'),
-                  )
-                : FilledButton.tonalIcon(
-                    onPressed: onAccept,
-                    icon: const Icon(Icons.assignment_turned_in_outlined),
-                    label: const Text('Accept case'),
-                  ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _VeterinaryDetailLine extends StatelessWidget {
