@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Buyer;
+use App\Models\CrmAuditLog;
 use App\Models\CrmNotificationTemplate;
 use App\Models\CustomerOrder;
 use App\Models\Farm;
@@ -14,6 +15,7 @@ use App\Models\FarmOwnerProspect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class CrmAdminController extends Controller
 {
@@ -220,6 +222,12 @@ class CrmAdminController extends Controller
                 'farming_type' => $farm->farming_type,
                 'production_types' => $farm->production_types ?? [],
                 'subscription_plan' => $farm->subscription_plan,
+                'verification_status' => $farm->verification_status ?? 'pending',
+                'verification_note' => $farm->verification_note,
+                'verification_reviewed_at' => $farm->verification_reviewed_at?->toIso8601String(),
+                'account_status' => $farm->account_status ?? 'active',
+                'account_status_reason' => $farm->account_status_reason,
+                'account_status_changed_at' => $farm->account_status_changed_at?->toIso8601String(),
                 'registered_at' => $farm->created_at?->toIso8601String(),
                 'owner' => $farm->users->first() ? [
                     'id' => (string) $farm->users->first()->id,
@@ -241,6 +249,107 @@ class CrmAdminController extends Controller
                 'total' => $farms->total(),
             ],
         ]);
+    }
+
+    public function farmAuditLogs(Request $request, Farm $farm): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+
+        $logs = CrmAuditLog::query()
+            ->where('farm_id', $farm->id)
+            ->with('user:id,name,email')
+            ->latest()
+            ->limit(min(max($request->integer('per_page', 30), 1), 100))
+            ->get()
+            ->map(fn (CrmAuditLog $log): array => [
+                'id' => (string) $log->id,
+                'actor' => $log->user?->name ?? $log->user?->email ?? 'Former administrator',
+                'action' => $log->action,
+                'module' => $log->module,
+                'metadata' => $log->metadata ?? [],
+                'created_at' => $log->created_at?->toIso8601String(),
+            ]);
+
+        return response()->json(['data' => $logs]);
+    }
+
+    public function updateFarmVerification(Request $request, Farm $farm): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['pending', 'verified', 'rejected'])],
+            'note' => ['nullable', 'string', 'max:1000', 'required_if:status,rejected'],
+        ]);
+
+        DB::transaction(function () use ($request, $farm, $data): void {
+            $previous = $farm->verification_status ?? 'pending';
+            $farm->forceFill([
+                'verification_status' => $data['status'],
+                'verification_note' => $data['note'] ?? null,
+                'verification_reviewed_at' => now(),
+                'verification_reviewed_by' => $request->user()->id,
+            ])->save();
+
+            CrmAuditLog::create([
+                'farm_id' => $farm->id,
+                'user_id' => $request->user()->id,
+                'action' => 'Farm verification status changed',
+                'module' => 'farm_verification',
+                'metadata' => [
+                    'from' => $previous,
+                    'to' => $data['status'],
+                    'note' => $data['note'] ?? null,
+                ],
+            ]);
+        });
+
+        return response()->json(['data' => $this->farmControlData($farm->fresh())]);
+    }
+
+    public function updateFarmAccountStatus(Request $request, Farm $farm): JsonResponse
+    {
+        $this->authorizeGlobal($request);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['active', 'suspended', 'restricted'])],
+            'reason' => ['nullable', 'string', 'max:1000', 'required_if:status,suspended,restricted'],
+        ]);
+
+        DB::transaction(function () use ($request, $farm, $data): void {
+            $previous = $farm->account_status ?? 'active';
+            $farm->forceFill([
+                'account_status' => $data['status'],
+                'account_status_reason' => $data['reason'] ?? null,
+                'account_status_changed_at' => now(),
+                'account_status_changed_by' => $request->user()->id,
+            ])->save();
+
+            CrmAuditLog::create([
+                'farm_id' => $farm->id,
+                'user_id' => $request->user()->id,
+                'action' => 'Farm account status changed',
+                'module' => 'farm_account',
+                'metadata' => [
+                    'from' => $previous,
+                    'to' => $data['status'],
+                    'reason' => $data['reason'] ?? null,
+                ],
+            ]);
+        });
+
+        return response()->json(['data' => $this->farmControlData($farm->fresh())]);
+    }
+
+    private function farmControlData(Farm $farm): array
+    {
+        return [
+            'id' => (string) $farm->id,
+            'verification_status' => $farm->verification_status,
+            'verification_note' => $farm->verification_note,
+            'verification_reviewed_at' => $farm->verification_reviewed_at?->toIso8601String(),
+            'account_status' => $farm->account_status,
+            'account_status_reason' => $farm->account_status_reason,
+            'account_status_changed_at' => $farm->account_status_changed_at?->toIso8601String(),
+        ];
     }
 
     public function prospects(Request $request): JsonResponse

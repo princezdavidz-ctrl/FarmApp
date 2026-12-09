@@ -217,6 +217,9 @@ Route::prefix('v1')->group(function () {
         Route::get('crm/admin/subscriptions', [CrmAdminController::class, 'subscriptions']);
         Route::get('crm/admin/farms', [CrmAdminController::class, 'farms']);
         Route::get('crm/admin/farm-directory', [CrmAdminController::class, 'farmDirectory']);
+        Route::patch('crm/admin/farms/{farm}/verification', [CrmAdminController::class, 'updateFarmVerification']);
+        Route::patch('crm/admin/farms/{farm}/account-status', [CrmAdminController::class, 'updateFarmAccountStatus']);
+        Route::get('crm/admin/farms/{farm}/audit-logs', [CrmAdminController::class, 'farmAuditLogs']);
         Route::get('crm/veterinary-applications', [VeterinarianController::class, 'reviewQueue']);
         Route::patch('crm/veterinary-applications/{veterinarianProfile}', [VeterinarianController::class, 'review']);
         Route::get('crm/veterinary-subscription-plans', [VeterinarianController::class, 'crmPlans']);
