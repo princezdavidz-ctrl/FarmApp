@@ -21,6 +21,7 @@ abstract final class DioClient {
         baseUrl: ApiConfig.baseUrl,
         connectTimeout: ApiConfig.connectTimeout,
         receiveTimeout: ApiConfig.receiveTimeout,
+        sendTimeout: ApiConfig.sendTimeout,
         contentType: 'application/json',
       ),
     );
