@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VeterinaryAppointment extends Model
 {
@@ -51,5 +52,10 @@ class VeterinaryAppointment extends Model
     public function medicalRecord(): HasOne
     {
         return $this->hasOne(HealthRecord::class, 'veterinary_appointment_id');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(VeterinaryAppointmentAttachment::class, 'veterinary_appointment_id');
     }
 }
