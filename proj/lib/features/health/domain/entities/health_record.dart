@@ -13,6 +13,7 @@ class HealthRecord {
   final DateTime? nextCheckupDate;
   final String? notes;
   final List<String> attachmentUrls;
+  final List<Map<String, dynamic>> attachments;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -31,6 +32,7 @@ class HealthRecord {
     this.nextCheckupDate,
     this.notes,
     required this.attachmentUrls,
+    this.attachments = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -80,7 +82,7 @@ class HealthRecord {
     'visit_date': visitDate.toIso8601String(),
     'next_checkup_date': nextCheckupDate?.toIso8601String(),
     'notes': notes,
-    'attachment_urls': attachmentUrls,
+    'attachment_urls': attachmentUrls,\n    'attachments': attachments,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
   };
