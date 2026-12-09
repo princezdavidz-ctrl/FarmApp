@@ -1264,8 +1264,10 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
+        onDestinationSelected: (index) {
+          setState(() => _selectedIndex = index);
+          if (index == 4) unawaited(widget.controller.refreshVeterinaryConfiguration());
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
@@ -2050,6 +2052,205 @@ class _VeterinaryDetailLine extends StatelessWidget {
             style: const TextStyle(color: _muted, fontSize: 12),
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class VeterinaryConfigurationPage extends StatefulWidget {
+  const VeterinaryConfigurationPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  State<VeterinaryConfigurationPage> createState() => _VeterinaryConfigurationPageState();
+}
+
+class _VeterinaryConfigurationPageState extends State<VeterinaryConfigurationPage> {
+  static const _dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  late List<Map<String, dynamic>> _days;
+
+  @override
+  void initState() {
+    super.initState();
+    _days = widget.controller.weeklyAvailability.map((day) => Map<String, dynamic>.from(day)).toList();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    await widget.controller.refreshVeterinaryConfiguration();
+    if (mounted) setState(() => _days = widget.controller.weeklyAvailability.map((day) => Map<String, dynamic>.from(day)).toList());
+  }
+
+  Future<void> _editService([Map<String, dynamic>? service]) async {
+    final name = TextEditingController(text: service?['name']?.toString() ?? '');
+    final description = TextEditingController(text: service?['description']?.toString() ?? '');
+    final price = TextEditingController(text: service?['price']?.toString() ?? '');
+    final duration = TextEditingController(text: service?['duration_minutes']?.toString() ?? '60');
+    final formKey = GlobalKey<FormState>();
+    bool active = service?['active'] == true;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(service == null ? 'Add veterinary service' : 'Edit veterinary service'),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Service name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a service name' : null),
+                  TextFormField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'Description (optional)')),
+                  TextFormField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (KES)'), validator: (v) => (double.tryParse(v ?? '') == null || double.parse(v!) < 0) ? 'Enter a valid price' : null),
+                  TextFormField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Duration (minutes)'), validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n < 15 || n > 480 ? 'Use 15–480 minutes' : null; }),
+                  if (service != null) SwitchListTile(title: const Text('Service active'), value: active, onChanged: (value) => setDialogState(() => active = value)),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true); }, child: const Text('Save service')),
+          ],
+        ),
+      ),
+    );
+    if (result == true) {
+      await widget.controller.saveVeterinaryService({
+        'name': name.text.trim(),
+        'description': description.text.trim(),
+        'price': double.parse(price.text.trim()),
+        'duration_minutes': int.parse(duration.text.trim()),
+        if (service != null) 'active': active,
+      }, id: service?['id']?.toString());
+    }
+    name.dispose(); description.dispose(); price.dispose(); duration.dispose();
+  }
+
+  Future<void> _pickTime(int index, String field) async {
+    final current = TimeOfDay(
+      hour: int.tryParse((_days[index][field] ?? '09:00').toString().split(':')[0]) ?? 9,
+      minute: int.tryParse((_days[index][field] ?? '09:00').toString().split(':')[1]) ?? 0,
+    );
+    final picked = await showTimePicker(context: context, initialTime: current);
+    if (picked != null) {
+      setState(() => _days[index][field] = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+    }
+  }
+
+  Future<void> _blockDate() async {
+    final date = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: DateTime.now(),
+    );
+    if (date == null) return;
+    final reason = TextEditingController();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block a date'),
+        content: TextField(controller: reason, decoration: const InputDecoration(labelText: 'Reason (optional)'), maxLength: 255),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Block date')),
+        ],
+      ),
+    );
+    if (save == true) {
+      final dateValue = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      await widget.controller.addAvailabilityException({
+        'exception_date': dateValue,
+        'available': false,
+        if (reason.text.trim().isNotEmpty) 'reason': reason.text.trim(),
+      });
+    }
+    reason.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Services & availability',
+    subtitle: 'Set your veterinary services, consultation prices and working calendar.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          const Expanded(child: Text('Service catalogue', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+          FilledButton.icon(onPressed: widget.controller.busy ? null : () => _editService(), icon: const Icon(Icons.add, size: 18), label: const Text('Add service')),
+        ]),
+        if (widget.controller.configurationError != null)
+          Container(width: double.infinity, padding: const EdgeInsets.all(12), margin: const EdgeInsets.only(top: 10), decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)), child: const Text('Could not load your service settings. Refresh to try again.', style: TextStyle(color: Color(0xFF9A5B12)))),
+        if (widget.controller.veterinaryServices.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('No services listed yet. Add the services farmers can book.', style: TextStyle(color: _muted, fontSize: 13)))
+        else
+          ...widget.controller.veterinaryServices.map((service) => Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE3EAE4))),
+            child: Row(children: [
+              const CircleAvatar(backgroundColor: Color(0xFFEAF3EC), child: Icon(Icons.medical_services_outlined, color: _brand)),
+              const SizedBox(width: 10),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(service['name']?.toString() ?? 'Service', style: const TextStyle(color: _ink, fontWeight: FontWeight.w800)),
+                Text('KES ${service['price']} · ${service['duration_minutes']} minutes · ${service['active'] == true ? 'Active' : 'Hidden'}', style: const TextStyle(color: _muted, fontSize: 12)),
+                if ((service['description'] ?? '').toString().isNotEmpty) Text(service['description'].toString(), style: const TextStyle(color: _muted, fontSize: 12)),
+              ])),
+              IconButton(tooltip: 'Edit service', onPressed: widget.controller.busy ? null : () => _editService(service), icon: const Icon(Icons.edit_outlined)),
+            ]),
+          )),
+        const SizedBox(height: 24),
+        const Text('Weekly working hours', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('Choose the days and hours when farmers can book appointments.', style: TextStyle(color: _muted, fontSize: 12)),
+        ...List.generate(7, (index) {
+          final day = _days[index];
+          final enabled = day['enabled'] == true;
+          return Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3EAE4))),
+            child: Column(children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(_dayNames[index], style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                subtitle: Text(enabled ? '${day['start_time']} – ${day['end_time']}' : 'Closed'),
+                value: enabled,
+                onChanged: (value) => setState(() => day['enabled'] = value),
+              ),
+              if (enabled) Row(children: [
+                Expanded(child: OutlinedButton.icon(onPressed: () => _pickTime(index, 'start_time'), icon: const Icon(Icons.access_time, size: 16), label: Text('From ${day['start_time']}'))),
+                const SizedBox(width: 8),
+                Expanded(child: OutlinedButton.icon(onPressed: () => _pickTime(index, 'end_time'), icon: const Icon(Icons.access_time, size: 16), label: Text('Until ${day['end_time']}'))),
+              ]),
+            ]),
+          );
+        }),
+        const SizedBox(height: 12),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: widget.controller.busy ? null : () => widget.controller.saveWeeklyAvailability(_days),
+          icon: const Icon(Icons.save_outlined),
+          label: const Text('Save weekly hours'),
+        )),
+        const SizedBox(height: 24),
+        Row(children: [
+          const Expanded(child: Text('Blocked dates & holidays', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+          IconButton(tooltip: 'Block a date', onPressed: widget.controller.busy ? null : _blockDate, icon: const Icon(Icons.event_busy_outlined)),
+        ]),
+        const Text('Blocked dates override your normal weekly schedule.', style: TextStyle(color: _muted, fontSize: 12)),
+        if (widget.controller.availabilityExceptions.isEmpty)
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('No special dates configured.', style: TextStyle(color: _muted, fontSize: 13)))
+        else
+          ...widget.controller.availabilityExceptions.map((item) => ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event_busy_outlined, color: _brand),
+            title: Text(item['exception_date']?.toString() ?? ''),
+            subtitle: Text(item['reason']?.toString().isNotEmpty == true ? item['reason'].toString() : 'Unavailable'),
+            trailing: IconButton(tooltip: 'Remove blocked date', onPressed: widget.controller.busy ? null : () => widget.controller.removeAvailabilityException(item['id'].toString()), icon: const Icon(Icons.delete_outline)),
+          )),
       ],
     ),
   );
