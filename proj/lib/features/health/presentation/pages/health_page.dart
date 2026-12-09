@@ -16,7 +16,7 @@ import '../widgets/treatment_records_section.dart';
 import '../widgets/veterinary_visits_section.dart';
 import '../widgets/health_analytics_section.dart';
 import '../widgets/add_health_record_page.dart';
-import '../widgets/veterinary_requests_tab.dart';
+import '../widgets/veterinary_care_tab.dart';
 import '../../../../shared/widgets/farm_app_mark.dart';
 
 class HealthPage extends ConsumerStatefulWidget {
@@ -106,11 +106,11 @@ class _HealthPageState extends ConsumerState<HealthPage>
           _buildRecordsTab(context, ref, canManageRecords),
           // Analytics Tab
           _buildAnalyticsTab(context, ref),
-          VeterinaryRequestsTab(
+          VeterinaryCareTab(
             dio: ref.watch(dioProvider),
             farmId: ref.watch(authProvider).valueOrNull?.selectedFarm?.id,
             county: ref.watch(authProvider).valueOrNull?.selectedFarm?.location,
-            canRequest: canManageRecords,
+            canBook: canManageRecords,
           ),
         ],
       ),
