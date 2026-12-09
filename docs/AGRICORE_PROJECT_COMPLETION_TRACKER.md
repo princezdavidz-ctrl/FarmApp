@@ -71,7 +71,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
-| Veterinary application | 2–4 working days | Partially implemented |
+| Veterinary application | 1–2 working days | Partially implemented |
 | Farmer application | 3–5 working days | Partially implemented |
 | Agricore CRM | 3–5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
@@ -80,7 +80,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for shared components and overlap:
-- Remaining implementation: approximately **4.5–7.5 weeks**.
+- Remaining implementation: approximately **4.3–7.3 weeks**.
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **1–2 additional weeks**.
 - Overall remaining target: approximately **5.5–9.5 weeks**.
 
@@ -163,9 +163,10 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 - [x] Service catalogue and KES price/duration cards in Farmer health workspace.
 - [x] Date selection with live available-slot lookup and server-side booking submission.
 - [x] Farm appointment history, status visibility and cancellation for eligible future bookings.
-- [ ] Longitudinal animal medical records linked to completed veterinary visits.
+- [x] Completed veterinary consultations create idempotently linked animal treatment records when the registered animal name/tag matches a record in the same farm.
+- [x] Animal-specific health-history filtering through the existing health-record API.
 - [ ] Appointment reminders and CRM veterinary reporting.
-- [ ] Animal medical records and visit history.
+- [ ] Medical attachment upload/storage and document preview.
 - [ ] Payments, communications, notifications and reporting.
 
 ### Farmer
@@ -210,8 +211,9 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side di
 
 ## Update log — 2026-12-09
 - Added Farmer-side veterinarian discovery, county/specialization filters, service/price display, available-slot selection, appointment booking/history/cancellation; retained the existing urgent veterinary-request workflow.
+- Linked completed veterinarian appointments to the existing animal health-record system using farm-scoped exact animal name/tag matching and a unique appointment reference to prevent duplicate records; added animal-specific history filtering.
 - Added veterinarian service catalogue, KES prices, service durations, weekly working hours, date exceptions and available-slot calculation; booking now revalidates availability and snapshots the selected service terms.
-- Reduced veterinary workstream allowance by a further approximately 1 working day. Overall remaining implementation estimate: approximately 4.1–7.1 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
+- Reduced veterinary workstream allowance by approximately 1–2 working days after adding longitudinal medical-history integration. Overall remaining implementation estimate: approximately 4.3–7.3 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Added veterinarian directory, farm appointment booking, provider-side appointment management and structured consultation record capture.
 - Reduced the veterinary workstream estimate by approximately one working day; remaining overall implementation allowance is approximately 4.3–7.3 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
