@@ -10,6 +10,7 @@ class VeterinaryAppointment extends Model
     protected $fillable = [
         'farm_id', 'requester_user_id', 'veterinarian_profile_id', 'animal_type',
         'animal_name', 'service_type', 'reason', 'location', 'scheduled_at',
+        'veterinary_service_id', 'service_name_snapshot', 'service_price_snapshot', 'service_currency_snapshot', 'duration_minutes',
         'status', 'consultation_notes', 'diagnosis', 'treatment', 'follow_up_at',
         'reviewed_by', 'reviewed_at', 'completed_at',
     ];
@@ -21,6 +22,8 @@ class VeterinaryAppointment extends Model
             'follow_up_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'completed_at' => 'datetime',
+            'service_price_snapshot' => 'decimal:2',
+            'duration_minutes' => 'integer',
         ];
     }
 
