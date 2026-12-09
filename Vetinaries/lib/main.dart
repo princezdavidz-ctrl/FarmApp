@@ -1225,6 +1225,164 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
   }
 }
 
+class VeterinaryAppointmentsPage extends StatefulWidget {
+  const VeterinaryAppointmentsPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  State<VeterinaryAppointmentsPage> createState() => _VeterinaryAppointmentsPageState();
+}
+
+class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage> {
+  Future<void> _complete(Map<String, dynamic> appointment) async {
+    final notes = TextEditingController();
+    final diagnosis = TextEditingController();
+    final treatment = TextEditingController();
+    final followUp = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Complete consultation'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Consultation notes'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+                const SizedBox(height: 10),
+                TextFormField(controller: diagnosis, maxLines: 2, decoration: const InputDecoration(labelText: 'Diagnosis'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+                const SizedBox(height: 10),
+                TextFormField(controller: treatment, maxLines: 2, decoration: const InputDecoration(labelText: 'Treatment / advice')),
+                const SizedBox(height: 10),
+                TextFormField(controller: followUp, decoration: const InputDecoration(labelText: 'Follow-up date (optional)', hintText: 'YYYY-MM-DD')),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () { if (formKey.currentState!.validate()) Navigator.pop(context, true); }, child: const Text('Save clinical record')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      String? followUpAt;
+      if (followUp.text.trim().isNotEmpty) {
+        final parsed = DateTime.tryParse(followUp.text.trim());
+        if (parsed == null || !parsed.isAfter(DateTime.now())) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a valid future follow-up date as YYYY-MM-DD.')));
+          return;
+        }
+        followUpAt = parsed.toIso8601String();
+      }
+      await widget.controller.updateAppointment(appointment['id'].toString(), {
+        'status': 'completed',
+        'consultation_notes': notes.text.trim(),
+        'diagnosis': diagnosis.text.trim(),
+        if (treatment.text.trim().isNotEmpty) 'treatment': treatment.text.trim(),
+        if (followUpAt != null) 'follow_up_at': followUpAt,
+      });
+    }
+    notes.dispose();
+    diagnosis.dispose();
+    treatment.dispose();
+    followUp.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Appointments',
+    subtitle: 'Manage bookings and maintain a clinical consultation record.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Text('Upcoming appointments', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+            IconButton(
+              tooltip: 'Refresh appointments',
+              onPressed: widget.controller.refreshAppointments,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        if (widget.controller.appointmentRefreshError != null)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(12)),
+            child: const Text('Could not refresh appointments. Please try again.', style: TextStyle(color: Color(0xFF9A5B12))),
+          ),
+        if (widget.controller.appointments.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
+            child: const Column(
+              children: [
+                Icon(Icons.event_available_outlined, size: 34, color: Color(0xFF8A9A90)),
+                SizedBox(height: 10),
+                Text('No appointments scheduled', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                SizedBox(height: 5),
+                Text('New farm bookings will appear here.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+              ],
+            ),
+          )
+        else
+          ...widget.controller.appointments.map((appointment) {
+            final status = appointment['status']?.toString() ?? 'pending';
+            final date = DateTime.tryParse(appointment['scheduled_at']?.toString() ?? '');
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(appointment['service_type']?.toString() ?? 'Veterinary consultation', style: const TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 16))),
+                      Text(status.replaceAll('_', ' ').toUpperCase(), style: TextStyle(color: status == 'confirmed' ? _brand : _muted, fontSize: 10, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('${appointment['farm_name'] ?? 'Farm'} · ${appointment['animal_type'] ?? 'Animal'}${appointment['animal_name'] == null ? '' : ' · ${appointment['animal_name']}'}', style: const TextStyle(color: _muted, fontSize: 13)),
+                  const SizedBox(height: 5),
+                  Text(date == null ? 'Date to be confirmed' : '${date.toLocal().toString().substring(0, 16)}', style: const TextStyle(color: _ink, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 5),
+                  Text(appointment['location']?.toString() ?? 'Location not provided', style: const TextStyle(color: _muted, fontSize: 12)),
+                  const SizedBox(height: 7),
+                  Text(appointment['reason']?.toString() ?? '', style: const TextStyle(color: _ink, height: 1.35)),
+                  if (appointment['requester_name'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Contact: ${appointment['requester_name']} · ${appointment['requester_phone'] ?? ''}', style: const TextStyle(color: _muted, fontSize: 12))),
+                  if (status == 'pending') ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: OutlinedButton(onPressed: widget.controller.busy ? null : () => widget.controller.updateAppointment(appointment['id'].toString(), {'status': 'declined'}), child: const Text('Decline'))),
+                        const SizedBox(width: 8),
+                        Expanded(child: FilledButton(onPressed: widget.controller.busy ? null : () => widget.controller.updateAppointment(appointment['id'].toString(), {'status': 'confirmed'}), child: const Text('Confirm booking'))),
+                      ],
+                    ),
+                  ],
+                  if (status == 'confirmed') ...[
+                    const SizedBox(height: 12),
+                    SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: widget.controller.busy ? null : () => _complete(appointment), icon: const Icon(Icons.note_add_outlined), label: const Text('Complete & save clinical record'))),
+                  ],
+                ],
+              ),
+            );
+          }),
+      ],
+    ),
+  );
+}
+
 class VeterinaryRequestsPage extends StatelessWidget {
   const VeterinaryRequestsPage({required this.controller, super.key});
 
