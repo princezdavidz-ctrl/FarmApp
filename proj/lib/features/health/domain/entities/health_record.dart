@@ -38,6 +38,7 @@ class HealthRecord {
   });
 
   factory HealthRecord.fromJson(Map<String, dynamic> json) {
+    final rawAttachments = json['attachments'];
     return HealthRecord(
       id: json['id']?.toString() ?? '',
       farmId: json['farm_id']?.toString() ?? '',
@@ -59,6 +60,16 @@ class HealthRecord {
       attachmentUrls: List<String>.from(
         (json['attachment_urls'] as List<dynamic>?) ?? [],
       ),
+      attachments: rawAttachments is List
+          ? rawAttachments
+                .whereType<Map>()
+                .map(
+                  (item) => item.map(
+                    (key, value) => MapEntry(key.toString(), value),
+                  ),
+                )
+                .toList()
+          : const [],
       createdAt:
           DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
@@ -82,7 +93,8 @@ class HealthRecord {
     'visit_date': visitDate.toIso8601String(),
     'next_checkup_date': nextCheckupDate?.toIso8601String(),
     'notes': notes,
-    'attachment_urls': attachmentUrls,\n    'attachments': attachments,
+    'attachment_urls': attachmentUrls,
+    'attachments': attachments,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
   };
