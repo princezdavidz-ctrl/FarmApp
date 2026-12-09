@@ -81,6 +81,33 @@ class VetApi {
   Future<Map<String, dynamic>> appointments() =>
       _get('/veterinarians/appointments');
 
+  Future<List<Map<String, dynamic>>> services() async =>
+      _mapList((await _get('/veterinarians/services'))['data']);
+
+  Future<Map<String, dynamic>> createService(Map<String, dynamic> data) =>
+      _post('/veterinarians/services', data);
+
+  Future<Map<String, dynamic>> updateService(String id, Map<String, dynamic> data) =>
+      _patch('/veterinarians/services/$id', data);
+
+  Future<List<Map<String, dynamic>>> availability() async =>
+      _mapList((await _get('/veterinarians/availability'))['data']);
+
+  Future<Map<String, dynamic>> saveAvailability(List<Map<String, dynamic>> days) =>
+      _put('/veterinarians/availability', {'days': days});
+
+  Future<List<Map<String, dynamic>>> availabilityExceptions() async =>
+      _mapList((await _get('/veterinarians/availability/exceptions'))['data']);
+
+  Future<Map<String, dynamic>> addAvailabilityException(Map<String, dynamic> data) =>
+      _post('/veterinarians/availability/exceptions', data);
+
+  Future<Map<String, dynamic>> deleteAvailabilityException(String id) =>
+      _delete('/veterinarians/availability/exceptions/$id');
+
+  Future<Map<String, dynamic>> availableSlots(String veterinarianId, String date, String serviceId) =>
+      _get('/veterinarians/$veterinarianId/available-slots?date=$date&service_id=$serviceId');
+
   Future<Map<String, dynamic>> updateAppointment(
     String id,
     Map<String, dynamic> data,
@@ -117,6 +144,27 @@ class VetApi {
   ) async {
     try {
       final response = await _dio.patch<Map<String, dynamic>>(path, data: data);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _messageFor(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path,
+    Map<String, dynamic> data,
+  ) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(path, data: data);
+      return response.data ?? <String, dynamic>{};
+    } on DioException catch (error) {
+      throw _messageFor(error);
+    }
+  }
+
+  Future<Map<String, dynamic>> _delete(String path) async {
+    try {
+      final response = await _dio.delete<Map<String, dynamic>>(path);
       return response.data ?? <String, dynamic>{};
     } on DioException catch (error) {
       throw _messageFor(error);
