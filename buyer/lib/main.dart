@@ -3605,6 +3605,17 @@ class _DeliveryCard extends StatelessWidget {
                           context,
                         ).textTheme.bodySmall?.copyWith(color: Colors.black54),
                       ),
+                      if (delivery.id.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Request #${delivery.id}',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Colors.black45,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -3688,6 +3699,19 @@ class _DeliveryCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (delivery.pricePerPig != null) ...[
+              const SizedBox(height: 9),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'Livestock subtotal · ${delivery.currency ?? ''} ${(delivery.pricePerPig! * delivery.quantity).toStringAsFixed(0)}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: _brand,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
             if (delivery.hasTransport) ...[
               const SizedBox(height: 16),
               Row(
