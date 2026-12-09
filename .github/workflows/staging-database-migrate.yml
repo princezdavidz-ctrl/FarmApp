@@ -1,0 +1,68 @@
+name: FarmApp staging database migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: farmapp-staging-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate-staging:
+    name: Apply Laravel migrations to Neon staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://console.neon.tech/app/projects/square-leaf-23677368/branches/br-royal-hill-bhj7oh3x
+    env:
+      APP_ENV: staging
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_URL: ${{ secrets.FARMAPP_STAGING_DB_URL }}
+      DB_SSLMODE: require
+      CACHE_STORE: file
+      SESSION_DRIVER: file
+      QUEUE_CONNECTION: database
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4 with PostgreSQL support
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_pgsql, pgsql, xml, curl, fileinfo
+          coverage: none
+
+      - name: Verify staging database secret is configured
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Add FARMAPP_STAGING_DB_URL as a secret in the GitHub staging environment."
+            exit 1
+          fi
+
+      - name: Install Laravel dependencies
+        working-directory: backend/app
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare isolated Laravel environment
+        working-directory: backend/app
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Apply migrations to staging only
+        working-directory: backend/app
+        run: php artisan migrate --force
+
+      - name: Verify migration state and API route registration
+        working-directory: backend/app
+        run: |
+          php artisan migrate:status
+          php artisan route:list --path=api/v1 --except-vendor
