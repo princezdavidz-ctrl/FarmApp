@@ -52,11 +52,14 @@ Booking now requires a service belonging to the selected veterinarian. The backe
 
 The Veterinary app now has a Services & hours workspace to create/edit services, set weekly opening hours, and block dates with an optional reason. The app API client also exposes the provider's available-slot endpoint for future Farmer-side booking integration.
 
+### Longitudinal animal medical history
+
+When a veterinarian completes an appointment, the backend attempts to match the booking's registered animal name/tag against an animal belonging to the same farm. When an exact match is found, it creates a linked health_records treatment entry containing the diagnosis, treatment, veterinarian, visit date, reason/consultation notes and follow-up date. A unique veterinary_appointment_id makes this synchronization idempotent if the completion operation is retried.
+
+The Farmer booking form asks for the exact registered animal name or tag to support this link. A booking with no matching animal remains in the appointment history and does not create a misleading animal record. Farm health-record retrieval supports the animal_id query filter for an individual animal's longitudinal history. Linked records also remain visible in the existing general health records, animal reports and health analytics flows.
+
 ## Not yet implemented
-- Farmer-side booking UI and provider selection flow.
-- Farmer-side display of the configured service catalogue and price before booking.
-- Farmer-side service selection and live slot picker UI (provider-side availability and slot API are implemented).
-- Full longitudinal animal medical record, attachments and visit history.
+- Medical attachment upload/storage and document preview for consultation records.
 - Appointment-specific consultation payments, refunds and invoice handling.
 - Reminder notifications to both farmer and veterinarian.
 - CRM provider management and appointment reporting.
@@ -68,4 +71,4 @@ The Veterinary app now has a Services & hours workspace to create/edit services,
 - Verify booking cancellation and all status transitions.
 - Verify clinical notes and diagnosis are persisted and visible only to authorized parties.
 - Verify Flutter app build, appointment refresh, empty/error states and clinical form validation.
-- End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → farm medical history.
+- End-to-end test Farmer booking → Veterinarian confirmation → consultation completion → linked animal medical history, including exact name/tag match, no-match behavior and duplicate completion protection.
