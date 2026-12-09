@@ -127,7 +127,8 @@ class MpesaPaymentController extends Controller
         $checkoutId = $callback['CheckoutRequestID'] ?? null;
         $payment = $checkoutId
             ? (Payment::where('checkout_request_id', $checkoutId)->first()
-                ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()\n                ?? VeterinaryAppointmentPayment::where('checkout_request_id', $checkoutId)->first()
+                ?? VeterinaryPayment::where('checkout_request_id', $checkoutId)->first()
+                ?? VeterinaryAppointmentPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? DriverPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? BuyerOrderPayment::where('checkout_request_id', $checkoutId)->first()
                 ?? SupplierPayment::where('checkout_request_id', $checkoutId)->first())
