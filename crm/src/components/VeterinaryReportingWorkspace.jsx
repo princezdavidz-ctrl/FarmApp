@@ -20,6 +20,8 @@ export function VeterinaryReportingWorkspace() {
   const [filters, setFilters] = useState(initialFilters);
   const [appliedFilters, setAppliedFilters] = useState(initialFilters);
   const [report, setReport] = useState(null);
+  const [providerPage, setProviderPage] = useState(1);
+  const [appointmentPage, setAppointmentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -30,14 +32,14 @@ export function VeterinaryReportingWorkspace() {
       const params = Object.fromEntries(
         Object.entries(appliedFilters).filter(([, value]) => value !== "" && value !== "all"),
       );
-      const response = await api.get("/crm/admin/veterinary-reporting", { params: { ...params, per_page: 50 } });
+      const response = await api.get("/crm/admin/veterinary-reporting", { params: { ...params, per_page: 50, provider_page: providerPage, appointment_page: appointmentPage } });
       setReport(response.data?.data || null);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to load veterinary reporting.");
     } finally {
       setLoading(false);
     }
-  }, [appliedFilters]);
+  }, [appliedFilters, providerPage, appointmentPage]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -65,7 +67,7 @@ export function VeterinaryReportingWorkspace() {
         <article><span>Subscription revenue</span><strong>{money(summary.subscription_revenue_kes)}</strong><small>Verified paid veterinary subscriptions</small></article>
       </div>
 
-      <form className="vet-report-filters" onSubmit={(event) => { event.preventDefault(); setAppliedFilters(filters); }}>
+      <form className="vet-report-filters" onSubmit={(event) => { event.preventDefault(); setProviderPage(1); setAppointmentPage(1); setAppliedFilters(filters); }}>
         <label className="vet-report-search">Search provider, clinic, farm or requester<input value={filters.search} onChange={(event) => update("search", event.target.value)} placeholder="Name, clinic, phone or farm" /></label>
         <label>County<select value={filters.county} onChange={(event) => update("county", event.target.value)}><option value="">All counties</option>{(report?.counties || []).map((county) => <option key={county} value={county}>{county}</option>)}</select></label>
         <label>Provider approval<select value={filters.provider_status} onChange={(event) => update("provider_status", event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
@@ -73,7 +75,7 @@ export function VeterinaryReportingWorkspace() {
         <label>Appointment status<select value={filters.appointment_status} onChange={(event) => update("appointment_status", event.target.value)}><option value="all">All appointments</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></label>
         <label>Scheduled from<input type="date" value={filters.from} onChange={(event) => update("from", event.target.value)} /></label>
         <label>Scheduled to<input type="date" value={filters.to} onChange={(event) => update("to", event.target.value)} min={filters.from || undefined} /></label>
-        <div className="vet-report-filter-actions"><button className="primary-button" type="submit">Apply filters</button><button className="ghost-button" type="button" onClick={() => { setFilters(initialFilters); setAppliedFilters(initialFilters); }}>Clear</button></div>
+        <div className="vet-report-filter-actions"><button className="primary-button" type="submit">Apply filters</button><button className="ghost-button" type="button" onClick={() => { setFilters(initialFilters); setProviderPage(1); setAppointmentPage(1); setAppliedFilters(initialFilters); }}>Clear</button></div>
       </form>
 
       <section className="vet-report-panel">
