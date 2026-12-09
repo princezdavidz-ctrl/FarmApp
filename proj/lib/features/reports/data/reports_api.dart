@@ -16,10 +16,12 @@ class ReportsApi {
     dateRange, // 'today', 'week', 'month', 'year', or ISO date range
     DateTime? startDate,
     DateTime? endDate,
+    String currency = 'KES',
   }) async {
     try {
       final params = <String, dynamic>{
         'dateRange': dateRange,
+        'currency': currency.toUpperCase(),
         if (startDate != null) 'startDate': startDate.toIso8601String(),
         if (endDate != null) 'endDate': endDate.toIso8601String(),
       };
