@@ -1464,9 +1464,43 @@ class SupplierOrdersPage extends StatelessWidget {
                         ],
                       ),
                       const Text('Stock is deducted only after acceptance.', style: TextStyle(fontSize: 11, color: _muted)),
-                    ] else if (status == 'accepted') ...[
+                    ] else if (['accepted', 'preparing', 'ready_for_pickup'].contains(status)) ...[
                       const SizedBox(height: 12),
-                      if (transport == null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F5F0),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          switch (status) {
+                            'accepted' => 'Stock reserved. Start preparing and packing this order.',
+                            'preparing' => 'Preparation in progress. Mark the order ready when packing is complete.',
+                            _ => 'Packed and ready for driver collection.',
+                          },
+                          style: const TextStyle(color: _brand, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (status == 'accepted')
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: controller.busy ? null : () => _update(context, order, 'preparing'),
+                            icon: const Icon(Icons.inventory_2_outlined),
+                            label: const Text('Start preparation'),
+                          ),
+                        ),
+                      if (status == 'preparing')
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: controller.busy ? null : () => _update(context, order, 'ready_for_pickup'),
+                            icon: const Icon(Icons.check_circle_outline),
+                            label: const Text('Packed & ready for pickup'),
+                          ),
+                        ),
+                      if (status == 'ready_for_pickup' && transport == null)
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
@@ -1475,12 +1509,13 @@ class SupplierOrdersPage extends StatelessWidget {
                             label: const Text('Arrange driver delivery'),
                           ),
                         ),
+                      if (transport == null) ...[
                         const SizedBox(height: 8),
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton(
                             onPressed: controller.busy ? null : () => _update(context, order, 'cancelled'),
-                            child: const Text('Cancel & restock'),
+                            child: const Text('Cancel order & restock'),
                           ),
                         ),
                       ] else ...[
@@ -1502,9 +1537,19 @@ class SupplierOrdersPage extends StatelessWidget {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Expanded(child: OutlinedButton(onPressed: controller.busy || transport['status'] != 'cancelled' ? null : () => _update(context, order, 'cancelled'), child: const Text('Cancel & restock'))),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: controller.busy || transport['status'] != 'cancelled' ? null : () => _update(context, order, 'cancelled'),
+                                child: const Text('Cancel & restock'),
+                              ),
+                            ),
                             const SizedBox(width: 9),
-                            Expanded(child: FilledButton(onPressed: controller.busy || transport['status'] != 'completed' ? null : () => _update(context, order, 'completed'), child: const Text('Close order'))),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: controller.busy || transport['status'] != 'completed' ? null : () => _update(context, order, 'completed'),
+                                child: const Text('Close order'),
+                              ),
+                            ),
                           ],
                         ),
                       ],
