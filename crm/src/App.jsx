@@ -17,6 +17,7 @@ import { FinanceSidebar } from "./components/FinanceSidebar";
 import { FinanceWorkspace } from "./components/FinanceWorkspace";
 import { DriverEarningsWorkspace } from "./components/DriverEarningsWorkspace";
 import { VeterinaryReportingWorkspace } from "./components/VeterinaryReportingWorkspace";
+import { VeterinaryPaymentsWorkspace } from "./components/VeterinaryPaymentsWorkspace";
 import { FarmFinanceLedger } from "./components/FarmFinanceLedger";
 import { Login } from "./components/Login";
 import { SplashScreen } from "./components/SplashScreen";
@@ -1651,6 +1652,8 @@ function App() {
                           ? "Driver earnings & payouts"
                           : activeView === "finance-veterinary-reporting"
                             ? "Veterinary reporting"
+                          : activeView === "finance-veterinary-payments"
+                            ? "Veterinary payments & refunds"
                           : activeView === "finance-payments"
                             ? "Payment activity"
                             : activeView === "finance-plans"
@@ -1739,6 +1742,7 @@ function App() {
         {activeSection === "settings" && <SettingsWorkspace view={activeView} user={profile} profileForm={profileForm} setProfileForm={setProfileForm} onSaveProfile={saveProfileSettings} onAvatarChange={updateProfileAvatar} profileAvatar={profileAvatar} onLogout={logout} passwordForm={passwordForm} setPasswordForm={setPasswordForm} onChangePassword={changePassword} farm={settingsFarm} farmName={farmName} setFarmName={setFarmName} onSaveFarm={saveFarmSettings} canEditFarm={Boolean(settingsFarm)} members={farmMembers} canManageMembers={isAdmin || profile?.role === "farmOwner"} memberPermissions={memberPermissions} setMemberPermissions={setMemberPermissions} onSaveMember={saveMemberPermissions} notifications={farmNotifications} onRefreshNotifications={loadFarmNotifications} onReadNotification={markFarmNotificationRead} />}
         {activeSection === "finance" && activeView === "finance-driver-earnings" && isGlobalAdmin && <DriverEarningsWorkspace />}
         {activeSection === "finance" && activeView === "finance-veterinary-reporting" && isGlobalAdmin && <VeterinaryReportingWorkspace />}
+        {activeSection === "finance" && activeView === "finance-veterinary-payments" && isGlobalAdmin && <VeterinaryPaymentsWorkspace />}
         {activeSection === "finance" && activeView === "finance-ledger" && (
           <FarmFinanceLedger
             ledger={farmFinanceLedger}
@@ -1747,7 +1751,7 @@ function App() {
             onCreate={createFarmFinanceTransaction}
           />
         )}
-        {activeSection === "finance" && activeView !== "finance-ledger" && activeView !== "finance-driver-earnings" && activeView !== "finance-veterinary-reporting" && (
+        {activeSection === "finance" && activeView !== "finance-ledger" && activeView !== "finance-driver-earnings" && activeView !== "finance-veterinary-reporting" && activeView !== "finance-veterinary-payments" && (
           <FinanceWorkspace
             view={activeView}
             customers={customers}
