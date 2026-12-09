@@ -71,7 +71,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
 | Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
-| Veterinary application | 3–5 working days | Partially implemented |
+| Veterinary application | 2–4 working days | Partially implemented |
 | Farmer application | 3–5 working days | Partially implemented |
 | Agricore CRM | 3–5 working days | Partially implemented |
 | Cross-application integration and notifications | 4–6 working days | Pending |
@@ -146,9 +146,15 @@ Branch: `feature/agricore-driver-earnings-payouts`
 - [x] Veterinarian appointment queue and controlled confirm/decline/complete transitions.
 - [x] Clinical completion requires consultation notes and diagnosis; treatment and follow-up are optional.
 - [x] Veterinary app API integration, appointment tab, booking actions and clinical completion form.
+- [x] Veterinarian service catalogue with KES pricing, active visibility and configurable appointment duration.
+- [x] Seven-day weekly working-hours configuration.
+- [x] Date-specific closure/holiday exceptions with optional reason.
+- [x] Available-slot API that considers working hours, service duration and existing bookings.
+- [x] Booking-time server revalidation, overlap protection and immutable service price/term snapshots.
+- [x] Veterinary app Services & hours workspace.
 - [x] Documentation and deferred final QA checklist.
 
-Status: implementation committed; not tested, merged or deployed. Farmer-side provider selection and booking screens, configurable service catalogue, calendar availability, longitudinal animal records, reminders and CRM reporting remain.
+Status: implementation committed; not tested, merged or deployed. Farmer-side provider/service selection and live slot booking screens, longitudinal animal records, reminders and CRM reporting remain.
 
 ## Other remaining applications and platform work
 
@@ -199,6 +205,8 @@ Status: implementation committed; not tested, merged or deployed. Farmer-side pr
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Added veterinarian service catalogue, KES prices, service durations, weekly working hours, date exceptions and available-slot calculation; booking now revalidates availability and snapshots the selected service terms.
+- Reduced veterinary workstream allowance by a further approximately 1 working day. Overall remaining implementation estimate: approximately 4.1–7.1 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Added veterinarian directory, farm appointment booking, provider-side appointment management and structured consultation record capture.
 - Reduced the veterinary workstream estimate by approximately one working day; remaining overall implementation allowance is approximately 4.3–7.3 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
