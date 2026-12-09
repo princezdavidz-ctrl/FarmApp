@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Animal;
 use App\Models\Farm;
+use App\Models\HealthRecord;
 use App\Models\VeterinarianProfile;
 use App\Models\VeterinaryAppointment;
 use Illuminate\Http\JsonResponse;
@@ -194,7 +196,36 @@ class VeterinaryAppointmentController extends Controller
                 'completed_at' => $data['status'] === 'completed' ? now() : null,
             ]);
 
-            return $locked->fresh()->load(['farm:id,name', 'requester:id,name,phone', 'veterinarian.user:id,name']);
+            if ($data['status'] === 'completed' && filled($locked->animal_name)) {
+                $animalName = trim($locked->animal_name);
+                $animal = Animal::query()->where('farm_id', $locked->farm_id)
+                    ->where(function ($query) use ($animalName): void {
+                        $query->whereRaw('LOWER(name) = ?', [mb_strtolower($animalName)])
+                            ->orWhereRaw('LOWER(tag) = ?', [mb_strtolower($animalName)]);
+                    })->first();
+
+                if ($animal) {
+                    HealthRecord::query()->firstOrCreate(
+                        ['veterinary_appointment_id' => $locked->id],
+                        [
+                            'farm_id' => $locked->farm_id,
+                            'animal_id' => $animal->id,
+                            'type' => 'treatment',
+                            'status' => 'recovering',
+                            'symptoms' => [],
+                            'diagnosis' => $locked->diagnosis,
+                            'medication' => $locked->treatment,
+                            'veterinarian' => $profile->user?->name,
+                            'visit_date' => $locked->scheduled_at ?? now(),
+                            'next_checkup_date' => $locked->follow_up_at,
+                            'notes' => trim($locked->reason . PHP_EOL . $locked->consultation_notes),
+                            'created_by' => $locked->requester_user_id,
+                        ],
+                    );
+                }
+            }
+
+            return $locked->fresh()->load(['farm:id,name', 'requester:id,name,phone', 'veterinarian.user:id,name', 'medicalRecord']);
         });
 
         return response()->json(['data' => $this->appointmentData($appointment)]);
@@ -246,6 +277,7 @@ class VeterinaryAppointmentController extends Controller
             'treatment' => $appointment->treatment,
             'follow_up_at' => $appointment->follow_up_at?->toIso8601String(),
             'completed_at' => $appointment->completed_at?->toIso8601String(),
+            'medical_record_id' => $appointment->medicalRecord?->id ? (string) $appointment->medicalRecord->id : null,
         ];
     }
 }
