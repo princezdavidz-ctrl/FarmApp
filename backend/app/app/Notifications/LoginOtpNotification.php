@@ -17,13 +17,20 @@ class LoginOtpNotification extends Notification
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return app()->environment('production')
+            ? [ResendOtpChannel::class]
+            : ['mail'];
+    }
+
+    public function code(): string
+    {
+        return $this->code;
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your FarmApp sign-in code')
+            ->subject('Your Agricore sign-in code')
             ->greeting('Sign-in verification')
             ->line('Use this one-time code to finish signing in:')
             ->line($this->code)
