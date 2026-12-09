@@ -1537,7 +1537,7 @@ class VeterinaryNotificationsPage extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: read ? const Color(0xFFE3EAE4) : _brand.withValues(alpha: .45)),
+                border: Border.all(color: read ? const Color(0xFFE3EAE4) : const Color(0xFF8CC8C2)),
               ),
               child: InkWell(
                 onTap: read ? null : () => controller.markAppointmentNotificationRead(item['id'].toString()),
