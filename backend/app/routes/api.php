@@ -133,7 +133,6 @@ Route::prefix('v1')->group(function () {
         Route::post('farm-jobs/{farmJobPosting}/applications', [FarmJobController::class, 'apply']);
         Route::get('farms/{farm}/transport-requests', [TransportRequestController::class, 'farmRequests']);
         Route::post('farms/{farm}/transport-requests', [TransportRequestController::class, 'createForFarm']);
-        Route::get('farms/{farm}/veterinary-directory', [VeterinaryAppointmentController::class, 'directory']);
         Route::get('farms/{farm}/veterinary-appointments', [VeterinaryAppointmentController::class, 'farmAppointments']);
         Route::post('farms/{farm}/veterinary-appointments', [VeterinaryAppointmentController::class, 'createForFarm']);
         Route::post('veterinary-appointments/{veterinaryAppointment}/cancel', [VeterinaryAppointmentController::class, 'cancelByFarm']);
