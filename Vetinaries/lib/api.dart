@@ -81,6 +81,13 @@ class VetApi {
   Future<Map<String, dynamic>> appointments() =>
       _get('/veterinarians/appointments');
 
+  Future<List<Map<String, dynamic>>> notifications() async =>
+      _mapList((await _get('/veterinarians/notifications'))['data']);
+
+  Future<void> markNotificationRead(String id) async {
+    await _patch('/veterinarians/notifications/$id/read', const {});
+  }
+
   Future<List<Map<String, dynamic>>> services() async =>
       _mapList((await _get('/veterinarians/services'))['data']);
 
