@@ -46,4 +46,9 @@ class VeterinaryAppointment extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    public function medicalRecord(): HasOne
+    {
+        return $this->hasOne(HealthRecord::class, 'veterinary_appointment_id');
+    }
 }
