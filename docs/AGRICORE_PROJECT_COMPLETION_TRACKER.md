@@ -77,9 +77,9 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Final testing, conflict resolution, merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for overlapping work and shared components:
-- Remaining implementation: approximately **4.5–7.5 weeks** after the supplier workflow implementation completed on 2026-12-09.
+- Remaining implementation: approximately **5.5–8.5 weeks** after the supplier workflow implementation completed on 2026-12-09.
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **1–2 additional weeks**.
-- Overall remaining target: approximately **5.5–9.5 weeks**.
+- Overall remaining target: approximately **6.5–10.5 weeks**.
 
 Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
 
@@ -148,4 +148,4 @@ Initial launch area and store operating model remain to be confirmed. Keep geogr
 - Marked the committed supplier order, stock reservation, buyer history, and linked delivery foundation as implemented.
 - Kept formal testing, merging, and deployment explicitly pending.
 - Added supplier preparation and ready-for-pickup states, buyer notifications, supplier UI actions, and a backend dispatch gate; committed in this branch.
-- Removed approximately 1–3 working days of remaining supplier fulfilment feature coding. Remaining implementation estimate is now approximately **4.5–7.5 weeks** (shared integration work remains); final QA/merge remains **1–2 weeks**.
+- Removed approximately 1–3 working days of remaining supplier fulfilment feature coding. Remaining implementation estimate is now approximately **5.5–8.5 weeks** (shared integration work remains); final QA/merge remains **1–2 weeks**.
