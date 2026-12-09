@@ -190,6 +190,20 @@ Branch: `feature/agricore-driver-earnings-payouts`
 
 Status: implementation committed to the feature branch; not tested, merged or deployed. Local private storage is development-only on an ephemeral Render filesystem.
 
+### Farmer financial reports accuracy and access control — implementation milestone
+
+Branch: `feature/agricore-driver-earnings-payouts`
+
+- [x] Farm financial report revenue now uses recorded farm income transactions rather than paid subscription payments.
+- [x] Farm financial report expenses now use recorded farm expense transactions rather than a hard-coded zero.
+- [x] Financial report queries respect the farmer's selected currency and do not combine amounts across currencies.
+- [x] Metrics endpoint now applies the same farm report permission check as individual animal reports.
+- [x] Metrics endpoint validates date range and currency inputs.
+- [x] Mortality metric now counts animals marked deceased during the selected reporting period.
+- [ ] Final QA of report permissions, date boundaries, currency filtering and metric calculations.
+
+Status: implementation committed; no tests, merge or deployment performed.
+
 ## Other remaining applications and platform work
 
 ### Veterinary
@@ -249,6 +263,8 @@ Status: implementation committed to the feature branch; not tested, merged or de
 - [ ] Deploy only after explicit authorization.
 
 ## Update log — 2026-12-09
+- Corrected Farmer financial reporting to use farm income/expense transactions in the selected currency, enforce report permissions and apply period-scoped mortality calculations. Final QA remains deferred.
+
 - Implemented veterinary consultation billing: separate payment ledger, appointment-locked M-Pesa checkout, verified callback settlement, invoice records, Farmer payment/invoice/refund actions, Veterinarian refund review, and CRM Finance refund settlement with external reference and audit events. No automatic B2C refund transfer; final QA remains deferred.
 
 - Implemented private veterinary consultation attachments: MIME/size validation, private storage disk selection, authenticated preview/download, appointment and health-record linking, upload/preview/download/delete audit history, Veterinarian app upload/image preview/PDF saving and Farmer medical-record metadata. Production durable storage configuration and final QA remain outstanding.
