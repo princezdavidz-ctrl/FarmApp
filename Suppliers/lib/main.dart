@@ -1430,47 +1430,217 @@ class SupplierTransportPage extends StatelessWidget {
           )
         else
           ...controller.transportRequests.map(
-            (request) => Card(
-              margin: const EdgeInsets.only(bottom: 9),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: Color(0xFFE3EAE4)),
-              ),
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE7F0E8),
-                  child: Icon(Icons.local_shipping_outlined, color: _brand),
-                ),
-                title: Text(
-                  '${request['vehicle_type']} · ${request['status']}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  '${request['pickup_address']} → ${request['destination_address']}\n${request['driver_name'] == null ? 'Waiting for a driver' : 'Driver: ${request['driver_name']} · ${request['driver_phone'] ?? ''}'}',
-                ),
-                isThreeLine: true,
-                trailing: request['status'] == 'open'
-                    ? IconButton(
-                        tooltip: 'Cancel transport request',
-                        onPressed: controller.busy
-                            ? null
-                            : () => _confirmCancelTransportRequest(
-                                context,
-                                controller,
-                                request,
-                              ),
-                        icon: const Icon(
-                          Icons.cancel_outlined,
-                          color: Color(0xFFB54747),
-                        ),
-                      )
-                    : null,
+            (request) => _SupplierTransportRequestCard(
+              request: request,
+              busy: controller.busy,
+              onCancel: () => _confirmCancelTransportRequest(
+                context,
+                controller,
+                request,
               ),
             ),
           ),
       ],
     ),
+  );
+}
+
+class _SupplierTransportRequestCard extends StatelessWidget {
+  const _SupplierTransportRequestCard({
+    required this.request,
+    required this.busy,
+    required this.onCancel,
+  });
+
+  final Map<String, dynamic> request;
+  final bool busy;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = request['status']?.toString() ?? 'open';
+    final driverName = request['driver_name']?.toString();
+    final driverPhone = request['driver_phone']?.toString();
+    final assigned = driverName != null && driverName.isNotEmpty;
+    final statusColor = status == 'completed'
+        ? const Color(0xFF236B3D)
+        : status == 'cancelled' || status == 'failed'
+        ? const Color(0xFF9F3D37)
+        : status == 'open'
+        ? const Color(0xFF9A6427)
+        : _brand;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 11),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE3EAE4)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A172B1D),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE7F0E8),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.local_shipping_outlined, color: _brand),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  request['vehicle_type']?.toString() ?? 'Transport request',
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  status.replaceAll('_', ' ').toUpperCase(),
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _SupplierTransportLocationLine(
+            icon: Icons.radio_button_checked,
+            label: 'PICKUP',
+            value: request['pickup_address']?.toString() ?? 'Not provided',
+            color: const Color(0xFF2D8A55),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 7),
+            child: Container(width: 1.5, height: 14, color: const Color(0xFFD6E3D9)),
+          ),
+          _SupplierTransportLocationLine(
+            icon: Icons.location_on_rounded,
+            label: 'DESTINATION',
+            value: request['destination_address']?.toString() ?? 'Not provided',
+            color: const Color(0xFFC07839),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F8F6),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  assigned ? Icons.person_pin_circle_outlined : Icons.hourglass_top_rounded,
+                  color: _brand,
+                  size: 19,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        assigned ? driverName : 'Waiting for a driver',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (assigned && driverPhone != null && driverPhone.isNotEmpty)
+                        Text(
+                          driverPhone,
+                          style: const TextStyle(color: _muted, fontSize: 11),
+                        ),
+                    ],
+                  ),
+                ),
+                if (status == 'open')
+                  IconButton(
+                    tooltip: 'Cancel transport request',
+                    onPressed: busy ? null : onCancel,
+                    icon: const Icon(Icons.cancel_outlined, color: Color(0xFFB54747)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SupplierTransportLocationLine extends StatelessWidget {
+  const _SupplierTransportLocationLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: color, size: 16),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .7,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
   );
 }
 
