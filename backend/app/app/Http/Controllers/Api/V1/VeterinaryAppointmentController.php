@@ -177,7 +177,7 @@ class VeterinaryAppointmentController extends Controller
         $appointments = VeterinaryAppointment::query()
             ->with(['farm:id,name,location', 'requester:id,name,phone'])
             ->where('veterinarian_profile_id', $profile->id)
-            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereIn('status', ['pending', 'confirmed', 'completed'])
             ->orderBy('scheduled_at')
             ->paginate(30);
 
