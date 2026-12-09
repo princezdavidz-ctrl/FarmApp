@@ -1278,6 +1278,7 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
       VeterinaryActiveCasePage(controller: widget.controller),
       VeterinaryAppointmentsPage(controller: widget.controller),
       VeterinaryConfigurationPage(controller: widget.controller),
+      VeterinaryNotificationsPage(controller: widget.controller),
       ProfilePage(controller: widget.controller),
     ];
 
@@ -1312,6 +1313,11 @@ class _VeterinaryShellState extends State<VeterinaryShell> {
             icon: Icon(Icons.schedule_outlined),
             selectedIcon: Icon(Icons.schedule),
             label: 'Services & hours',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications),
+            label: 'Alerts',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -1474,6 +1480,81 @@ class _VeterinaryAppointmentsPageState extends State<VeterinaryAppointmentsPage>
                     SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: widget.controller.busy ? null : () => _complete(appointment), icon: const Icon(Icons.note_add_outlined), label: const Text('Complete & save clinical record'))),
                   ],
                 ],
+              ),
+            );
+          }),
+      ],
+    ),
+  );
+}
+
+class VeterinaryNotificationsPage extends StatelessWidget {
+  const VeterinaryNotificationsPage({required this.controller, super.key});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => AppPageFrame(
+    title: 'Appointment reminders',
+    subtitle: 'Upcoming booking reminders for your veterinary practice.',
+    onProfile: null,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Text('Your alerts', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+            IconButton(
+              tooltip: 'Refresh reminders',
+              onPressed: controller.refreshAppointmentNotifications,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        if (controller.appointmentNotifications.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE3EAE4))),
+            child: const Column(
+              children: [
+                Icon(Icons.notifications_none_outlined, size: 34, color: Color(0xFF8A9A90)),
+                SizedBox(height: 10),
+                Text('No appointment reminders yet', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                SizedBox(height: 5),
+                Text('You will see reminders here before upcoming appointments.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
+              ],
+            ),
+          )
+        else
+          ...controller.appointmentNotifications.map((item) {
+            final read = item['read_at'] != null;
+            final created = DateTime.tryParse(item['created_at']?.toString() ?? '')?.toLocal();
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: read ? const Color(0xFFE3EAE4) : _brand.withValues(alpha: .45)),
+              ),
+              child: InkWell(
+                onTap: read ? null : () => controller.markAppointmentNotificationRead(item['id'].toString()),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      const Icon(Icons.event_available_outlined, color: _brand),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(item['title']?.toString() ?? 'Appointment reminder', style: const TextStyle(color: _ink, fontWeight: FontWeight.w800))),
+                      if (!read) const Icon(Icons.circle, size: 8, color: _brand),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(item['body']?.toString() ?? '', style: const TextStyle(color: _ink, height: 1.4)),
+                    if (created != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(created.toString().substring(0, 16), style: const TextStyle(color: _muted, fontSize: 11))),
+                  ],
+                ),
               ),
             );
           }),
