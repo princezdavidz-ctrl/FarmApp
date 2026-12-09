@@ -127,6 +127,11 @@ class VetApi {
     return _mapList(response['data']);
   }
 
+  Future<List<Map<String, dynamic>>> attachmentAudit(String appointmentId) async {
+    final response = await _get('/veterinary-appointments/$appointmentId/attachment-audit');
+    return _mapList(response['data']);
+  }
+
   Future<Map<String, dynamic>> uploadAppointmentAttachment(
     String appointmentId,
     String filePath,
