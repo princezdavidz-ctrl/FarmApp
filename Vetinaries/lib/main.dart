@@ -1567,9 +1567,11 @@ class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPane
             width: 420,
             child: events.isEmpty
                 ? const Text('No document activity recorded yet.')
-                : ListView(
-                    shrinkWrap: true,
-                    children: events.map((event) {
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 420),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: events.map((event) {
                       final metadata = event['metadata'] is Map
                           ? Map<String, dynamic>.from(event['metadata'] as Map)
                           : <String, dynamic>{};
@@ -1579,7 +1581,8 @@ class _AppointmentAttachmentsPanelState extends State<AppointmentAttachmentsPane
                         title: Text('${event['action'] ?? 'activity'} · ${metadata['original_name'] ?? 'attachment'}'),
                         subtitle: Text('${event['actor_name'] ?? 'Former user'} · ${when?.toString().substring(0, 16) ?? ''}'),
                       );
-                    }).toList(),
+                      }).toList(),
+                    ),
                   ),
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
