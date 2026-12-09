@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\FarmNotification;
-use App\\Models\\VeterinaryAppointment;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\FarmNotification;
+use App\Models\VeterinaryAppointment;
+use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class SendVeterinaryAppointmentReminders extends Command
 {
