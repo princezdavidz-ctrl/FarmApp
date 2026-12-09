@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('farm_id')->constrained()->cascadeOnDelete();
             $table->foreignId('veterinary_appointment_id')->constrained()->cascadeOnDelete();
             $table->foreignId('health_record_id')->nullable()->constrained('health_records')->nullOnDelete();
-            $table->foreignId('uploaded_by')->constrained('users')->restrictOnDelete();
+            $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('disk', 40)->default('local');
             $table->string('storage_path', 500)->unique();
             $table->string('original_name', 255);
