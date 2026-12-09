@@ -70,7 +70,7 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 
 | Workstream | Remaining estimate | Status |
 |---|---:|---|
-| Buyer–Supplier–Driver integration edge cases | 1–3 working days | Partially complete |
+| Buyer–Supplier–Driver integration edge cases | 1–2 working days | Partially complete |
 | Veterinary application | 4–6 working days | Pending |
 | Farmer application | 3–5 working days | Partially implemented |
 | Agricore CRM | 3–5 working days | Partially implemented |
@@ -80,9 +80,9 @@ Estimates are remaining focused engineering effort, not calendar guarantees. Exi
 | Final testing, branch synchronization, conflict resolution and merging | 5–10 working days | Reserved for final phase |
 
 Planning allowance after accounting for shared components and overlap:
-- Remaining implementation: approximately **5–8 weeks**.
+- Remaining implementation: approximately **4.5–7.5 weeks**.
 - Final QA, branch synchronization, merging, and deployment preparation: approximately **1–2 additional weeks**.
-- Overall remaining target: approximately **6–10 weeks**.
+- Overall remaining target: approximately **5.5–9.5 weeks**.
 
 Recalculate this estimate after each committed task. Deduct only the effort genuinely eliminated by the completed task; do not deduct deferred QA work.
 
@@ -185,5 +185,6 @@ Initial launch area and store operating model remain to be confirmed. Keep geogr
 ## Update log — 2026-12-09
 - Recorded Supplier order preparation and ready-for-pickup workflow on `feature/agricore-supplier-order-delivery`.
 - Recorded M-Pesa buyer checkout, payment callback verification, Buyer payment status refresh/notifications, supplier refund guardrails, and paid + ready-for-pickup Driver dispatch on `feature/agricore-driver-earnings-payouts`.
+- Completed and committed the Buyer payment-to-delivery handoff: payment success/failure notifications, buyer status refresh, supplier preparation/packing states, and server-enforced paid + ready-for-pickup dispatch eligibility.
+- Reduced the Buyer–Supplier–Driver integration edge-case allowance by approximately one working day. Remaining implementation estimate is approximately 4.5–7.5 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
 - Formal tests, branch synchronization, merging and deployment remain deferred.
-- Remaining implementation planning allowance is approximately 5–8 weeks, plus 1–2 weeks for final QA/merge/deployment preparation.
