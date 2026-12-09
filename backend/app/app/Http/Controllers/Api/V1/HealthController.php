@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Health\StoreHealthRecordRequest;
 use App\Http\Requests\Health\UpdateHealthRecordRequest;
 use App\Http\Resources\Health\HealthRecordResource;
+use App\Models\Animal;
 use App\Models\Farm;
 use App\Models\HealthRecord;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +19,12 @@ class HealthController extends Controller
         $this->authorizeHealthAccess($request, $farm);
 
         $query = $farm->healthRecords()->with('animal:id,tag');
+
+        if ($request->filled('animal_id')) {
+            $animalId = $request->query('animal_id');
+            abort_unless(Animal::query()->where('farm_id', $farm->id)->whereKey($animalId)->exists(), 404);
+            $query->where('animal_id', $animalId);
+        }
 
         // Filter by type if provided
         if ($request->has('type')) {
