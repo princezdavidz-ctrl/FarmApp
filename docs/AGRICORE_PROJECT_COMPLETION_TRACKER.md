@@ -154,7 +154,7 @@ Branch: `feature/agricore-driver-earnings-payouts`
 - [x] Veterinary app Services & hours workspace.
 - [x] Documentation and deferred final QA checklist.
 
-Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, service selection, slot lookup, booking history and cancellation are now implemented. Longitudinal animal records, reminders and CRM reporting remain.
+Status: implementation committed; not tested, merged or deployed. Farmer-side discovery, booking, appointment history and cancellation are implemented. Completed visits now create linked longitudinal animal health entries when the registered animal name/tag matches a record on the same farm. Medical attachments, reminders and CRM reporting remain.
 
 ## Other remaining applications and platform work
 
