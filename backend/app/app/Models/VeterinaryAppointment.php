@@ -58,4 +58,9 @@ class VeterinaryAppointment extends Model
     {
         return $this->hasMany(VeterinaryAppointmentAttachment::class, 'veterinary_appointment_id');
     }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(VeterinaryAppointmentPayment::class, 'veterinary_appointment_id');
+    }
 }
