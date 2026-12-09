@@ -1538,7 +1538,7 @@ class SupplierOrdersPage extends StatelessWidget {
                                   ],
                                 ),
                               ],
-                              if (transport == null) ...[
+                              if (transport == null && paymentStatus != 'paid') ...[
                                 const SizedBox(height: 8),
                                 SizedBox(
                                   width: double.infinity,
@@ -1548,6 +1548,11 @@ class SupplierOrdersPage extends StatelessWidget {
                                   ),
                                 ),
                               ],
+                              if (paymentStatus == 'paid' && status != 'completed')
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 8),
+                                  child: Text('This order has verified payment. Use the refund process before cancelling; refunds are not yet automated.', style: TextStyle(fontSize: 11, color: _muted)),
+                                ),
                             ],
                           );
                         },
