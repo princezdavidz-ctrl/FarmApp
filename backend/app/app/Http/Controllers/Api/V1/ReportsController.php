@@ -21,12 +21,26 @@ class ReportsController extends Controller
 {
     public function metrics(Request $request, int $farm): JsonResponse
     {
-        $this->authorizeFarm($request, $farm);
+        $this->authorizeReportAccess($request, $farm);
+        $request->validate([
+            'dateRange' => ['sometimes', 'string', 'in:today,week,month,year'],
+            'startDate' => ['sometimes', 'date'],
+            'endDate' => ['sometimes', 'date', 'after_or_equal:startDate'],
+            'currency' => ['sometimes', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
+        ]);
         [$start, $end] = $this->period($request);
+        $currency = strtoupper($request->input('currency', 'KES'));
+        $finance = FarmFinanceTransaction::query()
+            ->where('farm_id', $farm)
+            ->where('currency', $currency)
+            ->whereBetween('occurred_at', [$start->toDateString(), $end->toDateString()]);
 
         $animals = Animal::query()->where('farm_id', $farm);
         $totalAnimals = (clone $animals)->count();
-        $deceasedAnimals = (clone $animals)->where('status', 'deceased')->count();
+        $deceasedAnimals = (clone $animals)
+            ->where('status', 'deceased')
+            ->whereBetween('updated_at', [$start, $end])
+            ->count();
         $growth = GrowthRecord::query()
             ->where('farm_id', $farm)
             ->whereBetween('measurement_date', [$start, $end]);
@@ -35,12 +49,9 @@ class ReportsController extends Controller
             ->whereBetween('visit_date', [$start, $end]);
 
         return response()->json([
-            'totalRevenue' => (float) Payment::query()
-                ->where('farm_id', $farm)
-                ->where('status', 'paid')
-                ->whereBetween('paid_at', [$start, $end])
-                ->sum('amount'),
-            'totalExpenses' => 0.0,
+            'currency' => $currency,
+            'totalRevenue' => (float) (clone $finance)->where('type', 'income')->sum('amount'),
+            'totalExpenses' => (float) (clone $finance)->where('type', 'expense')->sum('amount'),
             'mortalityRate' => $totalAnimals > 0 ? round(($deceasedAnimals / $totalAnimals) * 100, 2) : 0.0,
             'averageGrowth' => round((float) $growth->avg('weight_gain'), 2),
             'feedConsumption' => round((float) FeedUsage::query()
@@ -105,13 +116,6 @@ class ReportsController extends Controller
                 'pregnancies' => PregnancyResource::collection($pregnancies)->resolve($request),
             ],
         ]);
-    }
-
-    private function authorizeFarm(Request $request, int $farm): void
-    {
-        if (! $request->user()->farms()->whereKey($farm)->exists()) {
-            abort(403, 'You do not have access to this farm.');
-        }
     }
 
     private function authorizeReportAccess(Request $request, int $farm): void
