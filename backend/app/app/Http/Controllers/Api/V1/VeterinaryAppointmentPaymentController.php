@@ -8,7 +8,6 @@ use App\Models\VeterinaryAppointment;
 use App\Models\VeterinaryAppointmentPayment;
 use App\Models\VeterinaryAppointmentPaymentEvent;
 use App\Services\Payments\MpesaService;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
