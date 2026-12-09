@@ -118,6 +118,26 @@ class VeterinaryAppointmentPaymentController extends Controller
         return response()->json(['payment' => $this->paymentData($payment->fresh())]);
     }
 
+    public function events(Request $request, VeterinaryAppointmentPayment $payment): JsonResponse
+    {
+        if (! (bool) $request->user()->is_global_crm_admin) {
+            $this->authorizePaymentAccess($request, $payment);
+        }
+
+        $events = $payment->events()->with('actor:id,name')->latest()->paginate(50);
+
+        return response()->json([
+            'data' => $events->getCollection()->map(fn ($event): array => [
+                'id' => (string) $event->id,
+                'event' => $event->event,
+                'actor_name' => $event->actor?->name ?? 'System',
+                'metadata' => $event->metadata ?? [],
+                'created_at' => $event->created_at?->toIso8601String(),
+            ])->values(),
+            'meta' => ['current_page' => $events->currentPage(), 'last_page' => $events->lastPage(), 'total' => $events->total()],
+        ]);
+    }
+
     public function invoice(Request $request, VeterinaryAppointmentPayment $payment): JsonResponse
     {
         $this->authorizePaymentAccess($request, $payment);
