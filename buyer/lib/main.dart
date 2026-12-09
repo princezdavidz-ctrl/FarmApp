@@ -125,7 +125,16 @@ class BuyerFlow extends StatefulWidget {
 }
 
 class _BuyerFlowState extends State<BuyerFlow> {
-  final _api = BuyerMarketplaceApi(Dio(BaseOptions(baseUrl: _baseUrl)));
+  final _api = BuyerMarketplaceApi(
+    Dio(
+      BaseOptions(
+        baseUrl: _baseUrl,
+        connectTimeout: const Duration(seconds: 60),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
+      ),
+    ),
+  );
   String _page = 'splash';
   String _language = 'en';
   String _name = '';
@@ -1959,7 +1968,12 @@ class BuyerMarketplaceApi {
             }
             final response =
                 await Dio(
-                  BaseOptions(baseUrl: _dio.options.baseUrl),
+                  BaseOptions(
+                    baseUrl: _dio.options.baseUrl,
+                    connectTimeout: const Duration(seconds: 60),
+                    receiveTimeout: const Duration(seconds: 30),
+                    sendTimeout: const Duration(seconds: 30),
+                  ),
                 ).post<Map<String, dynamic>>(
                   '/auth/refresh',
                   data: {'refresh_token': refreshToken},

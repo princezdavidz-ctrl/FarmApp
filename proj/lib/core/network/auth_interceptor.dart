@@ -13,6 +13,7 @@ class AuthInterceptor extends Interceptor {
          BaseOptions(
            connectTimeout: ApiConfig.connectTimeout,
            receiveTimeout: ApiConfig.receiveTimeout,
+           sendTimeout: ApiConfig.sendTimeout,
          ),
        );
 
