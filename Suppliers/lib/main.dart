@@ -1328,6 +1328,8 @@ class SupplierOrdersPage extends StatelessWidget {
     final action = switch (status) {
       'accepted' => 'Accept this request and reserve the requested stock?',
       'rejected' => 'Decline this purchase request?',
+      'preparing' => 'Start preparing and packing this order?',
+      'ready_for_pickup' => 'Confirm that the order is packed and ready for driver collection?',
       'completed' => 'Mark this order as completed?',
       'cancelled' => 'Cancel this accepted order and return its reserved stock?',
       _ => 'Update this order?',
