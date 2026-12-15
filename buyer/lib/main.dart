@@ -1254,14 +1254,21 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              /* listing specifications */
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: _marketInk,
-                ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Icon(Icons.fact_check_outlined, color: _brand, size: 19),
+                  const SizedBox(width: 8),
+                  Text(
+                    _copy(widget.language, 'listingDetails'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: _marketInk,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
