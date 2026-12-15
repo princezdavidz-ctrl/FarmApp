@@ -525,7 +525,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF5420A8), Color(0xFF39845C)],
+        colors: [Color(0xFF5420A8), Color(0xFF7C49C6)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1591,7 +1591,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF40147F), Color(0xFF39845C)],
+            colors: [Color(0xFF40147F), Color(0xFF7C49C6)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
