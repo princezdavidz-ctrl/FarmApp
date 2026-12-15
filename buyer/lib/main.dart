@@ -1095,16 +1095,20 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 220,
-                  child: listing.imageUrl == null || listing.imageUrl!.isEmpty
-                      ? const ColoredBox(
+                  height: 230,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (listing.imageUrl == null || listing.imageUrl!.isEmpty)
+                        const ColoredBox(
                           color: Color(0xFFF2ECFB),
                           child: Center(child: _BrandIcon(size: 80)),
                         )
-                      : Image.network(
+                      else
+                        Image.network(
                           listing.imageUrl!,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
@@ -1113,6 +1117,78 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                                 child: Center(child: _BrandIcon(size: 80)),
                               ),
                         ),
+                      Positioned(
+                        left: 12,
+                        top: 12,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .95),
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.inventory_2_outlined,
+                                  color: _brand,
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${listing.quantity} available',
+                                  style: const TextStyle(
+                                    color: _brand,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF24163D).withValues(alpha: .78),
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified_rounded,
+                                  color: Color(0xFFFFB36D),
+                                  size: 14,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'Farm listing',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1164,16 +1240,35 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              const SizedBox(height: 12),
-              Text(
-                _copy(widget.language, 'listingDetails'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: _marketInk,
-                ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Icon(Icons.fact_check_outlined, color: _brand, size: 19),
+                  const SizedBox(width: 8),
+                  Text(
+                    _copy(widget.language, 'listingDetails'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: _marketInk,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Icon(Icons.fact_check_outlined, color: _brand, size: 19),
+                  const SizedBox(width: 8),
+                  Text(
+                    _copy(widget.language, 'listingDetails'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: _marketInk,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
