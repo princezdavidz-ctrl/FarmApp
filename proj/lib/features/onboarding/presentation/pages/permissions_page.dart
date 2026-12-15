@@ -15,7 +15,7 @@ class PermissionsPage extends ConsumerWidget {
   static const _ink = Color(0xFF20352A);
   static const _muted = Color(0xFF718078);
 
-  Future<void> _continue(BuildContext context, WidgetRef ref) async {
+  void _continue(BuildContext context) {
     // These are onboarding preferences. The operating-system permission is
     // requested later, at the point where the feature is first used.
     context.go(AppRoutes.language);
@@ -119,8 +119,7 @@ class PermissionsPage extends ConsumerWidget {
                               )),
                             ),
                             const SizedBox(height: 18),
-                            const Text('Let Agricore work
-better for you.',
+                            const Text('Let Agricore work\\nbetter for you.',
                               style: TextStyle(color: Colors.white, fontSize: 27,
                                 height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.5)),
                             const SizedBox(height: 10),
@@ -263,7 +262,7 @@ better for you.',
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  onPressed: () => _continue(context, ref),
+                  onPressed: () => _continue(context),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
