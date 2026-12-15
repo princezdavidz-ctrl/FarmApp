@@ -545,22 +545,47 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hello, ${widget.buyer.name.split(' ').first}',
+                'Hello, ${widget.buyer.name.trim().isEmpty ? 'Buyer' : widget.buyer.name.trim().split(' ').first}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 19,
+                  fontSize: 20,
+                  letterSpacing: -.3,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               const Text(
-                'Find quality livestock from trusted farms.',
+                'Discover quality livestock from trusted farms.',
                 style: TextStyle(
                   color: Color(0xFFF0E8FC),
                   fontSize: 13,
-                  height: 1.35,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 13),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white.withValues(alpha: .18)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.verified_rounded, color: Color(0xFFFFB36D), size: 14),
+                    SizedBox(width: 6),
+                    Text(
+                      'Trusted farm marketplace',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -592,9 +617,20 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         child: TextField(
           focusNode: _searchFocusNode,
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: _copy(widget.language, 'searchListings'),
+            prefixIcon: const Icon(Icons.search_rounded, color: _brand),
+            hintText: _copy(widget.language, 'searchListings'),
+            suffixIcon: _search.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      setState(() => _search = '');
+                      _searchFocusNode.unfocus();
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
           ),
+          textInputAction: TextInputAction.search,
           onChanged: (value) =>
               setState(() => _search = value.trim().toLowerCase()),
         ),
@@ -742,7 +778,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
-                      mainAxisExtent: constraints.maxWidth < 640 ? 340 : 370,
+                      mainAxisExtent: constraints.maxWidth < 640 ? 350 : 380,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
@@ -2697,13 +2733,17 @@ class _BuyerListingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 122,
-            child: listing.imageUrl == null || listing.imageUrl!.isEmpty
-                ? const ColoredBox(
+            height: 132,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (listing.imageUrl == null || listing.imageUrl!.isEmpty)
+                  const ColoredBox(
                     color: Color(0xFFF2ECFB),
                     child: Center(child: _BrandIcon(size: 76)),
                   )
-                : Image.network(
+                else
+                  Image.network(
                     listing.imageUrl!,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
@@ -2712,6 +2752,45 @@ class _BuyerListingCard extends StatelessWidget {
                           child: Center(child: _BrandIcon(size: 76)),
                         ),
                   ),
+                Positioned(
+                  left: 9,
+                  top: 9,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .94),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      child: Text(
+                        listing.breed,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _brand,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 9,
+                  top: 9,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF8A24),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 15),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: Padding(
