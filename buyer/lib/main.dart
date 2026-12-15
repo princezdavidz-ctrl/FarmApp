@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-const _brand = Color(0xFF246B4B);
-const _marketSurface = Color(0xFFF5F8F3);
-const _marketInk = Color(0xFF20352A);
+const _brand = Color(0xFF5420A8);
+const _marketSurface = Color(0xFFF8F5FF);
+const _marketInk = Color(0xFF24163D);
 String get _baseUrl {
   const configured = String.fromEnvironment('API_BASE_URL');
   if (configured.isNotEmpty) return configured;
@@ -40,7 +40,7 @@ class BuyerApp extends StatelessWidget {
             brightness: Brightness.light,
           ).copyWith(
             primary: _brand,
-            secondary: const Color(0xFFE2A83B),
+            secondary: const Color(0xFFFF8A24),
             surface: Colors.white,
           ),
       scaffoldBackgroundColor: _marketSurface,
@@ -80,11 +80,11 @@ class BuyerApp extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE4EAE3)),
+          borderSide: const BorderSide(color: Color(0xFFE8DDF7)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFE4EAE3)),
+          borderSide: const BorderSide(color: Color(0xFFE8DDF7)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -106,7 +106,7 @@ class BuyerApp extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: _brand,
           minimumSize: const Size(0, 46),
-          side: const BorderSide(color: Color(0xFFD6E2D8)),
+          side: const BorderSide(color: Color(0xFFE1D4F2)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -525,7 +525,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF246B4B), Color(0xFF39845C)],
+        colors: [Color(0xFF5420A8), Color(0xFF7C49C6)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -558,7 +558,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
               const Text(
                 'Find quality livestock from trusted farms.',
                 style: TextStyle(
-                  color: Color(0xFFE4F1E8),
+                  color: Color(0xFFF0E8FC),
                   fontSize: 13,
                   height: 1.35,
                 ),
@@ -1065,7 +1065,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   height: 220,
                   child: listing.imageUrl == null || listing.imageUrl!.isEmpty
                       ? const ColoredBox(
-                          color: Color(0xFFE9F2EC),
+                          color: Color(0xFFF2ECFB),
                           child: Center(child: _BrandIcon(size: 80)),
                         )
                       : Image.network(
@@ -1073,7 +1073,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               const ColoredBox(
-                                color: Color(0xFFE9F2EC),
+                                color: Color(0xFFF2ECFB),
                                 child: Center(child: _BrandIcon(size: 80)),
                               ),
                         ),
@@ -1096,9 +1096,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(17),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF3EC),
+                  color: const Color(0xFFF5F0FC),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFD9E8DC)),
+                  border: Border.all(color: const Color(0xFFE9DDF8)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1106,7 +1106,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                     Text(
                       _copy(widget.language, 'price'),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF587160),
+                        color: const Color(0xFF716482),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1122,7 +1122,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                     Text(
                       _copy(widget.language, 'each'),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF587160),
+                        color: const Color(0xFF716482),
                       ),
                     ),
                   ],
@@ -1146,7 +1146,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE4EAE3)),
+                  border: Border.all(color: const Color(0xFFE8DDF7)),
                 ),
                 child: Column(
                   children: [
@@ -1251,7 +1251,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEAF3EC),
+                        color: const Color(0xFFF5F0FC),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
@@ -1591,7 +1591,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF1E5B40), Color(0xFF39845C)],
+            colors: [Color(0xFF40147F), Color(0xFF7C49C6)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1626,10 +1626,10 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                 Container(
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE2A83B),
+                    color: const Color(0xFFFF8A24),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF286D4B),
+                      color: const Color(0xFF6530B8),
                       width: 2,
                     ),
                   ),
@@ -1657,7 +1657,7 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
                   ? widget.buyer.email
                   : widget.buyer.phone,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFE4F1E8), fontSize: 13),
+              style: const TextStyle(color: Color(0xFFF0E8FC), fontSize: 13),
             ),
             const SizedBox(height: 15),
             Container(
@@ -1845,14 +1845,14 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(19),
-      border: Border.all(color: const Color(0xFFE4EAE3)),
+      border: Border.all(color: const Color(0xFFE8DDF7)),
     ),
     child: Column(children: children),
   );
 
   Widget _profileIcon(IconData icon) => CircleAvatar(
     radius: 21,
-    backgroundColor: const Color(0xFFE9F2EC),
+    backgroundColor: const Color(0xFFF2ECFB),
     child: Icon(icon, color: _brand, size: 20),
   );
 
@@ -2700,7 +2700,7 @@ class _BuyerListingCard extends StatelessWidget {
             height: 122,
             child: listing.imageUrl == null || listing.imageUrl!.isEmpty
                 ? const ColoredBox(
-                    color: Color(0xFFE9F2EC),
+                    color: Color(0xFFF2ECFB),
                     child: Center(child: _BrandIcon(size: 76)),
                   )
                 : Image.network(
@@ -2708,7 +2708,7 @@ class _BuyerListingCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
                         const ColoredBox(
-                          color: Color(0xFFE9F2EC),
+                          color: Color(0xFFF2ECFB),
                           child: Center(child: _BrandIcon(size: 76)),
                         ),
                   ),
@@ -2851,7 +2851,7 @@ class _SplashScreen extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFE9F2EC), Colors.white],
+          colors: [Color(0xFFF2ECFB), Colors.white],
         ),
       ),
       child: SafeArea(
@@ -3466,7 +3466,7 @@ class _DeliveryMilestones extends StatelessWidget {
                       height: 8,
                       margin: const EdgeInsets.symmetric(horizontal: 2),
                       decoration: BoxDecoration(
-                        color: done ? _brand : const Color(0xFFDCE7DC),
+                        color: done ? _brand : const Color(0xFFE9E0F3),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -3513,7 +3513,7 @@ class _DeliveryCard extends StatelessWidget {
     final statusColor = rejected
         ? const Color(0xFFB54747)
         : complete
-        ? const Color(0xFF246B4B)
+        ? const Color(0xFF5420A8)
         : accepted
         ? const Color(0xFF986B16)
         : const Color(0xFF66756B);
@@ -3566,7 +3566,7 @@ class _DeliveryCard extends StatelessWidget {
       shadowColor: _brand.withValues(alpha: .08),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE6ECE5)),
+        side: const BorderSide(color: Color(0xFFEDE7F5)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -3585,7 +3585,7 @@ class _DeliveryCard extends StatelessWidget {
                     child:
                         delivery.imageUrl == null || delivery.imageUrl!.isEmpty
                         ? const ColoredBox(
-                            color: Color(0xFFE9F2EC),
+                            color: Color(0xFFF2ECFB),
                             child: _BrandIcon(size: 32),
                           )
                         : Image.network(
@@ -3593,7 +3593,7 @@ class _DeliveryCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 const ColoredBox(
-                                  color: Color(0xFFE9F2EC),
+                                  color: Color(0xFFF2ECFB),
                                   child: _BrandIcon(size: 32),
                                 ),
                           ),
@@ -3658,7 +3658,7 @@ class _DeliveryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF3F7F2),
+                color: const Color(0xFFF8F5FC),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
@@ -3923,7 +3923,7 @@ class _DeliveryCard extends StatelessWidget {
                           minHeight: 8,
                           value: transportProgress,
                           color: _brand,
-                          backgroundColor: const Color(0xFFDCE7DC),
+                          backgroundColor: const Color(0xFFE9E0F3),
                         ),
                       ),
                     ],
